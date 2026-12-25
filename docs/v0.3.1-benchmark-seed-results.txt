@@ -1,0 +1,61 @@
+GemTrace v0.3.1: remaining default benchmark seeds (HOST ONLY)
+Recorded UTC: 2026-12-25T03:47:35.636024+00:00
+Scope: seeds 43 and 44 only, after the seed 42 geometry regression was fixed.
+Each run uses the frozen production HostScene<float>/accumulate_packets
+implementation for the complete round diamond, studio/D65 polarized image:
+256x256 pixels, 256 samples/pixel, maximum depth 192, batch size 64, yaw 25,
+elevation 65, and field of view 30 degrees. Per-pixel sample order and all four
+contiguous batches are preserved.
+This is host numerical validation. No HIP kernel is executed, and host elapsed times are not GPU performance measurements.
+Scratch harness adaptation: add explicit --seed input, assign it to RenderConfig.seed, and print the selected seed in each banner. No production source was edited. The diagnostic replay copy is used only when production reports an error; acceptance uses production accumulation and counters.
+Core sanitizer work had finished before these runs. Each seed uses 4 host workers;
+the runs are sequential.
+Compiler: g++ (Debian 14.2.0-19) 14.2.0
+Ordinary -O3 compilation; no -march, -mavx2, -mfma, explicit FMA-contraction override, or fast-math flags.
+
+Input SHA-256 hashes:
+60069e35c15de1d5584110b282d6e4ddd6dc949302e7e22873d7df51fc33f5cc  /workspace/scratch/a9f5be85dd34/gpu-core-benchmark-diagnostic/benchmark_host_seeds.cpp
+8e40376e89be0a680b43b8cee0ae40652a1bb643475899051a3b6b5f9948405f  /workspace/scratch/a9f5be85dd34/gpu-core-benchmark-diagnostic/benchmark_host.cpp
+df3c852e2af16a71f5756f081574d5caaa8e148c9cad6c79806b5a5e48f92611  /workspace/scratch/a9f5be85dd34/GemTrace/include/gemtrace/gpu_core.hpp
+d1cdd12bc06aa4e9579fc700f040ce61c5e798dea5089a08f6ce3449218d8942  /workspace/scratch/a9f5be85dd34/GemTrace/include/gemtrace/gpu_transport.hpp
+582316564f4321dacf7ad487222cd6eff23b9530a2404bd2b1f8b7fa53b7abaf  /workspace/scratch/a9f5be85dd34/GemTrace/build-cmake-v03-cpu/libgemtrace_core.a
+
+Compile command:
+$ g++ -std=c++20 -O3 -g -Wall -Wextra -Wpedantic -I/workspace/scratch/a9f5be85dd34/GemTrace/include /workspace/scratch/a9f5be85dd34/gpu-core-benchmark-diagnostic/benchmark_host_seeds.cpp /workspace/scratch/a9f5be85dd34/GemTrace/build-cmake-v03-cpu/libgemtrace_core.a -pthread -o /workspace/scratch/a9f5be85dd34/gpu-core-benchmark-diagnostic/benchmark_host_seeds
+[compile exit 0; elapsed 8.05s]
+Harness executable SHA-256: 487eb082d6220c130ffc1327b95a116a8e008a471a99fb4740c2a8d0295d80bc
+
+=== Seed 43 ===
+$ /workspace/scratch/a9f5be85dd34/gpu-core-benchmark-diagnostic/benchmark_host_seeds --threads 4 --seed 43 --label production_seed43
+HOST ONLY: round diamond,studio/D65,polarized,seed43,maxdepth192,256x256,256spp,batch64,yaw25,elev65,fov30 workers=4 selected_pixels=65536
+HOST RESULT paths=16777216 primary_hits=8967936 surface_hits=53685291 TIR=34123545 escaped=16165559 roulette=611657 depth=0 absorbed=0 medium_errors=0 error_pixels=0 medium_pixels=0 nonfinite_pixels=0 max_abs_rgb=37.6893 seconds=40.0402
+[exit 0; expected 0]
+[seed label and complete image: PASS]
+[exact requested paths: PASS]
+[nontrivial primary/surface/TIR transport: PASS]
+[zero medium/errors/nonfinite: PASS]
+[zero depth/absorption terminations: PASS]
+[complete terminal accounting: PASS]
+[finite nonzero film: PASS]
+[successful harness exit: PASS]
+Raw labelled summary: /workspace/scratch/a9f5be85dd34/gpu-core-benchmark-diagnostic/production_seed43.summary.log
+Raw diagnostics: /workspace/scratch/a9f5be85dd34/gpu-core-benchmark-diagnostic/production_seed43.failures.log
+
+=== Seed 44 ===
+$ /workspace/scratch/a9f5be85dd34/gpu-core-benchmark-diagnostic/benchmark_host_seeds --threads 4 --seed 44 --label production_seed44
+HOST ONLY: round diamond,studio/D65,polarized,seed44,maxdepth192,256x256,256spp,batch64,yaw25,elev65,fov30 workers=4 selected_pixels=65536
+HOST RESULT paths=16777216 primary_hits=8967560 surface_hits=53766384 TIR=34202982 escaped=16160607 roulette=616609 depth=0 absorbed=0 medium_errors=0 error_pixels=0 medium_pixels=0 nonfinite_pixels=0 max_abs_rgb=77.7146 seconds=41.2221
+[exit 0; expected 0]
+[seed label and complete image: PASS]
+[exact requested paths: PASS]
+[nontrivial primary/surface/TIR transport: PASS]
+[zero medium/errors/nonfinite: PASS]
+[zero depth/absorption terminations: PASS]
+[complete terminal accounting: PASS]
+[finite nonzero film: PASS]
+[successful harness exit: PASS]
+Raw labelled summary: /workspace/scratch/a9f5be85dd34/gpu-core-benchmark-diagnostic/production_seed44.summary.log
+Raw diagnostics: /workspace/scratch/a9f5be85dd34/gpu-core-benchmark-diagnostic/production_seed44.failures.log
+
+[All input source/library hashes unchanged throughout runs: True]
+PASS: bounded seed 43 and seed 44 complete HOST checks. No native GPU correctness or speedup inference.

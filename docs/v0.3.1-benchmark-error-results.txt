@@ -1,0 +1,21 @@
+GemTrace v0.3.1 benchmark error reporting checks
+
+Scope: deliberately failing subprocess fixtures, not GPU or render validation.
+The runner acceptance checks, scene and partial-run handling are unchanged.
+
+PASS: Original exit code and full log path retained
+PASS: Useful final renderer diagnostic included immediately
+PASS: Large-output truncation is explicit
+PASS: Renderer tail line count is bounded
+PASS: Renderer tail text length is bounded for UTF-8 fixture
+PASS: Complete original multi-megabyte log retained
+PASS: Reading the log tail does not modify the log
+PASS: A giant unterminated line remains bounded and preserves its ending
+PASS: Invalid UTF-8 cannot suppress the diagnostic
+PASS: Empty logs have an explicit explanation
+PASS: Unreadable/missing log preserves the original error
+PASS: Timed-out subprocess output is also included
+PASS: Top-level failure display includes the useful diagnostic and exits 1
+PASS: Failure-display fixture creates no benchmark results
+PASS: All pre-existing functions except the render error-message sites are unchanged
+PASS: Failed-status and partial-report handling remain in the unchanged main function

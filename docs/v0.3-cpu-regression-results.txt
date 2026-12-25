@@ -1,0 +1,8 @@
+GemTrace v0.3 CPU regression versus retained v0.2 binary
+GemTrace 0.2.0
+GemTrace 0.3.0
+PASS round-diamond: PNG/PFM byte-identical; all non-timing path statistics identical
+PASS emerald-sapphire-office: PNG/PFM byte-identical; all non-timing path statistics identical
+PASS radiant-yellow-analyzer: PNG/PFM byte-identical; all non-timing path statistics identical
+PASS round-dolp: PNG/PFM byte-identical; all non-timing path statistics identical
+Scope: GCC CPU renderer on this host, four 32x32 scenes with 65 paths/pixel; not a GPU comparison.

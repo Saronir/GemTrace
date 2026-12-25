@@ -1,0 +1,109 @@
+GemTrace v0.3.1: gfx1201 launch-bound compiler evidence
+====================================================
+
+Scope
+-----
+These are offline compilation and ELF metadata results from the installed official
+ROCm SDK core 10.1.0 wheel (HIP 7.16.26385, AMD clang 24.0.0git). No GPU is available
+in this environment. The user's native RX9070 timings were not reproduced here.
+Compiler-reported occupancy is not measured runtime occupancy, and the figures
+below do not establish a speedup or explain the medium-consistency failures.
+
+The production kernel already launched 64 threads per block. Its declaration did
+not communicate that bound to the compiler. The accepted change declares one
+compile-time transport_block_size=64 constant and uses it for __launch_bounds__,
+grid sizing, and the actual launch. Arithmetic source, precision modes, and
+optimization flags are unchanged. No fast-math option was added. Changed register
+allocation/code generation does not guarantee bitwise-identical device output.
+
+Controlled comparison before the subsequent geometry correction
+-------------------------------------------------------------
+Only the launch annotation differs in this pair; both launch 64 threads. The
+same source headers and compiler flags were used for each compilation.
+
+Resource                           Double before  Double bound64  Float before  Float bound64
+VGPRs                                      192             256           192            256
+SGPRs                                      107             107           107            107
+Scratch bytes/lane                         788             512           496            272
+Compiler VGPR spill count                  623             457           170             81
+Compiler SGPR spill count                  260             257           176            176
+Fixed LDS bytes/block                        0               0         61440           3840
+Compiler occupancy, waves/SIMD               8               5             8              5
+Maximum workgroup size                    1024              64          1024             64
+Kernel symbol bytes                     231568          232760         90628          87608
+
+All variants use wave32, have no dynamic stack, and retain kernel argument sizes
+984 bytes (double) and 712 bytes (float). Kernel-symbol bytes exclude separately
+emitted helper functions. The bound reduces float fixed LDS by 16x and scratch
+in both precisions, while increasing allocated VGPRs and reducing the compiler's
+reported occupancy. Native measurement is needed to assess the tradeoff.
+
+A separate scratch-only block32/bound32 comparison had the same register,
+scratch, and spill counts as bound64, with 1920 float LDS bytes/block. It was not
+adopted; the production launch remains 64 threads.
+
+Reproduction
+------------
+The environment-local SDK root used below is:
+/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core
+
+Equivalent compiler command (SDKCORE is that root; run from the project root):
+  "$SDKCORE/bin/hipcc" -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra \
+    --offload-arch=gfx1201 \
+    --rocm-device-lib-path="$SDKCORE/lib/llvm/amdgcn/bitcode" \
+    -Rpass-analysis=kernel-resource-usage -x hip -c SOURCE -o OUTPUT.o
+
+The scratch candidates used the production source with only the indicated launch
+annotation/block-size edit. Resource remarks came from the compiler flag above;
+ELF notes came from the gfx1201 code object extracted by llvm-objcopy and
+clang-offload-bundler, then read with llvm-readobj --notes. Both are actual device
+compilation outputs, not estimates from host code.
+
+Baseline production source SHA-256:
+  eaf30ed4dc970c0f88e39df7c2c977bbc762e43c2480ed2141bc0b14034aa0c7
+Shared gpu_core.hpp SHA-256 for this controlled pair:
+  b924fd8a4040db75b906e16e16beb6fd726eb6199922a12ed72cc77f7f3c17a8
+Shared gpu_transport.hpp SHA-256:
+  d1cdd12bc06aa4e9579fc700f040ce61c5e798dea5089a08f6ce3449218d8942
+Baseline gfx1201 code object SHA-256:
+  82cab0bee1bc08fdd603cc347c1faab76c8c90cd1d528576e7f008c0ac9df529
+Scratch bound64 gfx1201 code object SHA-256:
+  e8035716e90b1000b35631b90d950e91ed3aedc3a99451fb100e94076022be3c
+
+Raw temporary evidence is retained in this workspace at:
+  /tmp/gemtrace-hip-review/launch-bounds/
+That directory includes exact source diffs, compiler argument arrays, all header
+and code-object hashes, raw resource remarks and ELF notes, and the code objects.
+The before/after figures above are preserved here for the release record.
+
+Final v0.3.1 production compilation
+----------------------------------
+The final source, including the canonical-plane/double-distance ordering fix and
+the shared 64-thread launch constant, compiled and linked successfully for
+gfx1201. Both float and double device kernels are present in the actual code
+object. The updated native regression executable also compiled and linked.
+The complete commands and no-device behavior are recorded separately in
+v0.3.1-hip-build-results.txt.
+
+Resource                                      Double      Float
+VGPRs                                            256        256
+SGPRs                                            107        107
+Scratch bytes/lane                               544        272
+Compiler VGPR spill count                        491         81
+Compiler SGPR spill count                        258        180
+Fixed LDS bytes/block                              0       3840
+Compiler occupancy, waves/SIMD                      5          5
+Maximum workgroup size                            64         64
+
+Both final kernels use wave32 and have no dynamic stack. These final values
+include the geometry correction; the controlled pair above isolates the launch
+annotation. Neither table is a native performance measurement.
+
+Final renderer_hip.hip.cpp SHA-256:
+  1f70bd62dd8b6f8d059bf897cfde0955284153cfaa865230bfe65cfe433d457b
+Final gpu_core.hpp SHA-256:
+  df3c852e2af16a71f5756f081574d5caaa8e148c9cad6c79806b5a5e48f92611
+Final gfx1201 code object SHA-256:
+  b202a1aa5bd1de80fd1876d45496b89c2833da9e3e8b63b00a2b4fb2a5778771
+Final raw notes, compiler remarks, and JSON metadata:
+  /tmp/gemtrace-hip-review/v031-final/

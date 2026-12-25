@@ -1,0 +1,48 @@
+GemTrace v0.4.0 CMake CPU build and final tests
+GCC 14.2; CMake 4.5.1; Release build; HIP disabled.
+An initial CTest run used a test executable built before the new fixture tolerance
+was finalized and failed that new tent image gate. The build below refreshes
+that executable from frozen sources; no production change was needed.
+
+$ /workspace/scratch/a9f5be85dd34/.gemtrace-build-tools/cmake/data/bin/cmake -S . -B build-cmake-v04 -DCMAKE_BUILD_TYPE=Release
+-- Configuring done (0.0s)
+-- Generating done (0.1s)
+-- Build files have been written to: /workspace/scratch/a9f5be85dd34/GemTrace/build-cmake-v04
+$ /workspace/scratch/a9f5be85dd34/.gemtrace-build-tools/cmake/data/bin/cmake --build build-cmake-v04 --parallel 3
+[ 35%] Built target gemtrace_core
+[ 41%] Built target gemtrace
+[ 48%] Built target test_physics
+[ 54%] Built target test_geometry
+[ 61%] Built target test_polarization
+[ 67%] Built target test_colorimetry
+[ 74%] Built target test_renderer
+[ 77%] Building CXX object CMakeFiles/test_gpu_transport.dir/tests/test_gpu_transport.cpp.o
+[ 83%] Built target test_lighting
+[ 90%] Built target test_gpu_core
+[ 96%] Built target test_backend
+[100%] Linking CXX executable test_gpu_transport
+[100%] Built target test_gpu_transport
+$ /workspace/scratch/a9f5be85dd34/.gemtrace-build-tools/cmake/data/bin/ctest --test-dir build-cmake-v04 --output-on-failure
+Test project /workspace/scratch/a9f5be85dd34/GemTrace/build-cmake-v04
+    Start 1: physics
+1/9 Test #1: physics ..........................   Passed    0.00 sec
+    Start 2: geometry
+2/9 Test #2: geometry .........................   Passed    0.12 sec
+    Start 3: renderer
+3/9 Test #3: renderer .........................   Passed    1.81 sec
+    Start 4: polarization
+4/9 Test #4: polarization .....................   Passed    0.02 sec
+    Start 5: colorimetry
+5/9 Test #5: colorimetry ......................   Passed    0.01 sec
+    Start 6: lighting
+6/9 Test #6: lighting .........................   Passed    0.10 sec
+    Start 7: gpu_core
+7/9 Test #7: gpu_core .........................   Passed    0.12 sec
+    Start 8: gpu_transport
+8/9 Test #8: gpu_transport ....................   Passed   15.31 sec
+    Start 9: backend
+9/9 Test #9: backend ..........................   Passed    0.05 sec
+
+100% tests passed out of 9
+
+Total Test time (real) =  17.58 sec

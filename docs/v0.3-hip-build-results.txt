@@ -1,0 +1,243 @@
+GemTrace v0.3 optional HIP build validation — final source revision
+Recorded UTC: 2026-12-25T02:59:36.385697+00:00
+
+Scope: real AMD HIP host/device compilation for gfx1201 and linking against the official runtime were tested. No GPU is exposed in this environment, so GPU kernel execution, performance and device-image accuracy remain unvalidated. Host optical/transport tests are explicitly distinguished below.
+
+Environment-local validation setup:
+  Package: official rocm-sdk-core 10.1.0 (isolated wheel installation).
+  SDK root: /workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core
+  The core wheel supplies libamdhip64.so.7 but not its developer linker symlink. A normal libamdhip64.so -> libamdhip64.so.7 symlink was added within this isolated SDK. No substitute runtime was used.
+  The explicit device-bitcode path and executable rpath below belong only to this validation environment; they are not default GemTrace build flags or a portable runtime installation.
+  The core-only wheel omits hip-lang-config.cmake. CMake HIP configuration is expected to reject that incomplete development-package layout. The full HIP development SDK CMake route was not claimed as validated by this wheel.
+  Makefile correction: compile host test translation units with CXX separately, then link objects with hipcc; honor LDFLAGS. Explicit static-pattern test objects/executables prevent stale old binaries from hiding missing objects during migration. No binaries were deleted to mask the dependency issue.
+
+Final numerical changes covered by this rebuild:
+  Float triangles retain canonical shared endpoints, use consistent projected edge signs and double refinement only near ambiguous boundaries, and refine near-parallel distance/orientation instead of discarding a real entry. Thin-triangle distances use a stable face plane. Double retains CPU Moller-Trumbore arithmetic.
+  Ray offsets use the known post-interface medium, including an exact tangent direction; direct float/double grazing-spawn regressions verify each origin remains on the correct side. Ordinary double transport parity is retained.
+  The regular portable test includes the stronger 16x16 / 2048 spp / depth 192 default-camera furnace and all five cuts with three materials, requiring zero medium-state errors. All film/counters stay on GPU between batches; each thread updates a private record and stores it once per batch.
+
+$ /workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc --version
+HIP version: 7.16.26385-0000000
+AMD clang version 24.0.0git (https://github.com/ROCm/llvm-project.git d6f6cb691863e9258034ab48c1dfce21689d5606)
+Target: x86_64-unknown-linux-gnu
+Thread model: posix
+InstalledDir: /workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/bin
+Configuration file: /workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/bin/clang++.cfg
+[exit 0; expected 0; elapsed 0.11s]
+
+$ g++ --version
+g++ (Debian 14.2.0-19) 14.2.0
+Copyright (C) 2024 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+
+[exit 0; expected 0; elapsed 0.00s]
+
+$ /workspace/scratch/a9f5be85dd34/.gemtrace-build-tools/cmake/data/bin/cmake --version
+cmake version 4.5.1
+
+CMake suite maintained and supported by Kitware (kitware.com/cmake).
+[exit 0; expected 0; elapsed 0.01s]
+
+$ readlink /workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/libamdhip64.so
+libamdhip64.so.7
+[exit 0; expected 0; elapsed 0.00s]
+
+=== Production HIP kernel compilation, actual executable/test links, and host test suites ===
+$ make --jobserver-style=pipe WITH_HIP=1 BUILD_DIR=build-hip HIPCC=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc 'HIPCXXFLAGS=-O3 -DNDEBUG -std=c++20 -Wall -Wextra --rocm-device-lib-path=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode' LDFLAGS=-Wl,-rpath,/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib -j2 all test build-hip/test_gpu_runtime
+/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra --rocm-device-lib-path=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode --offload-arch=gfx1201 -MMD -MP -x hip -c src/renderer_hip.hip.cpp -o build-hip/renderer_hip.o
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c tests/test_gpu_core.cpp -o build-hip/test_gpu_core.o
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c tests/test_gpu_transport.cpp -o build-hip/test_gpu_transport.o
+/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc -O3 -DNDEBUG -std=c++20 -Wall -Wextra --rocm-device-lib-path=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode --offload-arch=gfx1201 -Wl,-rpath,/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib build-hip/main.o build-hip/geometry.o build-hip/material.o build-hip/spectrum.o build-hip/illuminant.o build-hip/polarization.o build-hip/renderer.o build-hip/backend.o build-hip/image.o build-hip/renderer_hip.o -pthread -o build-hip/gemtrace
+/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc -O3 -DNDEBUG -std=c++20 -Wall -Wextra --rocm-device-lib-path=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode --offload-arch=gfx1201 -Wl,-rpath,/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib build-hip/test_physics.o build-hip/geometry.o build-hip/material.o build-hip/spectrum.o build-hip/illuminant.o build-hip/polarization.o build-hip/renderer.o build-hip/backend.o build-hip/image.o build-hip/renderer_hip.o -pthread -o build-hip/test_physics
+/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc -O3 -DNDEBUG -std=c++20 -Wall -Wextra --rocm-device-lib-path=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode --offload-arch=gfx1201 -Wl,-rpath,/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib build-hip/test_geometry.o build-hip/geometry.o build-hip/material.o build-hip/spectrum.o build-hip/illuminant.o build-hip/polarization.o build-hip/renderer.o build-hip/backend.o build-hip/image.o build-hip/renderer_hip.o -pthread -o build-hip/test_geometry
+/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc -O3 -DNDEBUG -std=c++20 -Wall -Wextra --rocm-device-lib-path=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode --offload-arch=gfx1201 -Wl,-rpath,/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib build-hip/test_renderer.o build-hip/geometry.o build-hip/material.o build-hip/spectrum.o build-hip/illuminant.o build-hip/polarization.o build-hip/renderer.o build-hip/backend.o build-hip/image.o build-hip/renderer_hip.o -pthread -o build-hip/test_renderer
+/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc -O3 -DNDEBUG -std=c++20 -Wall -Wextra --rocm-device-lib-path=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode --offload-arch=gfx1201 -Wl,-rpath,/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib build-hip/test_polarization.o build-hip/geometry.o build-hip/material.o build-hip/spectrum.o build-hip/illuminant.o build-hip/polarization.o build-hip/renderer.o build-hip/backend.o build-hip/image.o build-hip/renderer_hip.o -pthread -o build-hip/test_polarization
+/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc -O3 -DNDEBUG -std=c++20 -Wall -Wextra --rocm-device-lib-path=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode --offload-arch=gfx1201 -Wl,-rpath,/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib build-hip/test_colorimetry.o build-hip/geometry.o build-hip/material.o build-hip/spectrum.o build-hip/illuminant.o build-hip/polarization.o build-hip/renderer.o build-hip/backend.o build-hip/image.o build-hip/renderer_hip.o -pthread -o build-hip/test_colorimetry
+/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc -O3 -DNDEBUG -std=c++20 -Wall -Wextra --rocm-device-lib-path=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode --offload-arch=gfx1201 -Wl,-rpath,/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib build-hip/test_gpu_core.o build-hip/geometry.o build-hip/material.o build-hip/spectrum.o build-hip/illuminant.o build-hip/polarization.o build-hip/renderer.o build-hip/backend.o build-hip/image.o build-hip/renderer_hip.o -pthread -o build-hip/test_gpu_core
+/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc -O3 -DNDEBUG -std=c++20 -Wall -Wextra --rocm-device-lib-path=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode --offload-arch=gfx1201 -Wl,-rpath,/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib build-hip/test_gpu_transport.o build-hip/geometry.o build-hip/material.o build-hip/spectrum.o build-hip/illuminant.o build-hip/polarization.o build-hip/renderer.o build-hip/backend.o build-hip/image.o build-hip/renderer_hip.o -pthread -o build-hip/test_gpu_transport
+/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc -O3 -DNDEBUG -std=c++20 -Wall -Wextra --rocm-device-lib-path=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode --offload-arch=gfx1201 -Wl,-rpath,/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib build-hip/test_backend.o build-hip/geometry.o build-hip/material.o build-hip/spectrum.o build-hip/illuminant.o build-hip/polarization.o build-hip/renderer.o build-hip/backend.o build-hip/image.o build-hip/renderer_hip.o -pthread -o build-hip/test_backend
+/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc -O3 -DNDEBUG -std=c++20 -Wall -Wextra --rocm-device-lib-path=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode --offload-arch=gfx1201 -Wl,-rpath,/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib build-hip/test_gpu_runtime.o build-hip/geometry.o build-hip/material.o build-hip/spectrum.o build-hip/illuminant.o build-hip/polarization.o build-hip/renderer.o build-hip/backend.o build-hip/image.o build-hip/renderer_hip.o -pthread -o build-hip/test_gpu_runtime
+./build-hip/test_physics
+Physics checks passed: 8226; CIE y integral=106.856 nm
+./build-hip/test_geometry
+round: 98 vertices, 192 triangles, 74 facets, 57.4217 mm^3
+old-european: 98 vertices, 192 triangles, 74 facets, 66.0631 mm^3
+emerald: 122 vertices, 240 triangles, 58 facets, 109.645 mm^3
+cushion: 98 vertices, 192 triangles, 74 facets, 88.9257 mm^3
+radiant: 134 vertices, 264 triangles, 70 facets, 93.333 mm^3
+Geometry: 5302 checks passed
+./build-hip/test_renderer
+PASS white furnace: mean Y=0.999088 (expected 1, tolerance 0.005)
+PASS deterministic pixels and path statistics with 1 versus 3 workers
+PASS passive absorption: mean Y=0.80152 < 0.999088
+PASS physical scale covariance: max linear RGB error=0
+PASS 2 mm slab: transmission=0.449304, exp(-0.8)=0.449329
+PASS index-matched scalar/Stokes agreement: max error=0
+PASS orthogonal analyzers: max sum error=2.30926e-14, contrast=1.16094
+PASS reflected Brewster plate: central DoLP=0.999604
+PASS multi-facet TIR ellipticity: peak |DoCP|=0.193295
+All renderer transport checks passed.
+./build-hip/test_polarization
+Polarization checks passed: 189138; max energy error=8.8817842e-16; scalar Fresnel error=2.5868196e-14; reciprocity error=2.1094237e-13; independent Jones error=6.0174088e-14; rotation covariance error=1.4432899e-15; Fresnel-rhomb V/I=1
+./build-hip/test_colorimetry
+d65 white XYZ=0.950419673656,1,1.08858334684 xy=0.312740615012,0.329055283346
+d50 white XYZ=0.964215128467,1,0.825002956783 xy=0.345693703037,0.358523417473
+a white XYZ=1.09848638433,1,0.355816904852 xy=0.44757564771,0.407447606173
+Colorimetry checks passed: 116
+./build-hip/test_gpu_core
+double host optics: max CPU matrix error=6.66134e-16, max energy error=8.88178e-16, max interface-frame error=6.66134e-16
+float host optics: max CPU matrix error=1.70849e-06, max energy error=2.38419e-07, max interface-frame error=1.96129e-06
+double host geometry: max independent distance error=6.03961e-14 mm
+float host geometry: max independent distance error=5.43361e-05 mm
+Portable GPU-core HOST checks passed: 179321 (no GPU execution claimed)
+./build-hip/test_gpu_transport
+PASS grazing spawn origins remain in the post-interface medium
+PASS beauty CPU/portable double max=1.33227e-14, float relative RMS=2.15198e-06
+PASS normals CPU/portable double max=1.11022e-16, float relative RMS=3.86712e-09
+PASS pathlength CPU/portable double max=6.60583e-15, float relative RMS=6.81941e-06
+PASS leakage CPU/portable double max=1.78746e-14, float relative RMS=2.09125e-07
+PASS dolp CPU/portable double max=1.44329e-15, float relative RMS=6.08109e-06
+PASS docp CPU/portable double max=1.99146e-15, float relative RMS=1.47743e-05
+PASS float closed-medium accounting across five cuts and three materials
+PASS batch-size bitwise invariance and exact partial packet sample counts
+PASS double furnace Y=0.999672, slab transmission=0.449303, analyzer error=9.76996e-15
+PASS float furnace Y=0.999672, slab transmission=0.449305, analyzer error=7.54952e-15
+PASS original narrow CSV material/source knots and direct analytic illuminants
+SKIP HIP device execution (set GEMTRACE_TEST_HIP=1 on a HIP build with an accessible GPU)
+All portable GPU transport checks passed.
+./build-hip/test_backend
+PASS backend dispatch, precision/device/batch validation and explicit availability reporting
+HIP compiled: yes; devices available: no
+[exit 0; expected 0; elapsed 28.64s]
+
+$ readelf -S build-hip/renderer_hip.o
+[output filtered to .hip_fatbin, .hipFatBinSegment]
+  [156] .hip_fatbin       PROGBITS         0000000000000000  0000f000
+  [157] .hipFatBinSegment PROGBITS         0000000000000000  00069140
+[exit 0; expected 0; elapsed 0.00s]
+
+$ nm -C build-hip/renderer_hip.o
+[output filtered to transport_kernel<float>, transport_kernel<double>]
+0000000000000000 d void gemtrace::(anonymous namespace)::transport_kernel<double>(gemtrace::gpu::SceneView<double>, gemtrace::gpu::PixelAccum*, unsigned long, int, int)
+0000000000000008 d void gemtrace::(anonymous namespace)::transport_kernel<float>(gemtrace::gpu::SceneView<float>, gemtrace::gpu::PixelAccum*, unsigned long, int, int)
+0000000000003190 t void gemtrace::(anonymous namespace)::__device_stub__transport_kernel<double>(gemtrace::gpu::SceneView<double>, gemtrace::gpu::PixelAccum*, unsigned long, int, int)
+00000000000032f0 t void gemtrace::(anonymous namespace)::__device_stub__transport_kernel<float>(gemtrace::gpu::SceneView<float>, gemtrace::gpu::PixelAccum*, unsigned long, int, int)
+[exit 0; expected 0; elapsed 0.00s]
+
+=== Runtime availability and strict GPU gate behavior without hardware ===
+$ /workspace/scratch/a9f5be85dd34/GemTrace/build-hip/gemtrace devices
+CPU reference: available (double precision)
+HIP backend: compiled
+No HIP devices detected
+[required message 'No HIP devices detected': present]
+[exit 0; expected 0; elapsed 0.03s]
+
+$ /workspace/scratch/a9f5be85dd34/GemTrace/build-hip/test_gpu_runtime
+SKIP: No HIP device detected; GPU execution has not been validated
+[required message 'SKIP: No HIP device detected': present]
+[exit 77; expected 77; elapsed 0.05s]
+
+$ /workspace/scratch/a9f5be85dd34/GemTrace/build-hip/test_gpu_runtime --require-device
+FAIL: No HIP device detected; GPU execution has not been validated
+[required message 'FAIL: No HIP device detected': present]
+[exit 1; expected 1; elapsed 0.03s]
+
+$ /workspace/scratch/a9f5be85dd34/GemTrace/build-hip/gemtrace render --backend hip --width 2 --height 2 --spp 1 --output /tmp/gemtrace-v03-unavailable-hip.png
+GemTrace: round, diamond, 2x2, 1 spectral paths/pixel; backend=hip
+GemTrace error: No HIP GPU is available. Check the AMD driver and device access, or explicitly select --backend cpu.
+[required message 'No HIP GPU is available': present]
+[output file absent: True]
+[exit 1; expected 1; elapsed 0.03s]
+
+=== CPU CMake Release configure/build and complete CTest suite ===
+$ /workspace/scratch/a9f5be85dd34/.gemtrace-build-tools/cmake/data/bin/cmake -S . -B build-cmake-v03-cpu -G 'Unix Makefiles' -DCMAKE_BUILD_TYPE=Release -DGEMTRACE_ENABLE_HIP=OFF
+-- Configuring done (0.0s)
+-- Generating done (0.0s)
+-- Build files have been written to: /workspace/scratch/a9f5be85dd34/GemTrace/build-cmake-v03-cpu
+[exit 0; expected 0; elapsed 0.06s]
+
+$ /workspace/scratch/a9f5be85dd34/.gemtrace-build-tools/cmake/data/bin/cmake --build build-cmake-v03-cpu --parallel 2 -- --jobserver-style=pipe
+[ 35%] Built target gemtrace_core
+[ 42%] Built target test_physics
+[ 50%] Built target gemtrace
+[ 57%] Built target test_renderer
+[ 64%] Built target test_geometry
+[ 71%] Built target test_colorimetry
+[ 78%] Built target test_polarization
+[ 82%] Building CXX object CMakeFiles/test_gpu_core.dir/tests/test_gpu_core.cpp.o
+[ 85%] Building CXX object CMakeFiles/test_gpu_transport.dir/tests/test_gpu_transport.cpp.o
+[ 89%] Linking CXX executable test_gpu_core
+[ 89%] Built target test_gpu_core
+[ 96%] Built target test_backend
+[100%] Linking CXX executable test_gpu_transport
+[100%] Built target test_gpu_transport
+[exit 0; expected 0; elapsed 7.35s]
+
+$ /workspace/scratch/a9f5be85dd34/.gemtrace-build-tools/cmake/data/bin/ctest --test-dir build-cmake-v03-cpu --output-on-failure --parallel 2
+Test project /workspace/scratch/a9f5be85dd34/GemTrace/build-cmake-v03-cpu
+    Start 7: gpu_transport
+    Start 3: renderer
+1/8 Test #3: renderer .........................   Passed    1.29 sec
+    Start 6: gpu_core
+2/8 Test #6: gpu_core .........................   Passed    0.09 sec
+    Start 2: geometry
+3/8 Test #2: geometry .........................   Passed    0.05 sec
+    Start 8: backend
+4/8 Test #8: backend ..........................   Passed    0.02 sec
+    Start 4: polarization
+5/8 Test #4: polarization .....................   Passed    0.01 sec
+    Start 1: physics
+6/8 Test #1: physics ..........................   Passed    0.01 sec
+    Start 5: colorimetry
+7/8 Test #5: colorimetry ......................   Passed    0.00 sec
+8/8 Test #7: gpu_transport ....................   Passed    7.34 sec
+
+100% tests passed out of 8
+
+Total Test time (real) =   7.34 sec
+[required message '100% tests passed': present]
+[exit 0; expected 0; elapsed 7.36s]
+
+=== CMake HIP core-wheel packaging limit (expected configuration failure) ===
+$ /workspace/scratch/a9f5be85dd34/.gemtrace-build-tools/cmake/data/bin/cmake -S . -B build-hip-cmake -G Ninja -DCMAKE_MAKE_PROGRAM=/workspace/scratch/a9f5be85dd34/.gemtrace-build-tools/bin/ninja -DCMAKE_BUILD_TYPE=Release -DGEMTRACE_ENABLE_HIP=ON -DCMAKE_HIP_COMPILER=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/bin/clang++ -DCMAKE_HIP_COMPILER_ROCM_ROOT=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core -DCMAKE_HIP_ARCHITECTURES=gfx1201 -DCMAKE_HIP_FLAGS=--rocm-device-lib-path=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode -DCMAKE_EXE_LINKER_FLAGS=-Wl,-rpath,/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib
+-- The HIP compiler identification is Clang 24.0.0
+CMake Error at /workspace/scratch/a9f5be85dd34/.gemtrace-build-tools/cmake/data/share/cmake-4.5/Modules/CMakeDetermineHIPCompiler.cmake:257 (message):
+  The ROCm root directory:
+
+   /workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core
+
+  does not contain the HIP runtime CMake package, expected at one of:
+
+   /workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/cmake/hip-lang/hip-lang-config.cmake
+   /workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib64/cmake/hip-lang/hip-lang-config.cmake
+   /workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/x86_64-unknown-linux-gnu/cmake/hip-lang/hip-lang-config.cmake
+
+Call Stack (most recent call first):
+  CMakeLists.txt:21 (enable_language)
+
+
+-- Configuring incomplete, errors occurred!
+[required message 'does not contain the HIP runtime CMake package': present]
+[exit 1; expected 1; elapsed 1.35s]
+
+=== Result ===
+PASS: actual gfx1201 HIP compilation/link including both float/double kernels; all eight HIP-linked host test suites; CPU CMake configure/build and 8/8 CTest; honest no-device listing; optional GPU gate exits 77; required GPU gate exits 1; explicit HIP render reports no GPU, exits 1 and creates no image (no fallback).
+NOT VALIDATED: actual GPU kernel execution, hardware parity/performance, and CMake HIP configuration with a complete development SDK.
+
+=== Final wording-only HIP diagnostic correction ===
+Recorded UTC: 2026-12-25T03:01:27.791236+00:00
+Removed the unconditional "No CPU fallback was performed." suffix from generic hip_check errors. Automatic backend selection may catch a discovery error and choose CPU, so the generic message must not assert a dispatch outcome. Allocation/kernel exceptions still propagate and dispatcher policy is unchanged. This literal-only edit does not change transport numerics; full host/CMake suites were not repeated.
+
+$ make --jobserver-style=pipe WITH_HIP=1 BUILD_DIR=build-hip HIPCC=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc 'HIPCXXFLAGS=-O3 -DNDEBUG -std=c++20 -Wall -Wextra --rocm-device-lib-path=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode' LDFLAGS=-Wl,-rpath,/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib -j2 all
+/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra --rocm-device-lib-path=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode --offload-arch=gfx1201 -MMD -MP -x hip -c src/renderer_hip.hip.cpp -o build-hip/renderer_hip.o
+/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc -O3 -DNDEBUG -std=c++20 -Wall -Wextra --rocm-device-lib-path=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode --offload-arch=gfx1201 -Wl,-rpath,/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib build-hip/main.o build-hip/geometry.o build-hip/material.o build-hip/spectrum.o build-hip/illuminant.o build-hip/polarization.o build-hip/renderer.o build-hip/backend.o build-hip/image.o build-hip/renderer_hip.o -pthread -o build-hip/gemtrace
+[exit 0; expected 0; elapsed 17.60s]
+
+$ /workspace/scratch/a9f5be85dd34/GemTrace/build-hip/gemtrace devices
+CPU reference: available (double precision)
+HIP backend: compiled
+No HIP devices detected
+[exit 0; expected 0]
+[assertions passed: actual HIP main rebuilt; compiled backend still enumerates normally; misleading fallback suffix absent from final executable]
+PASS: wording-only fix compiled and linked against the actual HIP SDK. No further production source changes are planned.

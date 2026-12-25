@@ -1,0 +1,204 @@
+GemTrace v0.4.0: actual HIP lighting compilation/link validation
+Recorded UTC: 2026-12-25T05:09:52.227105+00:00
+This environment has no accessible GPU. Compilation/link and no-device behavior are validated here; native numerical/performance validation remains required on the RX 9070.
+The official isolated ROCm core SDK path and linker rpath below are environment-local. The real libamdhip64.so.7 is used through its ordinary libamdhip64.so developer symlink. No substitute runtime is used.
+Previous v0.3/v0.3.1 records are unchanged. CMake HIP was not repeated: this core-only wheel lacks the hip-lang CMake development package.
+
+The native gate retains its furnace, slab, analyzer, batch, Brewster, and exact 16,777,216-path seed 42 geometry checks. New lighting cases compare CPU double with HIP double/float for soft-window, light-tent, stripboxes, and adjusted soft-window (rotation 37 degrees, size 1.35, fill 0.4, softness 0.2), using 12x12 pixels and 256 spp. Coverage, central gemstone brightness, finite output, zero errors, exact accounting, distinct rig/control images, and within-precision trajectory invariance are checked. Native fixtures cannot execute locally without a GPU.
+
+Input SHA-256 hashes:
+1f70bd62dd8b6f8d059bf897cfde0955284153cfaa865230bfe65cfe433d457b  src/renderer_hip.hip.cpp
+df3c852e2af16a71f5756f081574d5caaa8e148c9cad6c79806b5a5e48f92611  include/gemtrace/gpu_core.hpp
+49fc2e52b0084d71c26d1a3b29ecb6353b28a7a438d7a608366e03a9f30cf8cc  include/gemtrace/gpu_transport.hpp
+531434d6782bd1bc3e969751539fabd2241c2f5a997ca7bc2fc49d3d70215f67  include/gemtrace/lighting.hpp
+87e00459dbee1ac475b39a425637f36e489ceb4a5f87d75918224039513f55cf  include/gemtrace/renderer.hpp
+87f41aed0e814265f47a3f660723e767ee4ef9df3aca143fdfe6417b4bcebe04  src/lighting.cpp
+747a6f1c3b257b37cdcc9d2e96ca77d457042000bec0cebbd18c3b56f62b0ab7  src/renderer.cpp
+5d673a603d513ddbf7732c442792fbf38f203a117798ac322eb438c032f68602  tests/test_gpu_runtime.cpp
+c9279abb072eae19ee2724c95d324a84835112970e5990ef6a4ebefe914b75d1  src/main.cpp
+4a93e22383a6aa3d17c757f8c1af78e666bcf0ebaf96b7d81eb320b386b9e5c2  Makefile
+
+$ /workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc --version
+HIP version: 7.16.26385-0000000
+AMD clang version 24.0.0git (https://github.com/ROCm/llvm-project.git d6f6cb691863e9258034ab48c1dfce21689d5606)
+Target: x86_64-unknown-linux-gnu
+Thread model: posix
+InstalledDir: /workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/bin
+Configuration file: /workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/bin/clang++.cfg
+[exit 0; expected 0; elapsed 0.51s]
+
+$ make --jobserver-style=pipe WITH_HIP=1 BUILD_DIR=build-hip GPU_ARCH=gfx1201 HIPCC=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc 'HIPCXXFLAGS=-O3 -DNDEBUG -std=c++20 -Wall -Wextra --rocm-device-lib-path=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode -Rpass-analysis=kernel-resource-usage' LDFLAGS=-Wl,-rpath,/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib -j2 all build-hip/test_gpu_runtime
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c src/main.cpp -o build-hip/main.o
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c src/lighting.cpp -o build-hip/lighting.o
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c src/renderer.cpp -o build-hip/renderer.o
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c src/backend.cpp -o build-hip/backend.o
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c src/image.cpp -o build-hip/image.o
+/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra --rocm-device-lib-path=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode -Rpass-analysis=kernel-resource-usage --offload-arch=gfx1201 -MMD -MP -x hip -c src/renderer_hip.hip.cpp -o build-hip/renderer_hip.o
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c tests/test_gpu_runtime.cpp -o build-hip/test_gpu_runtime.o
+src/renderer_hip.hip.cpp:70:0: Function Name: _ZN8gemtrace12_GLOBAL__N_116transport_kernelIdEEvNS_3gpu9SceneViewIT_EEPNS2_10PixelAccumEmii
+src/renderer_hip.hip.cpp:70:0:     TotalSGPRs: 107
+src/renderer_hip.hip.cpp:70:0:     VGPRs: 256
+src/renderer_hip.hip.cpp:70:0:     ScratchSize [bytes/lane]: 576
+src/renderer_hip.hip.cpp:70:0:     Dynamic Stack: False
+src/renderer_hip.hip.cpp:70:0:     Occupancy [waves/SIMD]: 5
+src/renderer_hip.hip.cpp:70:0:     SGPRs Spill: 200
+src/renderer_hip.hip.cpp:70:0:     VGPRs Spill: 451
+src/renderer_hip.hip.cpp:70:0:     LDS Size [bytes/block]: 0
+src/renderer_hip.hip.cpp:70:0: Function Name: _ZN8gemtrace12_GLOBAL__N_116transport_kernelIfEEvNS_3gpu9SceneViewIT_EEPNS2_10PixelAccumEmii
+src/renderer_hip.hip.cpp:70:0:     TotalSGPRs: 107
+src/renderer_hip.hip.cpp:70:0:     VGPRs: 256
+src/renderer_hip.hip.cpp:70:0:     ScratchSize [bytes/lane]: 272
+src/renderer_hip.hip.cpp:70:0:     Dynamic Stack: False
+src/renderer_hip.hip.cpp:70:0:     Occupancy [waves/SIMD]: 5
+src/renderer_hip.hip.cpp:70:0:     SGPRs Spill: 167
+src/renderer_hip.hip.cpp:70:0:     VGPRs Spill: 84
+src/renderer_hip.hip.cpp:70:0:     LDS Size [bytes/block]: 3840
+/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc -O3 -DNDEBUG -std=c++20 -Wall -Wextra --rocm-device-lib-path=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode -Rpass-analysis=kernel-resource-usage --offload-arch=gfx1201 -Wl,-rpath,/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib build-hip/main.o build-hip/geometry.o build-hip/material.o build-hip/spectrum.o build-hip/illuminant.o build-hip/polarization.o build-hip/lighting.o build-hip/renderer.o build-hip/backend.o build-hip/image.o build-hip/renderer_hip.o -pthread -o build-hip/gemtrace
+/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc -O3 -DNDEBUG -std=c++20 -Wall -Wextra --rocm-device-lib-path=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode -Rpass-analysis=kernel-resource-usage --offload-arch=gfx1201 -Wl,-rpath,/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib build-hip/test_gpu_runtime.o build-hip/geometry.o build-hip/material.o build-hip/spectrum.o build-hip/illuminant.o build-hip/polarization.o build-hip/lighting.o build-hip/renderer.o build-hip/backend.o build-hip/image.o build-hip/renderer_hip.o -pthread -o build-hip/test_gpu_runtime
+[exit 0; expected 0; elapsed 24.56s]
+
+$ /workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/bin/llvm-objcopy --dump-section .hip_fatbin=/tmp/gemtrace-v04-hip-review/final/production.fatbin /workspace/scratch/a9f5be85dd34/GemTrace/build-hip/renderer_hip.o /tmp/gemtrace-v04-hip-review/final/production.host-copy.o
+
+[exit 0; expected 0; elapsed 0.01s]
+
+$ /workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/bin/clang-offload-bundler --type=o --input=/tmp/gemtrace-v04-hip-review/final/production.fatbin --list
+hip-amdgcn-amd-amdhsa--gfx1201
+host-x86_64-unknown-linux-gnu-
+[required text 'hip-amdgcn-amd-amdhsa--gfx1201': True]
+[exit 0; expected 0; elapsed 0.01s]
+
+$ /workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/bin/clang-offload-bundler --type=o --input=/tmp/gemtrace-v04-hip-review/final/production.fatbin --targets=hip-amdgcn-amd-amdhsa--gfx1201 --output=/tmp/gemtrace-v04-hip-review/final/production.gfx1201.hsaco --unbundle
+
+[exit 0; expected 0; elapsed 0.02s]
+
+$ /workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/bin/llvm-readobj --notes /tmp/gemtrace-v04-hip-review/final/production.gfx1201.hsaco
+[exit 0; expected 0; elapsed 0.01s]
+
+Actual gfx1201 code-object resources (compiler values, not measured occupancy/performance):
+{
+  "scope": "Offline actual gfx1201 device compilation only; no native execution or speedup inference",
+  "input_sha256": {
+    "src/renderer_hip.hip.cpp": "1f70bd62dd8b6f8d059bf897cfde0955284153cfaa865230bfe65cfe433d457b",
+    "include/gemtrace/gpu_core.hpp": "df3c852e2af16a71f5756f081574d5caaa8e148c9cad6c79806b5a5e48f92611",
+    "include/gemtrace/gpu_transport.hpp": "49fc2e52b0084d71c26d1a3b29ecb6353b28a7a438d7a608366e03a9f30cf8cc",
+    "include/gemtrace/lighting.hpp": "531434d6782bd1bc3e969751539fabd2241c2f5a997ca7bc2fc49d3d70215f67",
+    "include/gemtrace/renderer.hpp": "87e00459dbee1ac475b39a425637f36e489ceb4a5f87d75918224039513f55cf",
+    "src/lighting.cpp": "87f41aed0e814265f47a3f660723e767ee4ef9df3aca143fdfe6417b4bcebe04",
+    "src/renderer.cpp": "747a6f1c3b257b37cdcc9d2e96ca77d457042000bec0cebbd18c3b56f62b0ab7",
+    "tests/test_gpu_runtime.cpp": "5d673a603d513ddbf7732c442792fbf38f203a117798ac322eb438c032f68602",
+    "src/main.cpp": "c9279abb072eae19ee2724c95d324a84835112970e5990ef6a4ebefe914b75d1",
+    "Makefile": "4a93e22383a6aa3d17c757f8c1af78e666bcf0ebaf96b7d81eb320b386b9e5c2"
+  },
+  "actual_block_threads": 64,
+  "code_object_sha256": "6e34b798faa767edabb903669268b6164a5356b65fc857f8db4d5e731cdbf233",
+  "kernels": {
+    "double": {
+      "name": "_ZN8gemtrace12_GLOBAL__N_116transport_kernelIdEEvNS_3gpu9SceneViewIT_EEPNS2_10PixelAccumEmii",
+      "group_segment_fixed_size": 0,
+      "kernarg_segment_size": 1120,
+      "max_flat_workgroup_size": 64,
+      "private_segment_fixed_size": 576,
+      "sgpr_count": 107,
+      "sgpr_spill_count": 200,
+      "vgpr_count": 256,
+      "vgpr_spill_count": 451,
+      "wavefront_size": 32,
+      "uses_dynamic_stack": false,
+      "compiler_occupancy_waves_per_simd": 5
+    },
+    "float": {
+      "name": "_ZN8gemtrace12_GLOBAL__N_116transport_kernelIfEEvNS_3gpu9SceneViewIT_EEPNS2_10PixelAccumEmii",
+      "group_segment_fixed_size": 3840,
+      "kernarg_segment_size": 784,
+      "max_flat_workgroup_size": 64,
+      "private_segment_fixed_size": 272,
+      "sgpr_count": 107,
+      "sgpr_spill_count": 167,
+      "vgpr_count": 256,
+      "vgpr_spill_count": 84,
+      "wavefront_size": 32,
+      "uses_dynamic_stack": false,
+      "compiler_occupancy_waves_per_simd": 5
+    }
+  }
+}
+
+$ /workspace/scratch/a9f5be85dd34/GemTrace/build-hip/gemtrace --version
+GemTrace 0.4.0
+[required text 'GemTrace 0.4.0': True]
+[exit 0; expected 0; elapsed 0.04s]
+
+$ /workspace/scratch/a9f5be85dd34/GemTrace/build-hip/gemtrace devices
+CPU reference: available (double precision)
+HIP backend: compiled
+No HIP devices detected
+[required text 'No HIP devices detected': True]
+[exit 0; expected 0; elapsed 0.03s]
+
+$ /workspace/scratch/a9f5be85dd34/GemTrace/build-hip/test_gpu_runtime
+SKIP: No HIP device detected; GPU execution has not been validated
+[required text 'No HIP device detected': True]
+[exit 77; expected 77; elapsed 0.03s]
+
+$ /workspace/scratch/a9f5be85dd34/GemTrace/build-hip/test_gpu_runtime --require-device
+FAIL: No HIP device detected; GPU execution has not been validated
+[required text 'No HIP device detected': True]
+[exit 1; expected 1; elapsed 0.03s]
+
+$ /workspace/scratch/a9f5be85dd34/GemTrace/build-hip/gemtrace render --backend hip --width 2 --height 2 --spp 1 --light soft-window --light-rotation 37 --light-size 1.35 --light-fill 0.4 --light-softness 0.2 --output /tmp/gemtrace-v04-hip-review/final/unavailable-device.png
+GemTrace: round, diamond, 2x2, 1 spectral paths/pixel; backend=hip
+GemTrace error: No HIP GPU is available. Check the AMD driver and device access, or explicitly select --backend cpu.
+[required text 'No HIP GPU is available': True]
+[exit 1; expected 1; elapsed 0.04s]
+
+[Explicit HIP render accepted the new lighting controls and produced no output image.]
+[All input hashes unchanged across this validation.]
+PASS: real gfx1201 float/double device compilation, host linking, preserved 64-thread launch contract, version, device listing, optional/required no-device gates, and explicit HIP failure without output.
+NOT VALIDATED HERE: GPU kernel execution, native correctness of the new lighting comparisons or retained full-scene gate, or native performance. Historical v0.3.1 native results do not validate v0.4.0.
+
+=== HOST-only calibration of the new native lighting comparisons ===
+The scratch harness reuses the exact native fixture configurations and image checks, but explicitly calls the CPU and portable-host renderers. It preserves their actual backend identities and never executes HIP. These measurements preceded selection of the new image tolerances; fixture configurations were not changed.
+Compiler: g++ (Debian 14.2.0-19) 14.2.0
+CPU reference/common host objects use ordinary -O3. The FMA variant adds -mavx2 -mfma -ffp-contract=fast only to the portable-harness translation unit; no fast-math flag is used.
+Frozen final lighting model: soft-window, light-tent, two-strip stripboxes; adjusted window uses rotation 37 degrees, size 1.35, fill 0.4, and softness 0.2.
+Host ABI sizes: Environment<float>=280, Environment<double>=552, SceneView<float>=504, SceneView<double>=840 bytes. Environment is statically asserted standard-layout/trivially copyable; device data contain no host pointers, strings, allocation, or host math.
+
+ordinary HOST compile command:
+$ g++ -std=c++20 -O3 -DNDEBUG -Wall -Wextra -Wpedantic -I/workspace/scratch/a9f5be85dd34/GemTrace/include /tmp/gemtrace-v04-lighting-host.cpp /tmp/gemtrace-v04-host-gate/libgemtrace_core.a -pthread -o /tmp/gemtrace-v04-host-gate/lighting_ordinary
+$ /tmp/gemtrace-v04-host-gate/lighting_ordinary
+[compile exit 0; run exit 0; native execution: no]
+
+fma HOST compile command:
+$ g++ -std=c++20 -O3 -DNDEBUG -Wall -Wextra -Wpedantic -I/workspace/scratch/a9f5be85dd34/GemTrace/include -mavx2 -mfma -ffp-contract=fast /tmp/gemtrace-v04-lighting-host.cpp /tmp/gemtrace-v04-host-gate/libgemtrace_core.a -pthread -o /tmp/gemtrace-v04-host-gate/lighting_fma
+$ /tmp/gemtrace-v04-host-gate/lighting_fma
+[compile exit 0; run exit 0; native execution: no]
+
+Worst errors across ordinary/FMA HOST comparisons:
+Case                         Precision    Relative RMS        Max channel error / CPU image peak
+soft-window default           double     3.55997602543e-15           1.50339196128e-14
+soft-window default           float       0.00118590017263            0.00829073150262
+light-tent default            double     1.77729430103e-15           7.24329124858e-15
+light-tent default            float       0.00278825028843             0.0323253018372
+stripboxes default            double     1.27910102241e-13           4.71006441663e-13
+stripboxes default            float       0.00149390436878             0.0055413108005
+soft-window adjusted          double     2.98488076932e-15           1.31874479602e-14
+soft-window adjusted          float      0.000326255616537            0.00261545346025
+
+Every case has 36,864 paths and 19,864 primary hits. Double records 118,362 surface hits / 75,032 TIR events; float records 118,336 / 75,005. Counts remain identical across all lighting changes within each precision. Both host variants pass finite output, zero medium/depth errors, exact terminal accounting, central gemstone brightness, substantial transport coverage, and distinct rig/control image checks.
+The new native comparison bounds are relative RMS<1e-8 and normalized maximum error<1e-7 for double, and relative RMS<0.01 plus normalized maximum error<0.075 for float. Only new lighting image checks use these bounds; all older native gates are unchanged.
+The largest float image difference comes from pixel 44, packet 12, lane 5: one long path has 53 hits / 52 TIR events and roulette termination in double, versus 40 hits / 38 TIR events and escape in float. This behavior predates v0.4 lighting: the core investigation replayed the exact packet from the original v0.3.1 archive and the new tree under studio lighting, and their full reports are byte-identical.
+[Legacy/current packet reports byte-identical: True; SHA-256 0594470910658f429e6e0f288afc67ffa0c9f4b5871bb7cf287d9555cdf1cc7c]
+Packaged core provenance: docs/v0.4-lighting-results.txt (complete original/current replay included).
+
+HOST calibration input SHA-256 hashes (before final new tolerance selection):
+9f5b723c6edcad65ebd1ec5ea25600374d5f05fd01995d89191ae6965c87adf4  /tmp/gemtrace-v04-lighting-host.cpp
+6b1678375d13c62c2640a4f7cc755ad4fb3002b76132af116e8427f162bfaa11  /workspace/scratch/a9f5be85dd34/GemTrace/tests/test_gpu_runtime.cpp
+87e00459dbee1ac475b39a425637f36e489ceb4a5f87d75918224039513f55cf  /workspace/scratch/a9f5be85dd34/GemTrace/include/gemtrace/renderer.hpp
+531434d6782bd1bc3e969751539fabd2241c2f5a997ca7bc2fc49d3d70215f67  /workspace/scratch/a9f5be85dd34/GemTrace/include/gemtrace/lighting.hpp
+87f41aed0e814265f47a3f660723e767ee4ef9df3aca143fdfe6417b4bcebe04  /workspace/scratch/a9f5be85dd34/GemTrace/src/lighting.cpp
+49fc2e52b0084d71c26d1a3b29ecb6353b28a7a438d7a608366e03a9f30cf8cc  /workspace/scratch/a9f5be85dd34/GemTrace/include/gemtrace/gpu_transport.hpp
+df3c852e2af16a71f5756f081574d5caaa8e148c9cad6c79806b5a5e48f92611  /workspace/scratch/a9f5be85dd34/GemTrace/include/gemtrace/gpu_core.hpp
+148837c22cfcd0cd1750e4228744e572ce4b7ef6616eb5cbab050d2ec17334fb  /tmp/gemtrace-v04-host-gate/libgemtrace_core.a
+Raw ordinary/FMA outputs and compile metadata: /tmp/gemtrace-v04-host-gate/
+Actual gfx1201 code object/notes/JSON: /tmp/gemtrace-v04-hip-review/final/
+These HOST comparisons justify a new device gate; they do not constitute a native GPU pass or a native speed measurement.

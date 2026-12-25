@@ -1,0 +1,554 @@
+# GemTrace
+
+**A C++20 spectral path tracer for gemstone materials and faceted geometry.**
+
+Version **0.5.0** traces visible wavelengths through a polished gemstone,
+including dispersion, full Stokes polarization, Fresnel reflection, total
+internal reflection with phase shifts, and distance-dependent absorption.
+Official CIE observer and D65/D50/A source tables support controlled colour
+comparisons. It includes eleven procedural cut families, twenty material presets,
+convex OBJ import, a command-line renderer, a local browser viewer, and an
+optional AMD HIP compute backend targeting the RX 9070's `gfx1201` architecture.
+Lighting includes a soft window, a catalogue-style light tent, stripboxes and
+an annular dark-field environment. Independent source and camera polarizers
+support parallel/crossed-filter experiments. The CPU and HIP backends evaluate
+the same lighting and source-polarizer model. An explicit **experimental CPU
+uniaxial mode** adds ordinary/extraordinary ray paths, energy walk-off and
+interface mode conversion; separated modes are summed incoherently.
+
+The CPU build has **no third-party runtime dependencies**. The optional GPU
+build requires AMD's HIP development SDK and a compatible runtime/driver. The
+viewer uses Python's standard library and a browser. Optical constants, illustrative colour
+models, construction details, and validation results are documented separately.
+
+![Retained v0.2 CPU polarization comparison renders](renders/GemTrace-v0.2-physics.png)
+
+The figure is the retained **v0.2 CPU reference**; its provenance and source
+images are unchanged.
+
+## Build and launch
+
+### Linux: the tested route
+
+Requirements: a C++20 compiler, Make, and Python 3.10 or newer for the installer
+and viewer. Install the downloaded archive into **`~/projects/dev/GemTrace`**:
+
+```bash
+gemtrace_stage="$(mktemp -d -t gemtrace-release-XXXXXX)"
+unzip ~/Downloads/GemTrace-v0.5.0.zip -d "$gemtrace_stage"
+python3 "$gemtrace_stage/GemTrace/tools/install.py"
+
+cd ~/projects/dev/GemTrace
+make test
+python3 tools/viewer.py
+```
+
+The installer builds the project and preserves an existing destination as a
+dated sibling backup, including its local edits, Git history and renders. It
+does not merge the old tree into the new release. It leaves the download and
+extracted source intact. See [installation.md](docs/installation.md) for custom
+destinations, in-place builds and failure recovery.
+
+When working directly in an existing source checkout, `make -j"$(nproc)"` builds
+the executable without installing or relocating anything.
+
+The viewer opens a local page with Soft window, D65 illumination and a light
+surround. Change material, cut, lighting, source/camera filters, or dimensions;
+drag to orbit; use **Render final** to increase quality. Preview renders remain
+separate from final renders and offer 24, 64, 128 or 256 samples/pixel (default
+64). Keep the terminal open while using the viewer; `Ctrl+C` stops
+the server. Download the image or metadata before closing it, because the viewer
+uses temporary working files.
+
+### AMD RX 9070 / Navi 48
+
+Follow [gpu-setup.md](docs/gpu-setup.md) to install the matching HIP SDK on
+Ubuntu 26.04.1 and check driver/device access. The diagnostic is read-only:
+
+```bash
+python3 tools/gpu_doctor.py
+```
+
+Once the matching SDK is available:
+
+```bash
+export ROCM_PATH=/opt/rocm/core-10.1
+export PATH="$ROCM_PATH/bin:$PATH"
+make hip HIPCC="$ROCM_PATH/bin/hipcc" GPU_ARCH=gfx1201 -j"$(nproc)"
+./build-hip/gemtrace devices
+make gpu-check HIPCC="$ROCM_PATH/bin/hipcc" GPU_ARCH=gfx1201
+python3 tools/benchmark_gpu.py --device auto
+python3 tools/viewer.py --binary build-hip/gemtrace
+```
+
+The viewer's **Automatic** setting prefers a discrete GPU; the CLI defaults
+to the CPU unless `--backend hip` or `--backend auto` is supplied. The discrete
+Navi 48 and integrated Raphael adapter are separate devices. Check the name,
+architecture and PCI address in `devices` rather than assuming device 0 is the
+card you want. The completed image's metadata always records the actual backend.
+
+GPU **float** transport is the performance mode; GPU **double** supports
+numerical comparison with the CPU double reference. Both retain double film
+accumulation and double wavelength/custom-knot addressing. All spectral and
+isotropic polarization features remain available. The experimental uniaxial
+crystal mode requires **CPU double**; it is available from either executable
+through explicit CPU selection or disclosed automatic routing. This is HIP
+compute with software BVH traversal; hardware ray-tracing units are not yet used.
+
+The user has confirmed **v0.3.1 native validation on the RX 9070**, including
+zero medium errors in the 16,777,216-path float scene. Their completed benchmark
+reported median render times of 4.114139 s for CPU double, 6.171702 s for HIP
+double and 2.240045 s for HIP float: a measured 1.837× CPU/HIP-float ratio on
+that workload. These are user-reported v0.3.1 measurements, not predictions for
+other scenes or the new lighting. The v0.5.0 release environment has no GPU;
+rebuild and run the expanded `make gpu-check` on the target machine to validate
+the new lighting, filter and geometry cases. See
+[validation.md](docs/validation.md), [gpu-backend.md](docs/gpu-backend.md),
+[gpu-numerics.md](docs/gpu-numerics.md), and
+[gpu-benchmark.md](docs/gpu-benchmark.md) for architecture and validation scope.
+
+### CMake
+
+```bash
+cmake -S . -B build-cmake -DCMAKE_BUILD_TYPE=Release
+cmake --build build-cmake --parallel
+ctest --test-dir build-cmake --output-on-failure
+python3 tools/viewer.py --binary build-cmake/gemtrace
+```
+
+For Visual Studio on Windows, open this directory as a CMake project, or use a
+Developer PowerShell:
+
+```powershell
+cmake -S . -B build-vs
+cmake --build build-vs --config Release --parallel
+ctest --test-dir build-vs -C Release --output-on-failure
+py tools/viewer.py --binary build-vs/Release/gemtrace.exe
+```
+
+The Make build does not require CMake. Linux build validation and the scope of
+compiler/platform checks are recorded in [validation.md](docs/validation.md).
+Visual Studio and macOS were not executed in this release environment.
+
+## First renders
+
+An emerald-cut blue sapphire:
+
+```bash
+./build/gemtrace render \
+  --cut emerald --material sapphire \
+  --width 640 --height 640 --spp 1024 --threads 8 \
+  --output renders/local/sapphire.png --linear
+```
+
+A yellow radiant-style diamond:
+
+```bash
+./build/gemtrace render \
+  --cut radiant --material yellow-diamond \
+  --diameter 6.5 --ratio 1.35 \
+  --width 640 --height 640 --spp 1024 --threads 8 \
+  --output renders/local/yellow-radiant.png
+```
+
+An old-European-style clear diamond:
+
+```bash
+./build/gemtrace render \
+  --cut old-european --material diamond \
+  --light warm --yaw 15 --elevation 70 \
+  --spp 1024 --output renders/local/old-european.png
+```
+
+Each render writes a PNG and JSON sidecar containing the geometry, optical
+preset, source spectrum and white point, camera, seed, settings, runtime and
+path counts. `--linear` also saves unclipped floating-point linear sRGB as PFM
+in beauty mode, or raw diagnostic values in other modes. The beauty PNG applies exposure, luminance
+Reinhard tone mapping, gamut clipping, and the sRGB transfer curve. Numerical
+image comparisons should use the PFM rather than the displayed PNG.
+
+`--spp` counts **wavelength paths per pixel**. Groups of up to eight wavelengths
+share camera and branch random numbers, while tracing separate dispersive
+trajectories. This reduces chromatic noise but means camera samples are fewer
+than wavelength paths. Try 128 for a quick experiment, 512–1024 for comparison
+images, and 2048–4096 for cleaner close inspection. These are starting points;
+small bright light sources and complex internal paths need more samples.
+
+## Cuts and geometric controls
+
+| CLI name | Construction | Selected defaults |
+| --- | --- | --- |
+| `round` | Eightfold brilliant, flat stars/mains/girdle facets | table 0.58; crown 34.5°; pavilion 40.75° |
+| `old-european` | Brilliant family with shorter lower-girdle facets | table 0.43; crown 40°; pavilion 41°; culet 0.07 |
+| `emerald` | Clipped rectangle, three crown and pavilion steps | table 0.64; crown reference 32°; pavilion reference 43° |
+| `cushion` | Rounded rectangular brilliant-style construction | table 0.55; length/width 1.35 |
+| `radiant` | Clipped, squarer brilliant-style construction | table 0.62; length/width 1.35 |
+| `oval` | Elongated rounded brilliant | table 0.58; length/width 1.45 |
+| `pear` | Asymmetric brilliant, pointed end toward +Z | table 0.58; length/width 1.50 |
+| `marquise` | Two-pointed elongated brilliant | table 0.58; length/width 1.80 |
+| `asscher` | Square clipped step cut | table 0.64; corner 0.30; ratio fixed at 1 |
+| `baguette` | Unclipped rectangular step cut | table 0.64; length/width 2.00 |
+| `trillion` | Clipped triangular modified brilliant | table 0.58; length/width 0.90; corner 0.10 |
+
+All cuts are **idealized parameterized models**, with individual planar optical
+facets. The round example has 58 crown/pavilion/culet facets plus 16 girdle
+facets. The renderer's triangle count is larger because a polygon facet is
+triangulated for intersection without changing its surface normal.
+
+Geometry is in **mm**, Y points toward the table, and X is width. `--diameter`
+sets X width; `--ratio` controls Z length divided by width for elongated cuts.
+Round and old-European cuts remain circular; Asscher remains square. `--table`, `--girdle`, `--culet`,
+and `--corner` are dimensionless construction ratios. A zero culet produces a
+point. For nonround cuts, crown/pavilion controls are reference slopes, not the
+angle of every facet. Extreme combinations may remove facets or be rejected.
+
+Inspect or export a cut:
+
+```bash
+./build/gemtrace inspect --cut round --diameter 6.5 --material diamond
+./build/gemtrace export --cut emerald --output examples/emerald.obj
+./build/gemtrace render --mesh examples/emerald.obj --material grey-spinel \
+  --output renders/local/imported.png
+```
+
+OBJ input must be one closed, convex solid in mm. Polygon faces must be planar
+and convex, with consistent winding. A globally inverted solid is repaired;
+mixed winding, openings, nonconvexity and degenerate faces are rejected.
+Vertex normals are ignored so polished optical facets retain geometric normals.
+See [geometry.md](docs/geometry.md) for importer details and
+[cuts-v0.5.md](docs/cuts-v0.5.md) for the new constructions and parameter limits.
+
+## Optical materials
+
+| Presets | Refractive index | Absorption |
+| --- | --- | --- |
+| `diamond`, `yellow-diamond`, `blue-diamond` | Turri 2017 diamond Sellmeier relation | Clear or illustrative coloured bands |
+| `sapphire`, `ruby` | Retained Malitson 1962 scalar curve; paired Malitson–Dodge crystal curves | Illustrative coloured bands |
+| `clear-spinel`, `pink-spinel`, `grey-spinel` | Explicitly approximate Cauchy relation | Clear or illustrative coloured bands |
+| `fused-silica` | Malitson 1965 fused-silica Sellmeier relation | Clear reference material |
+| `quartz`, `amethyst`, `citrine`, `smoky-quartz` | Ghosh ordinary/extraordinary quartz pair | Clear or illustrative coloured bands |
+| `calcite` | Ghosh ordinary/extraordinary calcite pair | Clear birefringence reference |
+| `moissanite`, `zircon` | Illustrative Cauchy pairs | Clear |
+| `emerald`, `aquamarine` | Illustrative beryl Cauchy pair | Illustrative coloured bands |
+| `peridot`, `garnet` | Illustrative scalar Cauchy curves | Illustrative coloured bands |
+
+**Coloured presets are not measurements of individual stones.** Birefringence
+is off by default. Eleven presets support the optional uniaxial mode; peridot
+is an explicitly isotropic proxy for a biaxial material. Neither mode models
+pleochroism or optical activity. Spinel and several new index pairs are
+illustrative. Exact coefficients, provenance, density choices and new colour
+bands are in [materials-v0.5.md](docs/materials-v0.5.md).
+
+The tracer integrates 380–780 nm. Inside the stone, it applies
+`T = exp(-absorption_per_mm * distance_mm)` to each ray segment. A larger stone
+therefore changes the colour through longer optical paths; it is not merely a
+resized image. Index and absorption are separate inputs. Use
+`--dispersion-scale 0` to freeze each index at its 550 nm value while preserving
+wavelength-dependent absorption; `--absorption-scale 0` removes bulk absorption
+while retaining the material's refractive index.
+
+### Custom measured spectra
+
+```csv
+wavelength_nm,n,absorption_per_mm
+380,1.80,0.10
+580,1.76,0.25
+780,1.74,0.05
+```
+
+This example and the supplied sample table are **synthetic**. Replace the values
+with measured data covering the full visible interval:
+
+```bash
+./build/gemtrace render \
+  --cut emerald --material-csv examples/custom-material.csv \
+  --output renders/local/custom.png
+./build/gemtrace spectrum --material sapphire --output renders/local/sapphire.csv
+./build/gemtrace materials
+```
+
+CSV index and absorption are linearly interpolated at the actual sampled
+wavelength, with no extrapolation. The parser rejects nonfinite numbers,
+duplicate/out-of-order wavelengths, incomplete coverage, index below 1 and
+negative absorption. For an absorption coefficient in cm⁻¹, divide by 10 to
+obtain mm⁻¹. For base-10 absorbance A over d mm, use `ln(10)*A/d` after accounting
+for interface reflection and other losses in the measurement.
+
+See [physics.md](docs/physics.md) for equations, coefficients, provenance and
+colour limitations.
+
+## Lighting and diagnostics
+
+| Setting | Meaning |
+| --- | --- |
+| `soft-window` | Broad feathered key, weaker strip/rim sources and ambient fill; D65 |
+| `light-tent` | Broad surround and three low-contrast panels, with a small camera-facing dark opening; D65 |
+| `stripboxes` | Two tall, narrow sources for defined facet highlights; D65 |
+| `dark-field` | Camera-opposite annular source with a dark central field; D65 |
+| `studio` | Original four sharp-edged analytic panels; CIE D65 by default |
+| `daylight` | Broad sky-like field and a small bright source; CIE D65 by default |
+| `warm` | Studio geometry; CIE A by default |
+| `office` | Studio geometry with a synthetic blue-pump/phosphor spectrum |
+| `uniform` | Equal-energy, direction-independent field for transport tests |
+
+Start with `soft-window` for a balanced studio appearance. `light-tent` reduces
+contrast and can look intentionally flat; `stripboxes` emphasizes facet shape
+and can retain stronger coloured flashes. Each setup models illumination at
+infinity, not physical lamps or a receiving floor. Existing CLI defaults remain
+`studio` and a dark surround; the viewer deliberately starts with the new setup.
+
+| Control | Default | Range and effect |
+| --- | --- | --- |
+| `--light-size` | `1` | `0.25–4`; scales source tangent-plane half extents |
+| `--light-fill` | `1` | `0–4`; multiplies ambient illumination, not source peaks |
+| `--light-rotation` | `0` | `−3600–3600` degrees about the gemstone's vertical Y axis |
+| `--light-softness` | `auto` | `auto` or `0–1`; inward edge feathering, with fixed outer support |
+
+Auto softness resolves to 0.45 for Soft window, 0.55 for Light tent, 0.30 for
+Stripboxes, 0.25 for Dark field and 0 for the original presets. Enlarging a source increases its
+angular area at fixed radiance; more feathering reduces integrated light at
+fixed peak. Exposure remains a separate display control. All four requested
+lighting controls are recorded in JSON sidecars. See [lighting.md](docs/lighting.md)
+for exact conventions, preset construction and suggested experiments.
+
+Dark field uses a 35° inner angular radius and a 65° outer radius at size 1.
+Changing size adjusts the outer radius while preserving the dark centre. Use
+`--background dark` or `--light-fill 0` for zero ambient pedestal. Its symmetric
+ring ignores rotation. It is an analytic far-field source, without a microscope
+condenser, inclusions or scattering; see
+[darkfield-polarizers.md](docs/darkfield-polarizers.md).
+
+```bash
+./build-hip/gemtrace render --backend hip --precision float --device auto \
+  --cut round --material diamond --light soft-window --illuminant d65 \
+  --background light --light-size 1.3 --light-fill 1.2 \
+  --light-softness auto --light-rotation 20 --elevation 35 \
+  --width 512 --height 512 --spp 1024 --max-depth 192 --linear \
+  --output renders/local/diamond-soft-window.png
+```
+
+More samples reduce Monte Carlo speckle. Physical dispersion can still produce
+stable coloured regions, particularly near source edges and in small virtual
+facets; reducing noise does not remove that optical effect.
+
+Spatial light arrangement and spectral power are independent. `--illuminant`
+overrides the default with `d65`, `d50`, `a`, `e`, `blackbody` or `office`.
+`--illuminant auto` follows the table above. For a blackbody, `--temperature`
+accepts 500–100000 K. D65 is the official standard table; the geometric daylight
+environment remains an analytic setup. Office remains a synthetic spectrum.
+
+Source spectra are normalized to equal photopic reference brightness over
+380–780 nm. White balance remains fixed in the XYZ→sRGB conversion. The
+`--background` option changes actual environment illumination (the lower
+hemisphere in the original rigs; a small ambient pedestal for dark field),
+so it changes both the backdrop and light transmitted through the stone.
+
+```bash
+./build/gemtrace render --cut emerald --material sapphire --illuminant d50 \
+  --output renders/local/sapphire-d50.png
+./build/gemtrace render --illuminant blackbody --temperature 3200 \
+  --output renders/local/diamond-3200K.png
+./build/gemtrace illuminants
+./build/gemtrace illuminant --illuminant d65 --output renders/local/d65.csv
+```
+
+Custom sources use `--illuminant-csv source.csv` with the exact header
+`wavelength_nm,relative_power`. Values represent relative energy per wavelength
+interval, with finite nonnegative powers and strictly increasing wavelengths
+covering the full simulation band. Original knots are preserved during rendering
+and custom CSV export. See [colorimetry.md](docs/colorimetry.md) for normalization,
+white points, narrow-line sampling and CIE data attribution.
+
+![Same sapphire model under three source spectra](renders/GemTrace-v0.2-illuminants.png)
+
+### Source polarizer and camera analyzer
+
+Polarization is **on by default**. Every wavelength follows a full Stokes/Mueller
+path, including s/p-selective Fresnel amplitudes, incidence-plane rotations and
+complex phase shifts under total internal reflection. `--analyzer 0`, `45`,
+`90`, or another finite angle within ±3600° places an ideal linear polarizer in front
+of the camera; `--analyzer none` removes it. The reference angle follows the
+camera's projected horizontal axis.
+
+`--source-polarizer 0`, `45`, `90` or another angle within ±3600° adds an ideal linear filter
+to incident illumination. `none` disables it. It removes half the unpolarized
+source power, with no hidden compensation. Its camera-relative pass axis is
+projected transverse to every incoming ray. A pair of parallel/crossed global
+settings need not act identically on every facet after refraction, reflection
+and frame rotation.
+
+```bash
+./build/gemtrace render --cut round --material diamond --analyzer 0 \
+  --spp 1024 --linear --output renders/local/diamond-analyzer-0.png
+./build/gemtrace render --cut round --material diamond --analyzer 90 \
+  --spp 1024 --linear --output renders/local/diamond-analyzer-90.png
+./build-hip/gemtrace render --backend hip --precision float \
+  --cut asscher --material ruby --light soft-window --illuminant d65 \
+  --source-polarizer 0 --analyzer 90 --spp 1024 --max-depth 192 \
+  --output renders/local/ruby-crossed.png --linear
+```
+
+At fixed sampling settings, two perpendicular analyzer images add to the
+unfiltered image **in linear radiance**, before tone mapping, for the isotropic
+transport path's paired samples. The crystal path has the same expectation but
+uses different sampled camera channels, so finite images need not add exactly.
+An unpolarized
+background loses half its intensity through an ideal analyzer. Polarization
+filters can redistribute contrast among facets; they do not uniformly remove
+all reflections. Use `--polarization off` for a faster scalar Fresnel
+approximation. Analyzer and polarization diagnostic modes require it to be on.
+The source polarizer also requires polarization to remain on.
+See [polarization.md](docs/polarization.md) for conventions and validation.
+
+### Experimental crystal birefringence
+
+Start with clear calcite to see a strong change in ray paths:
+
+```bash
+./build/gemtrace render --backend cpu --precision double \
+  --cut asscher --material calcite --birefringence uniaxial \
+  --optic-axis-yaw 45 --optic-axis-elevation 25 \
+  --light dark-field --background dark --illuminant d65 \
+  --width 256 --height 256 --spp 512 --max-depth 192 \
+  --output renders/local/calcite-uniaxial.png --linear
+```
+
+The ordinary and extraordinary wavevectors obey tangential phase matching.
+A complex Maxwell boundary solve matches tangential electric and magnetic
+fields; geometric paths follow the Poynting direction, including extraordinary
+walk-off. Reflection can convert between modes. The optic axis uses world
+yaw/elevation, with +Y vertical and default axis yaw/elevation 0°/90°.
+
+This is **incoherent geometric double refraction**. It does not simulate bulk
+waveplate retardance, coherent recombination or thin-plate interference colours.
+It also omits biaxial crystals, quartz optical activity, stress and pleochroism.
+Only beauty rendering with polarization enabled is supported. Explicit HIP,
+float or a specific GPU device is rejected; automatic selection reports CPU
+double. JSON records the selected mode, principal indices, axis and executed
+ordinary/extraordinary segments. See [birefringence.md](docs/birefringence.md).
+
+Use `--birefringence off` for the existing isotropic approximation. Setting
+`--dispersion-scale 0` freezes both principal indices separately and does not
+remove their difference. A paired diagnostic spectrum can be exported with
+`spectrum --material calcite --birefringence uniaxial`; its four-column output
+is not accepted by the existing three-column isotropic material importer.
+
+### Diagnostic modes
+
+| Mode | Interpretation |
+| --- | --- |
+| `beauty` | Full visible spectral transport |
+| `normals` | First-surface outward normals encoded as RGB |
+| `leakage` | 550 nm directional proxy: red exits downward, green upward, blue is first-surface reflection |
+| `pathlength` | Absorption-weighted mean internal distance among paths that enter and escape, at 550 nm |
+| `dolp` | Degree of linear polarization at 550 nm: `hypot(Q,U)/I` |
+| `docp` | Magnitude of circular polarization at 550 nm: `abs(V)/I` |
+
+Leakage is an **exit-direction proxy**, not a gemological light-performance
+grade or an integrated returned-power measurement. Path-length colour runs from
+dark blue through teal to orange, saturating at twice the mesh bounding-box
+diagonal. Absorption, finite sampling and path termination influence this
+conditional diagnostic. Geometry-normal output bypasses transport. Polarization
+degrees are computed after summing Stokes radiances, before any analyzer. The
+PFM contains raw 0–1 degrees repeated in RGB; the PNG applies the sRGB transfer
+curve, so its displayed grey value is not the numerical degree. Dark pixels
+with zero intensity return zero. Non-beauty modes require `--analyzer none`.
+
+```bash
+./build/gemtrace render --cut round --mode leakage --spp 512 \
+  --output renders/local/exit-directions.png
+./build/gemtrace render --cut emerald --mode pathlength --spp 512 \
+  --output renders/local/pathlength.png
+./build/gemtrace render --cut round --mode dolp --spp 512 --linear \
+  --output renders/local/linear-polarization.png
+```
+
+## Reproduce the examples and material plot
+
+```bash
+python3 tools/render_v05_examples.py --size 256 --spp 512 --threads 4
+python3 tools/render_lighting_examples.py --size 256 --spp 1024 --threads 4
+python3 tools/render_physics.py --size 256 --spp 512 --threads 8
+python3 tools/plot_physics.py
+python3 tools/render_examples.py --size 384 --spp 1024 --threads 8
+python3 tools/contact_sheet.py
+python3 tools/plot_materials.py --output renders/GemTrace-materials.png \
+  --csv-output renders/GemTrace-materials.csv
+```
+
+Only the optional plot and contact-sheet scripts need Matplotlib (and NumPy for
+the physics figure). The renderer, viewer, tests,
+and example-render script do not. The plot is generated from material values
+exported by the C++ executable, with no duplicate optical model in Python.
+The six original `renders/gallery` scenes and `GemTrace-gallery.png` are retained
+as labelled **v0.1** examples; running the example script again uses the new
+renderer and its new source/polarization defaults. The v0.2 physics figures have
+separate filenames, reproducible commands, linear outputs and JSON sidecars.
+The new lighting script produces an independent directory containing actual
+matched renders, a self-contained HTML comparison, linear PFM files, settings
+and logs. It uses D65, a light surround, a 25° camera elevation and unchanged
+dispersion/polarization across rigs. Use `--binary build-hip/gemtrace --backend
+hip --precision float --device auto` to reproduce it on the GPU. Timing captions
+identify the actual backend and are provenance, not a CPU/GPU benchmark.
+The v0.5 example script runs CPU double throughout so it can compare scalar and
+experimental crystal modes. It includes dark-field pairs, source/camera filter
+comparisons, crystal-axis studies and all six new cut families, with raw outputs,
+metadata and a self-contained HTML gallery. `--group lighting|filters|crystal|catalogue`
+selects a smaller study.
+
+## Structure
+
+| Component | Main source | Responsibility |
+| --- | --- | --- |
+| Geometry | `src/geometry.cpp` | Cut construction, validation, OBJ, BVH |
+| Materials | `src/material.cpp` | Index, absorption, CSV |
+| Optical helpers | `src/spectrum.cpp` | Fresnel/Snell, observer, blackbody, display transfer |
+| Illuminants | `src/illuminant.cpp` | Official CIE sources, custom spectra, exact tabulated integration |
+| Polarization | `src/polarization.cpp` | Stokes/Mueller, complex Fresnel amplitudes, reference frames, analyzers |
+| Source filter | `include/gemtrace/source_polarization.hpp` | Shared CPU/HIP ideal illumination polarizer |
+| Crystal physics | `src/birefringence.cpp`, `src/renderer_crystal.cpp` | Maxwell boundaries and experimental uniaxial CPU transport |
+| Lighting | `src/lighting.cpp`, `include/gemtrace/lighting.hpp` | Host-built source frames and shared CPU/HIP directional radiance |
+| Transport | `src/renderer.cpp` | Camera, wavelength paths, workers, diagnostics |
+| Backend dispatch | `src/backend.cpp` | Explicit CPU/HIP selection and disclosed automatic fallback |
+| GPU transport | `include/gemtrace/gpu_transport.hpp`, `src/renderer_hip.hip.cpp` | Flat scene buffers, shared float/double transport, real HIP dispatch |
+| GPU numerical core | `include/gemtrace/gpu_core.hpp` | Device-compatible optics, RNG and stackless BVH traversal |
+| Output | `src/image.cpp` | Dependency-free PNG and linear PFM |
+| CLI | `src/main.cpp` | Settings, inspection, exports, reproducibility report |
+| Viewer | `tools/viewer.py`, `tools/viewer.html` | Local controls and C++ render jobs |
+
+Each pixel owns a reproducible random stream, so worker scheduling does not
+change the image on the same build/platform. The first reflected branch is
+evaluated directly because it immediately escapes a convex gemstone. The
+isotropic transmitted path samples subsequent Fresnel events; eta-squared
+radiance factors and eta-aware Russian roulette are retained. The experimental
+crystal path uses reciprocal Maxwell-mode power weights. A finite depth cap remains a
+potential truncation bias, reported separately from roulette in every sidecar.
+Use a larger `--max-depth` if the reported truncation count is material to a
+comparison. The original gallery script uses 160; lighting and physics
+comparison scripts use 192. The interactive default is 96.
+
+## Validation and next development
+
+`make test` runs nine host suites: physics, geometry, transport, polarization,
+colorimetry, lighting, GPU numerical core, shared GPU transport, and backend dispatch.
+These include analytic
+slab transmission, a uniform-illumination energy check, geometry/BVH consistency,
+scale/absorption covariance, deterministic threading, independent complex-field
+checks, Brewster extinction, TIR retardance and standard source whites. See
+[validation.md](docs/validation.md) for this release's measured results.
+`make test-hip` runs these host suites linked with the HIP backend;
+`make gpu-check` separately requires real device execution and fails when a
+GPU is unavailable. The latter is not replaced by portable host emulation.
+
+The current scene contains one homogeneous, perfectly polished convex solid in
+air. Further stages can add crystal-axis birefringence and dichroism, surface
+roughness, inclusions, multiple materials,
+metal settings, and a caustic-capable integrator for a receiving surface. The
+renderer currently has no receiving floor, bezel, prongs, fluorescence or
+volume scattering. The new HIP compute backend can later be extended with
+hardware ray traversal and more specialized scheduling after hardware profiling.
+
+The original CIE tables, metadata and generated table header carry **CC BY-SA
+4.0** attribution in [data/cie/README.md](data/cie/README.md). They are bundled
+with the release and installed by the source installer; the CMake install route
+also includes the CIE data and attribution under `share/gemtrace`.

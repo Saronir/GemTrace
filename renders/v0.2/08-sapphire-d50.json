@@ -1,0 +1,17 @@
+{
+  "version": "0.2.0",
+  "units": "mm, nm, mm^-1",
+  "cut": "emerald",
+  "mesh_input": "",
+  "material": "sapphire",
+  "material_description": "Sapphire ordinary-ray Sellmeier index treated isotropically; illustrative absorption (not measured)",
+  "material_csv": "",
+  "geometry": {"vertices": 122, "triangles": 240, "facets": 58, "volume_mm3": 108.546986283, "nominal_carat_estimate": 2.17093972566, "width_mm": 6.5, "height_mm": 3.91131106123, "length_mm": 8.775, "watertight": true, "convex": true},
+  "cut_parameters": {"diameter_mm": 6.5, "length_ratio": 1.35, "table_ratio": 0.64, "crown_angle_deg": 32, "pavilion_angle_deg": 43, "girdle_ratio": 0.03, "culet_ratio": 0.015, "corner_ratio": 0.22},
+  "render": {"width": 256, "height": 256, "spp": 512, "threads": 6, "seed": 42, "max_depth": 192, "yaw": 25, "elevation": 65, "fov": 30, "exposure": 0, "mode": "beauty", "light": "studio", "background": "dark", "absorption_scale": 1, "dispersion_scale": 1, "polarization": "on", "analyzer": null, "illuminant": "d50", "temperature": 6500},
+  "illumination": {"requested": "d50", "description": "CIE standard illuminant D50, official 1 nm spectral table", "source_csv": "", "source_white_xyz": [0.964215128467, 1, 0.825002956783], "normalization": "equal photopic Y over 380-780 nm"},
+  "observer": {"name": "CIE 1931 2 degree", "data": "official CIE 1 nm table", "wavelength_range_nm": [380,780]},
+  "statistics": {"seconds": 22.814529571, "paths": 33554432, "primary_hits": 16541200, "surface_hits": 74039764, "tir_events": 40097710, "escaped": 31881863, "roulette_terminated": 1672569, "depth_terminated": 0, "absorbed_underflow": 0, "medium_errors": 0},
+  "display": {"encoding": "sRGB", "tone_mapping": "luminance Reinhard", "white_balance": "fixed D65 conversion, no chromatic adaptation", "linear_pfm": true},
+  "model_notes": ["Idealized cut geometry, not a grading or manufacturing model", "Colored presets use illustrative absorption spectra", "Only one convex homogeneous isotropic polished solid in air", "Sapphire/ruby use ordinary index only", "Finite depth cap can truncate paths; see statistics"]
+}

@@ -1,0 +1,15 @@
+{
+  "version": "0.1.0",
+  "units": "mm, nm, mm^-1",
+  "cut": "old-european",
+  "mesh_input": "",
+  "material": "diamond",
+  "material_description": "Clear diamond: Turri et al. Sellmeier index",
+  "material_csv": "",
+  "geometry": {"vertices": 98, "triangles": 192, "facets": 74, "volume_mm3": 66.0630753874, "nominal_carat_estimate": 1.16105854993, "width_mm": 6.5, "height_mm": 4.37685123181, "length_mm": 6.5, "watertight": true, "convex": true},
+  "cut_parameters": {"diameter_mm": 6.5, "length_ratio": 1, "table_ratio": 0.43, "crown_angle_deg": 40, "pavilion_angle_deg": 41, "girdle_ratio": 0.03, "culet_ratio": 0.07, "corner_ratio": 0.22},
+  "render": {"width": 384, "height": 384, "spp": 1024, "threads": 6, "seed": 42, "max_depth": 160, "yaw": 25, "elevation": 65, "fov": 30, "exposure": 0, "mode": "beauty", "light": "studio", "background": "dark", "absorption_scale": 1, "dispersion_scale": 1},
+  "statistics": {"seconds": 64.501586434, "paths": 150994944, "primary_hits": 81096992, "surface_hits": 476980325, "tir_events": 300004109, "escaped": 144923936, "roulette_terminated": 6071000, "depth_terminated": 8, "absorbed_underflow": 0, "medium_errors": 0},
+  "display": {"encoding": "sRGB", "tone_mapping": "luminance Reinhard", "white_balance": "fixed D65 conversion, no chromatic adaptation", "linear_pfm": true},
+  "model_notes": ["Idealized cut geometry, not a grading or manufacturing model", "Colored presets use illustrative absorption spectra", "Only one convex homogeneous isotropic polished solid in air", "Sapphire/ruby use ordinary index only", "Finite depth cap can truncate paths; see statistics"]
+}

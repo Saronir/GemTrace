@@ -1,0 +1,68 @@
+GemTrace v0.4.0: focused lighting ASan/UBSan validation
+
+RESULT: PASS
+Host-only AddressSanitizer and UndefinedBehaviorSanitizer instrumentation.
+Compilation exit status: 0.
+Execution exit status: 0.
+No sanitizer diagnostics were emitted.
+No source changes were required by this check.
+
+Compiler: g++ (Debian 14.2.0-19) 14.2.0
+Language: C++20.
+Optimization: -O1 with debug information and frame pointers.
+Instrumentation: -fsanitize=address,undefined on compilation and linking.
+Build directory: build-lighting-sanitized (isolated from ordinary/HIP builds).
+Backend linkage: CPU hip_stub, explicitly WITH_HIP=0.
+
+Runtime environment:
+  ASAN_OPTIONS=detect_leaks=0:halt_on_error=1
+  UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+LeakSanitizer was explicitly disabled. This result does not claim a leak check,
+HIP device execution, or device instrumentation.
+
+SCOPE
+Only test_lighting was executed under instrumentation. It exercises the shared
+host/device lighting evaluator on the host: legacy bit-preserving construction,
+new presets, scalar/vector POD conversion, rectangular and circular feathers,
+rotation/size/fill behavior, the tent camera mask, invalid and nonfinite inputs,
+finite nonnegative radiance at all control extremes, and float/double parity.
+The unchanged full optical transport suite and the 16,777,216-path historical
+scene were not repeated under instrumentation for this lighting-only check.
+Existing optical test gates remain unchanged.
+
+Build command:
+  make -j4 BUILD_DIR=build-lighting-sanitized WITH_HIP=0 'CXXFLAGS=-O1 -g -std=c++20 -Wall -Wextra -Wpedantic -fsanitize=address,undefined -fno-omit-frame-pointer' LDFLAGS=-fsanitize=address,undefined build-lighting-sanitized/test_lighting
+Run command:
+  ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ./build-lighting-sanitized/test_lighting
+
+TESTED SOURCE HASHES
+SHA-256 531434d6782bd1bc3e969751539fabd2241c2f5a997ca7bc2fc49d3d70215f67  include/gemtrace/lighting.hpp
+SHA-256 87f41aed0e814265f47a3f660723e767ee4ef9df3aca143fdfe6417b4bcebe04  src/lighting.cpp
+SHA-256 87e00459dbee1ac475b39a425637f36e489ceb4a5f87d75918224039513f55cf  include/gemtrace/renderer.hpp
+SHA-256 747a6f1c3b257b37cdcc9d2e96ca77d457042000bec0cebbd18c3b56f62b0ab7  src/renderer.cpp
+SHA-256 244d50336f2bc40633f235963d2add2252b11f05a4180f2e8b9cd927061d66b9  tests/test_lighting.cpp
+SHA-256 df3c852e2af16a71f5756f081574d5caaa8e148c9cad6c79806b5a5e48f92611  include/gemtrace/gpu_core.hpp
+SHA-256 02cb1b8ba595d80f84549cb9763ae0e43d7bb21456822b8c42372fb41a745f95  src/hip_stub.cpp
+
+FULL BUILD LOG
+g++ -Iinclude -O1 -g -std=c++20 -Wall -Wextra -Wpedantic -fsanitize=address,undefined -fno-omit-frame-pointer -MMD -MP -c tests/test_lighting.cpp -o build-lighting-sanitized/test_lighting.o
+g++ -Iinclude -O1 -g -std=c++20 -Wall -Wextra -Wpedantic -fsanitize=address,undefined -fno-omit-frame-pointer -MMD -MP -c src/geometry.cpp -o build-lighting-sanitized/geometry.o
+g++ -Iinclude -O1 -g -std=c++20 -Wall -Wextra -Wpedantic -fsanitize=address,undefined -fno-omit-frame-pointer -MMD -MP -c src/material.cpp -o build-lighting-sanitized/material.o
+g++ -Iinclude -O1 -g -std=c++20 -Wall -Wextra -Wpedantic -fsanitize=address,undefined -fno-omit-frame-pointer -MMD -MP -c src/spectrum.cpp -o build-lighting-sanitized/spectrum.o
+g++ -Iinclude -O1 -g -std=c++20 -Wall -Wextra -Wpedantic -fsanitize=address,undefined -fno-omit-frame-pointer -MMD -MP -c src/illuminant.cpp -o build-lighting-sanitized/illuminant.o
+g++ -Iinclude -O1 -g -std=c++20 -Wall -Wextra -Wpedantic -fsanitize=address,undefined -fno-omit-frame-pointer -MMD -MP -c src/polarization.cpp -o build-lighting-sanitized/polarization.o
+g++ -Iinclude -O1 -g -std=c++20 -Wall -Wextra -Wpedantic -fsanitize=address,undefined -fno-omit-frame-pointer -MMD -MP -c src/lighting.cpp -o build-lighting-sanitized/lighting.o
+g++ -Iinclude -O1 -g -std=c++20 -Wall -Wextra -Wpedantic -fsanitize=address,undefined -fno-omit-frame-pointer -MMD -MP -c src/renderer.cpp -o build-lighting-sanitized/renderer.o
+g++ -Iinclude -O1 -g -std=c++20 -Wall -Wextra -Wpedantic -fsanitize=address,undefined -fno-omit-frame-pointer -MMD -MP -c src/backend.cpp -o build-lighting-sanitized/backend.o
+g++ -Iinclude -O1 -g -std=c++20 -Wall -Wextra -Wpedantic -fsanitize=address,undefined -fno-omit-frame-pointer -MMD -MP -c src/image.cpp -o build-lighting-sanitized/image.o
+g++ -Iinclude -O1 -g -std=c++20 -Wall -Wextra -Wpedantic -fsanitize=address,undefined -fno-omit-frame-pointer -MMD -MP -c src/hip_stub.cpp -o build-lighting-sanitized/hip_stub.o
+g++ -O1 -g -std=c++20 -Wall -Wextra -Wpedantic -fsanitize=address,undefined -fno-omit-frame-pointer -fsanitize=address,undefined build-lighting-sanitized/test_lighting.o build-lighting-sanitized/geometry.o build-lighting-sanitized/material.o build-lighting-sanitized/spectrum.o build-lighting-sanitized/illuminant.o build-lighting-sanitized/polarization.o build-lighting-sanitized/lighting.o build-lighting-sanitized/renderer.o build-lighting-sanitized/backend.o build-lighting-sanitized/image.o build-lighting-sanitized/hip_stub.o -pthread -o build-lighting-sanitized/test_lighting
+
+FULL TEST LOG
+PASS legacy radiance bit patterns, automatic spectra and exact uniform furnace
+PASS panel/cone support, edge continuity, corner shape and monotonic feathering
+PASS rotation covariance, source size, ambient fill and distinct new rig shapes
+PASS light-tent camera opening location, angular support and independent controls
+PASS float/double evaluator agreement and finite nonnegative radiance at control extremes
+PASS explicit validation of all controls, nonfinite inputs and allowed endpoints
+All shared lighting checks passed.

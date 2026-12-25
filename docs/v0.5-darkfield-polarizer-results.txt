@@ -1,0 +1,50 @@
+GemTrace v0.5 dark-field and illumination-polarizer focused validation
+Recorded UTC: 2026-12-25T05:32:04.666128+00:00
+Scope: actual host CPU double and portable host double/float execution. No native GPU execution claimed.
+Production/testing files owned by this workstream are frozen at the hashes below.
+
+SHA-256:
+8bab5b1273c6ed77a012f2be294bdf41bbf9e3baddc985bf54358e82332b57d4  include/gemtrace/lighting.hpp
+7ff17133a68fb54efb8ad11794e15a1fd3f9871d22275fb1115516dfd27fb67a  include/gemtrace/source_polarization.hpp
+6f6a0210e8855ea72d1c524653494be51057352a4c5b78869c7c265e7075909f  src/lighting.cpp
+bb7b18b1403c3bee354f1d168425a32d175c5b0eb53673707e66cc2631381bbb  tests/test_lighting.cpp
+10ee4ac167f7664cbe4f19b670104495248677790c3ad0a981d68874880a6089  tests/test_source_polarization.cpp
+c8d9aedc812e177219db7d644e8629b327ffab07634a76474cad063ffc5d38ab  docs/darkfield-polarizers.md
+
+Build command:
+$ make --jobserver-style=pipe BUILD_DIR=build-darkfield-v05 -j3 build-darkfield-v05/test_lighting build-darkfield-v05/test_source_polarization
+Compiler: g++ 14.2, -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic, host hip_stub.
+Final build exit 0. An earlier attempt preceded renderer_crystal.cpp linkage and failed on that in-progress dependency; final targets compile and link against real project sources.
+
+$ ./build-darkfield-v05/test_lighting
+PASS legacy radiance bit patterns, automatic spectra and exact uniform furnace
+PASS panel/cone support, edge continuity, corner shape and monotonic feathering
+PASS rotation covariance, source size, ambient fill and distinct new rig shapes
+PASS light-tent camera opening location, angular support and independent controls
+PASS dark-field annular support, camera following, feather continuity, size and ambient pedestal
+PASS float/double evaluator agreement and finite nonnegative radiance at control extremes
+PASS explicit validation of all controls, nonfinite inputs and allowed endpoints
+All shared lighting checks passed.
+[exit 0]
+
+$ ./build-darkfield-v05/test_source_polarization
+PASS camera-angle convention, 50% transmission, complete linear state and Malus law
+PASS directional electric-field oracle: max=4.16334e-15, float max=5.15839e-06, rotation covariance max=1.09357e-14
+PASS pole convention, invalid direction reporting and exact disabled source state
+PASS source-polarizer validation and defaults
+PASS CPU double actual transport: matched half/Malus max=4.44089e-16, reflected s/unpol=0.99981, p/unpol=0.00036291, dark-field peak=3.64603, analyzer sum error=5.10703e-15
+PASS portable double actual transport: matched half/Malus max=4.44089e-16, reflected s/unpol=0.99981, p/unpol=0.00036291, dark-field peak=3.64603, analyzer sum error=6.21725e-15
+PASS portable float actual transport: matched half/Malus max=3.93285e-08, reflected s/unpol=0.99981, p/unpol=0.000362924, dark-field peak=3.64603, analyzer sum error=5.10703e-15
+All illumination-polarizer checks passed.
+[exit 0]
+
+Source helper field check uses 40,000 equal-area directions, an independent projected electric-vector/coherency oracle, and a general 3D rigid rotation. Direct source tests retain I=0.5 exactly, V=0 and physical linear Stokes power.
+Actual transport cases: 6x6x256 index-matched uniform cube with unfiltered, source-only, parallel, crossed and 45-degree analyzers; 3x3x512 opaque Brewster plate isolating deterministic first reflection; 12x12x256 dark-field index-matched cube, real diamond, polarized diamond and complementary camera analyzers.
+All images require at least 25% primary-hit coverage, exact requested paths, finite pixels, zero medium errors, zero depth terminations, and terminal sum equality. The direct dark field without refractive contrast is exactly zero. Real diamond has additional surface interactions and TIR and nonzero film.
+The direct scalar/double evaluator tests still include the existing 200,000 legacy bit comparisons. No old gates were removed or relaxed.
+
+Primary model references (queried/opened during implementation):
+https://www.microscopyu.com/techniques/stereomicroscopy/darkfield-illumination
+https://www.edmundoptics.com/knowledge-center/application-notes/optics/introduction-to-polarization/
+
+Limits: analytic ring at infinity, fixed 35-degree central opening; no condenser/finite lamp/diffraction/scattering model. Ideal source filter, half-power unpolarized transmission, camera-relative global-axis projection with explicit pole convention; no material-specific filter spectrum or finite extinction ratio.

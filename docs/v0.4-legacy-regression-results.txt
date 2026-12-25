@@ -1,0 +1,17 @@
+GemTrace v0.4.0 legacy CPU byte regression
+Compiler: same GCC 14.2 optimized CPU route, same scene/seed/thread settings.
+v0.3.1 executable SHA256: c8174bb2da252ffb12bbe2bbc265f718c41d2816bff9be19e6de5fd9e2ee4b2e
+v0.4.0 executable SHA256: 8ccb41277f675e75b94cf909bc01deab9c6e8de7eb5d20ec592689e7e950a6f8
+40x40,65 wavelength paths/pixel,seed43,yaw25,elevation25,maxdepth192,threads2; other defaults unchanged.
+PASS studio/dark: PNG bytes, PFM bytes and every non-timing statistic equal
+PASS studio/light: PNG bytes, PFM bytes and every non-timing statistic equal
+PASS daylight/dark: PNG bytes, PFM bytes and every non-timing statistic equal
+PASS daylight/light: PNG bytes, PFM bytes and every non-timing statistic equal
+PASS warm/dark: PNG bytes, PFM bytes and every non-timing statistic equal
+PASS warm/light: PNG bytes, PFM bytes and every non-timing statistic equal
+PASS office/dark: PNG bytes, PFM bytes and every non-timing statistic equal
+PASS office/light: PNG bytes, PFM bytes and every non-timing statistic equal
+PASS uniform/dark: PNG bytes, PFM bytes and every non-timing statistic equal
+PASS uniform/light: PNG bytes, PFM bytes and every non-timing statistic equal
+PASS larger 128x128x128 studio/light seed42: PNG bytes equal; SHA256 0f45664d266c1abe773c577f26e128675ff76236aa845f0284b4793cf7d54cc8
+PASS larger 128x128x128 studio/light seed42: PFM bytes equal; SHA256 35e6019bb9d2b5f45af129cc0ed3110453bb74e75e9a0692f4905ea7cf404554

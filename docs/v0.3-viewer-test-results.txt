@@ -1,0 +1,86 @@
+GemTrace v0.3 — focused viewer integration validation
+Checked: 2026-12-25 UTC
+Environment: Linux development host; no accessible HIP GPU.
+
+PYTHON REQUEST VALIDATION
+
+58 checks passed against the actual tools/viewer.py module:
+
+  - Automatic backend, precision and device defaults; GPU batch default 64.
+  - All supported backend/precision combinations, including CPU-float rejection.
+  - Invalid backend and precision types/names rejected.
+  - Device auto and integer/string IDs 0–1023 accepted and normalized.
+  - Boolean, negative, fractional, malformed and out-of-range device IDs rejected.
+  - CPU requests reject a specific GPU device ID.
+  - GPU batch bounds, integer values and multiples of eight enforced.
+  - Default executable discovery prefers build-hip/gemtrace when present.
+
+LIVE HTTP AND ACTUAL C++ EXECUTABLES
+
+60 checks passed. Two real viewer processes were started with --port 0 and
+--no-browser, explicitly selecting build/gemtrace and build-hip/gemtrace.
+The actual binaries both reported GemTrace 0.3.0.
+
+  build/gemtrace:     HIP not compiled; device list empty.
+  build-hip/gemtrace: HIP compiled; device list empty.
+
+For each executable, /api/config exposed its actual compute report and the
+automatic compute defaults. Invalid CPU-float, CPU-specific-device, negative
+device, bad batch and unknown backend requests returned HTTP 400.
+
+Four successful CPU renders were completed through HTTP: explicit CPU-double
+and automatic selection for each executable. Each used 128 x 128 pixels,
+2 spp, seed 73 and two CPU workers: 32,768 paths. All had zero medium errors
+and complete termination accounting. The sidecars reported the actual CPU
+backend and double precision, including the submitted GPU batch value.
+
+Automatic fallback messages were verified verbatim:
+
+  CPU executable:
+    HIP was not compiled into this executable; used CPU
+  HIP executable without a GPU:
+    No HIP device found; used CPU
+
+Explicit HIP requests reached an error state for both executables. A specific
+GPU ID with backend auto also failed rather than silently using the CPU.
+Failed requests retained the previous successful image and metadata.
+
+Image retrieval and downloads passed byte/signature checks. PNG downloads
+matched /image.png and used attachment filename GemTrace-render.png. JSON
+downloads matched the actual completed render metadata and used attachment
+filename GemTrace-render.json. No GPU rendering or timing was inferred.
+
+ACTUAL JAVASCRIPT WITH A MINIMAL DOM MODEL
+
+31 controller checks passed after the fix described below. The actual script
+from tools/viewer.html ran in a Node VM with a small DOM model. Checks covered
+initialization and initial preview submission, session-token inclusion,
+automatic defaults, CPU-only and HIP-without-GPU states, GPU option labels,
+backend/precision/device dependencies, worker-control state, actual backend
+and fallback text, and download/image state updates.
+
+A clearly synthetic two-device inventory exercised available-GPU controls.
+That inventory was only a UI fixture; it is not evidence of real GPU access
+or GPU rendering. The CPU fallback display used metadata from a real HTTP
+render. Four actual JavaScript-generated request bodies were additionally
+accepted by the real Python request validator.
+
+BUG FOUND AND FIXED
+
+Entering an invalid CPU-worker value such as 129 and then switching to HIP
+disabled the input but still submitted its stale value. The client skipped
+validity checks on the disabled field, and the server rejected the request.
+
+The minimal params() fix substitutes defaults.threads in the outgoing request
+when that control is disabled. The input's saved value is preserved. The
+actual JavaScript reproduction now passes, submits a valid server-default
+worker count, and retains the saved field value. Standard initialization and
+valid compute requests continue to pass.
+
+SCOPE
+
+The installed chromium launcher had no underlying Chromium executable.
+No graphical browser engine, visual-layout, native form-validation,
+accessibility or touch-device coverage is claimed. The DOM model does not
+replace those checks. All viewer processes were stopped and temporary render
+directories cleaned. No actual GPU performance measurements were produced.

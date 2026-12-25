@@ -1,0 +1,206 @@
+GemTrace v0.4.0: focused shared-lighting validation
+
+RESULT
+The focused optimized host build completed without warnings. test_lighting and
+the complete existing plus extended test_gpu_transport suite both passed.
+All existing optical/transport tests and their acceptance gates are unchanged.
+No production or test source was modified during report preparation.
+No HIP device execution is claimed in this report.
+
+BUILD AND TEST SCOPE
+Compiler: g++ (Debian 14.2.0-19) 14.2.0
+Build flags: -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic
+Link: -pthread and the CPU hip_stub.
+Build command:
+  make -j4 BUILD_DIR=build-lighting-core build-lighting-core/test_lighting build-lighting-core/test_gpu_transport
+Run commands:
+  ./build-lighting-core/test_lighting
+  ./build-lighting-core/test_gpu_transport
+
+The lighting suite checks 200,000 deterministic legacy directional samples
+against an independent copy of the original v0.3.1 CPU environment formula,
+requiring exact double bit equality. It also checks all automatic source-spectrum
+mappings, the exact unit default furnace, rectangular/circular source support,
+continuous cubic feathers and corners, rotation covariance, increasing size
+support, ambient-only fill, the tent's camera opening and independent controls,
+float/double evaluator agreement, finite nonnegative radiance at control
+extremes, and rejection of invalid/nonfinite controls.
+
+FINAL PRESETS AND CONTROL SEMANTICS
+soft-window: three sources; auto softness 0.45.
+light-tent: three broad sources and surrounding fill; auto softness 0.55.
+stripboxes: two long narrow sources; auto softness 0.30.
+Legacy presets: auto softness 0, retaining their original hard source edges.
+Rotation is world +Y. Size scales tangent-plane source half extents. Source peak
+radiance stays fixed, so increasing source area adds integrated illumination.
+Fill scales the ambient base and daylight sky, not emitter intensities. Uniform
+radiance equals fill and is therefore exactly 1 by default. Softness feathers
+inward and does not enlarge source support. The tent camera-opening approximation
+has outer angular radius 12 degrees, inner radius 7 degrees, and central
+transmission 0.12. It remains smooth and follows camera yaw/elevation independently
+of source rotation and size. New rigs have smooth ambient horizon transitions;
+legacy horizon behavior is preserved.
+
+WHOLE-IMAGE PORTABLE TRANSPORT COMPARISON
+Fixture: round diamond, 12 x 12 pixels, 256 spp, seed 42, maximum depth 192,
+yaw 25 degrees, elevation 65 degrees, FOV 30 degrees, D65, dark background,
+polarization enabled. Adjusted window uses rotation 37 degrees, size 1.35,
+fill 0.4, and softness 0.2.
+
+Rig                   double maximum error   float RMS       float peak error
+soft-window           1.36557e-14            0.00118590      0.00829073
+light-tent            1.17684e-14            0.00278825      0.03232530
+stripboxes (two)      7.84928e-14            0.00149390      0.00554131
+adjusted soft-window  3.33067e-14            0.000326256     0.00261545
+
+Double maximum error is the largest absolute linear RGB channel difference
+between the CPU reference and portable double transport. Float RMS is relative
+to CPU film power. Float peak error is maximum absolute channel difference
+divided by the largest absolute CPU film channel.
+
+Lighting changes preserve all recorded path counters within each backend and
+precision. The newly added host image gates require double maximum error below
+1e-9, float relative RMS below 0.005, and float peak error below 0.05. These
+image-level gates account for precision-dependent optical trajectories; dense
+same-direction lighting evaluator parity is tested separately at a tighter
+1e-4 of peak threshold. Every pre-existing test and tolerance remains unchanged.
+
+PRE-EXISTING FLOAT PATH DIFFERENCE: EXACT REPLAY PROOF
+The tent's largest image difference is at pixel 44. Packet 12, lane 5, wavelength
+648.96625821632131 nm follows a long internally reflected path. Double precision
+records 53 surface hits, 52 TIR events, and 135.28244983874819 mm of travel,
+ending by Russian roulette. Float records 40 surface hits, 38 TIR events, and
+105.05741119384766 mm of travel, then escapes. Broader tent illumination gives
+the escaping path more incident radiance and makes the pre-existing difference
+more visible. The other escaping lanes in this packet differ in exit direction
+by approximately 1e-6.
+
+The original GemTrace-v0.3.1.zip was read without modification. Its complete
+headers and renderer.cpp were extracted and compiled separately. The other
+linked geometry/material/spectrum/illuminant/polarization objects were reused
+only after their complete sources and corresponding headers were verified
+byte-identical to the archive. The exact eight-lane packet was replayed under
+legacy studio lighting using the original v0.3.1 transport and the v0.4.0 tree.
+The full reports below compare byte-for-byte equal, including radiance, lengths,
+hit/TIR counts, exit vectors, and termination reasons. The GPU optical trace
+function itself is also byte-identical between the old and new sources.
+
+Exact report comparison: PASS (byte equality, all eight lanes).
+The complete probe source and both complete reports are embedded below; this
+report does not depend on links to temporary or excluded build files.
+No optical, geometric, RNG, spectral, material, or polarization behavior was
+changed to satisfy a new test gate. The larger float path difference demonstrably
+predates the new lighting implementation.
+
+CURRENT SOURCE HASHES
+SHA-256 531434d6782bd1bc3e969751539fabd2241c2f5a997ca7bc2fc49d3d70215f67  include/gemtrace/lighting.hpp
+SHA-256 87f41aed0e814265f47a3f660723e767ee4ef9df3aca143fdfe6417b4bcebe04  src/lighting.cpp
+SHA-256 87e00459dbee1ac475b39a425637f36e489ceb4a5f87d75918224039513f55cf  include/gemtrace/renderer.hpp
+SHA-256 747a6f1c3b257b37cdcc9d2e96ca77d457042000bec0cebbd18c3b56f62b0ab7  src/renderer.cpp
+SHA-256 49fc2e52b0084d71c26d1a3b29ecb6353b28a7a438d7a608366e03a9f30cf8cc  include/gemtrace/gpu_transport.hpp
+SHA-256 244d50336f2bc40633f235963d2add2252b11f05a4180f2e8b9cd927061d66b9  tests/test_lighting.cpp
+SHA-256 728698e2d2e82ed76044d18216b0f6b9f5851eef831ec169c459e610ef2bef06  tests/test_gpu_transport.cpp
+SHA-256 df3c852e2af16a71f5756f081574d5caaa8e148c9cad6c79806b5a5e48f92611  include/gemtrace/gpu_core.hpp
+
+ORIGINAL ARCHIVE AND REPLAY HASHES
+SHA-256 0831d9e044b37e7dd81ca7f14dd29f0fcce05e820f3f8bc0351fb809e8644572  GemTrace-v0.3.1.zip
+SHA-256 4dbd0047d0a170e38dbed7bfffdb5e9982ba499b92bf90c05ec8a2dae859da11  v0.3.1/include/gemtrace/renderer.hpp
+SHA-256 d1cdd12bc06aa4e9579fc700f040ce61c5e798dea5089a08f6ce3449218d8942  v0.3.1/include/gemtrace/gpu_transport.hpp
+SHA-256 429b88f2a7fc8b1993967597eed8f9fc42771ec06c6de66ca147e4ae8a3e691e  v0.3.1/src/renderer.cpp
+SHA-256 4b2c877750fe167949d789aee2c4df85286c4da3e339bb9cef1b19a5098d66b7  identical GPU trace source section
+SHA-256 0594470910658f429e6e0f288afc67ffa0c9f4b5871bb7cf287d9555cdf1cc7c  original eight-lane report
+SHA-256 0594470910658f429e6e0f288afc67ffa0c9f4b5871bb7cf287d9555cdf1cc7c  current eight-lane report
+
+SOURCE/HEADER IDENTITY CHECKS FOR REUSED OBJECTS
+PASS unchanged from v0.3.1: src/geometry.cpp
+PASS unchanged from v0.3.1: src/material.cpp
+PASS unchanged from v0.3.1: src/spectrum.cpp
+PASS unchanged from v0.3.1: src/illuminant.cpp
+PASS unchanged from v0.3.1: src/polarization.cpp
+PASS unchanged from v0.3.1: include/gemtrace/geometry.hpp
+PASS unchanged from v0.3.1: include/gemtrace/math.hpp
+PASS unchanged from v0.3.1: include/gemtrace/material.hpp
+PASS unchanged from v0.3.1: include/gemtrace/spectrum.hpp
+PASS unchanged from v0.3.1: include/gemtrace/illuminant.hpp
+PASS unchanged from v0.3.1: include/gemtrace/polarization.hpp
+PASS unchanged from v0.3.1: include/gemtrace/gpu_core.hpp
+
+FULL SHARED-LIGHTING TEST LOG
+PASS legacy radiance bit patterns, automatic spectra and exact uniform furnace
+PASS panel/cone support, edge continuity, corner shape and monotonic feathering
+PASS rotation covariance, source size, ambient fill and distinct new rig shapes
+PASS light-tent camera opening location, angular support and independent controls
+PASS float/double evaluator agreement and finite nonnegative radiance at control extremes
+PASS explicit validation of all controls, nonfinite inputs and allowed endpoints
+All shared lighting checks passed.
+
+FULL PORTABLE-TRANSPORT TEST LOG
+PASS grazing spawn origins remain in the post-interface medium
+PASS exact float round-girdle entry/exit packets (16 paths)
+PASS beauty CPU/portable double max=1.24345e-14, float relative RMS=2.15198e-06
+PASS normals CPU/portable double max=1.11022e-16, float relative RMS=3.86712e-09
+PASS pathlength CPU/portable double max=6.60583e-15, float relative RMS=6.84477e-06
+PASS leakage CPU/portable double max=1.78191e-14, float relative RMS=2.09125e-07
+PASS dolp CPU/portable double max=1.55431e-15, float relative RMS=6.08109e-06
+PASS docp CPU/portable double max=1.92901e-15, float relative RMS=1.47743e-05
+PASS soft-window shared lighting transport: double max=1.36557e-14, float relative RMS=0.0011859, float peak error=0.00829073, unchanged optical paths
+PASS light-tent shared lighting transport: double max=1.17684e-14, float relative RMS=0.00278825, float peak error=0.0323253, unchanged optical paths
+PASS stripboxes shared lighting transport: double max=7.84928e-14, float relative RMS=0.0014939, float peak error=0.00554131, unchanged optical paths
+PASS adjusted-soft-window shared lighting transport: double max=3.33067e-14, float relative RMS=0.000326256, float peak error=0.00261545, unchanged optical paths
+PASS float closed-medium accounting across five cuts and three materials
+PASS batch-size bitwise invariance and exact partial packet sample counts
+PASS double furnace Y=0.999672, slab transmission=0.449303, analyzer error=9.76996e-15
+PASS float furnace Y=0.999672, slab transmission=0.449305, analyzer error=7.54952e-15
+PASS original narrow CSV material/source knots and direct analytic illuminants
+SKIP HIP device execution (set GEMTRACE_TEST_HIP=1 on a HIP build with an accessible GPU)
+All portable GPU transport checks passed.
+
+EXACT EIGHT-LANE PROBE SOURCE
+#include "gemtrace/gpu_transport.hpp"
+#include <iostream>
+#include <iomanip>
+using namespace gemtrace;
+int main() {
+ RenderConfig c;c.width=12;c.height=12;c.spp=256;c.max_depth=192;c.threads=1;c.light="studio";c.illuminant="d65";
+ const auto mesh=make_cut("round");const auto material=make_material("diamond");
+ gpu::HostScene<double> ds(mesh,material,c);gpu::HostScene<float> fs(mesh,material,c);
+ const auto dv=ds.view();const auto fv=fs.view();
+ constexpr std::size_t pixel=44;constexpr int packet=12;
+ gpu::Rng rng(c.seed+UINT64_C(0xd1b54a32d192ed03)*(pixel+1));rng.advance(packet*4);
+ const double shift=(packet+rng.uniform())/32;
+ const double y=pixel/12+rng.uniform(),x=pixel%12+rng.uniform();const auto packet_seed=rng.next();
+ const auto dr=dv.camera.ray(x,y,12,12);const auto fr=fv.camera.ray(x,y,12,12);
+ std::cout<<std::setprecision(17)<<"pixel "<<pixel<<" packet "<<packet<<'\n';
+ for(int lane=0;lane<8;++lane) {
+  const double w=380+400*(lane+shift)/8;gpu::Rng a(packet_seed),b(packet_seed);gpu::PathStats sa,sb;
+  const auto d=gpu::trace(dr,dv,dv.spectrum.at(w),a,sa);const auto f=gpu::trace(fr,fv,fv.spectrum.at(w),b,sb);
+  std::cout<<"lane "<<lane<<" wavelength "<<w<<" radiance "<<d.radiance<<'/'<<f.radiance
+    <<" path_mm "<<d.path_mm<<'/'<<f.path_mm<<" hits "<<sa.surface_hits<<'/'<<sb.surface_hits
+    <<" TIR "<<sa.tir_events<<'/'<<sb.tir_events<<" escaped "<<sa.escaped<<'/'<<sb.escaped
+    <<" roulette "<<sa.roulette_terminated<<'/'<<sb.roulette_terminated
+    <<" double_exit "<<d.exit_direction.x<<','<<d.exit_direction.y<<','<<d.exit_direction.z
+    <<" float_exit "<<f.exit_direction.x<<','<<f.exit_direction.y<<','<<f.exit_direction.z<<'\n';
+ }
+}
+
+ORIGINAL V0.3.1 EXACT PACKET REPORT
+pixel 44 packet 12
+lane 0 wavelength 398.96625821632131 radiance 0.22798026249193426/0.22798016667366028 path_mm 36.70422053365904/36.704055786132812 hits 14/14 TIR 12/12 escaped 1/1 roulette 0/0 double_exit -0.4684588852325009,0.33431340875254295,0.81779020388787838 float_exit -0.46845865249633789,0.33431267738342285,0.81779056787490845
+lane 1 wavelength 448.96625821632131 radiance 5.2469870607742495/5.2469711303710938 path_mm 136.41196807463803/136.41131591796875 hits 51/51 TIR 47/47 escaped 1/1 roulette 0/0 double_exit 0.049997682036826613,0.97923895886906276,-0.19644666763266461 float_exit 0.049997452646493912,0.97923934459686279,-0.19644492864608765
+lane 2 wavelength 498.96625821632131 radiance 1.0997550050444214/1.0997545719146729 path_mm 89.555019770879966/89.554603576660156 hits 33/33 TIR 31/31 escaped 1/1 roulette 0/0 double_exit 0.37684235355304807,0.87660663544597373,-0.29925014162183688 float_exit 0.37684324383735657,0.87660634517669678,-0.29924976825714111
+lane 3 wavelength 548.96625821632131 radiance 0.050231300518578215/0.050231307744979858 path_mm 106.47354079758401/106.47313690185547 hits 53/53 TIR 52/52 escaped 0/0 roulette 1/1 double_exit 0,0,0 float_exit 0,0,0
+lane 4 wavelength 598.96625821632131 radiance 1.0735851297329986/1.0735846757888794 path_mm 104.61636217979544/104.61592864990234 hits 43/43 TIR 41/41 escaped 1/1 roulette 0/0 double_exit -0.33909760029481745,0.429155892096929,0.83716070007662535 float_exit -0.33909839391708374,0.42915517091751099,0.83716076612472534
+lane 5 wavelength 648.96625821632131 radiance 0.038416301247653328/0.7438431978225708 path_mm 135.28244983874819/105.05741119384766 hits 53/40 TIR 52/38 escaped 0/1 roulette 1/0 double_exit 0,0,0 float_exit -0.88616949319839478,0.31514263153076172,0.33968934416770935
+lane 6 wavelength 698.96625821632131 radiance 0.3306712762022338/0.33067098259925842 path_mm 82.603379769805954/82.603012084960938 hits 27/27 TIR 25/25 escaped 1/1 roulette 0/0 double_exit -0.93516157653258247,0.24369188641688161,0.25707409490587874 float_exit -0.93516170978546143,0.24369107186794281,0.25707435607910156
+lane 7 wavelength 748.96625821632131 radiance 0.0479761155165059/0.047976121306419373 path_mm 27.338348797036019/27.338218688964844 hits 10/10 TIR 8/8 escaped 1/1 roulette 0/0 double_exit 0.98496720531830095,-0.079877297249132395,0.15316403569908238 float_exit 0.98496717214584351,-0.0798778235912323,0.15316402912139893
+
+CURRENT V0.4.0 EXACT PACKET REPORT
+pixel 44 packet 12
+lane 0 wavelength 398.96625821632131 radiance 0.22798026249193426/0.22798016667366028 path_mm 36.70422053365904/36.704055786132812 hits 14/14 TIR 12/12 escaped 1/1 roulette 0/0 double_exit -0.4684588852325009,0.33431340875254295,0.81779020388787838 float_exit -0.46845865249633789,0.33431267738342285,0.81779056787490845
+lane 1 wavelength 448.96625821632131 radiance 5.2469870607742495/5.2469711303710938 path_mm 136.41196807463803/136.41131591796875 hits 51/51 TIR 47/47 escaped 1/1 roulette 0/0 double_exit 0.049997682036826613,0.97923895886906276,-0.19644666763266461 float_exit 0.049997452646493912,0.97923934459686279,-0.19644492864608765
+lane 2 wavelength 498.96625821632131 radiance 1.0997550050444214/1.0997545719146729 path_mm 89.555019770879966/89.554603576660156 hits 33/33 TIR 31/31 escaped 1/1 roulette 0/0 double_exit 0.37684235355304807,0.87660663544597373,-0.29925014162183688 float_exit 0.37684324383735657,0.87660634517669678,-0.29924976825714111
+lane 3 wavelength 548.96625821632131 radiance 0.050231300518578215/0.050231307744979858 path_mm 106.47354079758401/106.47313690185547 hits 53/53 TIR 52/52 escaped 0/0 roulette 1/1 double_exit 0,0,0 float_exit 0,0,0
+lane 4 wavelength 598.96625821632131 radiance 1.0735851297329986/1.0735846757888794 path_mm 104.61636217979544/104.61592864990234 hits 43/43 TIR 41/41 escaped 1/1 roulette 0/0 double_exit -0.33909760029481745,0.429155892096929,0.83716070007662535 float_exit -0.33909839391708374,0.42915517091751099,0.83716076612472534
+lane 5 wavelength 648.96625821632131 radiance 0.038416301247653328/0.7438431978225708 path_mm 135.28244983874819/105.05741119384766 hits 53/40 TIR 52/38 escaped 0/1 roulette 1/0 double_exit 0,0,0 float_exit -0.88616949319839478,0.31514263153076172,0.33968934416770935
+lane 6 wavelength 698.96625821632131 radiance 0.3306712762022338/0.33067098259925842 path_mm 82.603379769805954/82.603012084960938 hits 27/27 TIR 25/25 escaped 1/1 roulette 0/0 double_exit -0.93516157653258247,0.24369188641688161,0.25707409490587874 float_exit -0.93516170978546143,0.24369107186794281,0.25707435607910156
+lane 7 wavelength 748.96625821632131 radiance 0.0479761155165059/0.047976121306419373 path_mm 27.338348797036019/27.338218688964844 hits 10/10 TIR 8/8 escaped 1/1 roulette 0/0 double_exit 0.98496720531830095,-0.079877297249132395,0.15316403569908238 float_exit 0.98496717214584351,-0.0798778235912323,0.15316402912139893

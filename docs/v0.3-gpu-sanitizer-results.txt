@@ -1,0 +1,38 @@
+gpu-core-asan-ubsan.txt
+Host ASan + UBSan validation; GCC 14.2.0; C++20.
+Build flags: -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -Wall -Wextra -Wpedantic.
+ASAN_OPTIONS=detect_leaks=0:halt_on_error=1
+UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+LeakSanitizer is disabled; no HIP device execution or device instrumentation is claimed.
+Scope: final portable core float/double optics, RNG, stackless BVH, canonical edges, silhouette, shallow-entry and thin-facet regressions.
+
+double host optics: max CPU matrix error=4.996e-16, max energy error=8.88178e-16, max interface-frame error=6.66134e-16
+float host optics: max CPU matrix error=1.70849e-06, max energy error=2.38419e-07, max interface-frame error=1.96129e-06
+double host geometry: max independent distance error=6.03961e-14 mm
+float host geometry: max independent distance error=5.43361e-05 mm
+Portable GPU-core HOST checks passed: 179321 (no GPU execution claimed)
+
+
+gpu-transport-asan-ubsan.txt
+Host ASan + UBSan validation; GCC 14.2.0; C++20.
+Build flags: -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -Wall -Wextra -Wpedantic.
+ASAN_OPTIONS=detect_leaks=0:halt_on_error=1
+UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+LeakSanitizer is disabled; no HIP device execution or device instrumentation is claimed.
+Scope: final portable host transport and CPU references, six modes, fifteen float cut/material cases, expanded furnace, packet batching, tangent spawn, absorption, analyzers, and spectral inputs; hip_stub linked.
+
+PASS grazing spawn origins remain in the post-interface medium
+PASS beauty CPU/portable double max=1.24345e-14, float relative RMS=2.15198e-06
+PASS normals CPU/portable double max=1.11022e-16, float relative RMS=3.86712e-09
+PASS pathlength CPU/portable double max=6.60583e-15, float relative RMS=6.81941e-06
+PASS leakage CPU/portable double max=1.78191e-14, float relative RMS=2.09125e-07
+PASS dolp CPU/portable double max=1.55431e-15, float relative RMS=6.08109e-06
+PASS docp CPU/portable double max=1.92901e-15, float relative RMS=1.47743e-05
+PASS float closed-medium accounting across five cuts and three materials
+PASS batch-size bitwise invariance and exact partial packet sample counts
+PASS double furnace Y=0.999672, slab transmission=0.449303, analyzer error=9.76996e-15
+PASS float furnace Y=0.999672, slab transmission=0.449305, analyzer error=7.54952e-15
+PASS original narrow CSV material/source knots and direct analytic illuminants
+SKIP HIP device execution (set GEMTRACE_TEST_HIP=1 on a HIP build with an accessible GPU)
+All portable GPU transport checks passed.
+

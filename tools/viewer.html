@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GemTrace · Spectral workbench</title>
+<style>
+:root{color-scheme:dark;--bg:#10120f;--panel:#191c17;--line:#30372b;--muted:#9da792;--ink:#edf0e8;--accent:#d5e6ad;--gold:#dfbe8c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select{font:inherit}button,a,input,select{outline-offset:4px}button{cursor:pointer}header{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 30px;gap:20px}.brand{display:flex;gap:13px;align-items:center}.mark{width:35px;height:35px;color:var(--accent)}h1{font-size:21px;margin:0;font-weight:590;letter-spacing:-.6px}.subtitle{font-size:10px;text-transform:uppercase;letter-spacing:2.2px;color:var(--muted);margin-top:2px}.version{border:1px solid var(--line);border-radius:30px;padding:6px 12px;font-size:11px;color:var(--muted)}.layout{max-width:1700px;margin:auto;display:grid;grid-template-columns:310px minmax(300px,1fr);min-height:calc(100vh - 76px)}aside{padding:25px 22px 32px;border-right:1px solid var(--line);background:var(--panel)}section.controls{margin-bottom:26px}.section-label{display:flex;gap:9px;align-items:center;margin:0 0 13px;font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted)}.section-label span{color:#6c785f;font-variant-numeric:tabular-nums}label{display:block;font-size:12px;color:#c0c8b7;margin-bottom:6px}select,input[type=number]{width:100%;border:1px solid #3b4334;border-radius:7px;background:#11150f;color:var(--ink);padding:10px 11px;min-width:0}select{appearance:auto}input[type=number]{padding:8px 10px}select:focus,input:focus{border-color:var(--accent)}.field{margin-bottom:12px}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.hint{font-size:11px;color:var(--muted);line-height:1.55;margin-top:8px}.range-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.range-head label{margin:0}.range-head output{font-variant-numeric:tabular-nums;color:var(--gold);font-size:12px}input[type=range]{width:100%;accent-color:var(--accent);margin:8px 0}.toggle{display:flex;align-items:center;justify-content:space-between;margin:8px 0 13px}.toggle label{margin:0}.toggle input{accent-color:var(--accent);width:17px;height:17px}details{margin-top:13px}summary{color:var(--muted);font-size:12px;cursor:pointer;padding-bottom:10px}.main{min-width:0;padding:25px 30px 20px}.topline{display:flex;justify-content:space-between;align-items:start;gap:20px;margin-bottom:18px}h2{font-size:22px;letter-spacing:-.6px;font-weight:500;margin:0 0 4px}.description{font-size:12px;color:var(--muted)}.tag{border:1px solid var(--line);border-radius:30px;padding:5px 10px;font-size:11px;white-space:nowrap;color:var(--accent)}.stage{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;min-height:330px;height:min(65vw,calc(100vh - 300px));max-height:850px;border:1px solid var(--line);border-radius:12px;background:#0b0d0b;cursor:grab;touch-action:none;user-select:none}.stage.dragging{cursor:grabbing}.stage img{display:none;width:100%;height:100%;object-fit:contain;pointer-events:none}.empty{text-align:center;color:var(--muted);padding:30px}.empty svg{width:80px;height:80px;color:#72825c;margin-bottom:13px}.empty strong{display:block;font-weight:500;color:#c7d3b8;margin-bottom:7px}.overlay{position:absolute;bottom:17px;left:18px;right:18px;display:flex;justify-content:space-between;align-items:center;gap:12px;pointer-events:none}.pill{background:#0c100dcc;border:1px solid #ffffff14;color:#c0c7b9;border-radius:30px;padding:7px 12px;font-size:11px;backdrop-filter:blur(6px)}.pill b{font-weight:500;color:var(--accent)}.image-label{position:absolute;top:16px;left:18px;font-size:10px;letter-spacing:1.8px;color:#b1baa8;pointer-events:none;background:#0b0d0b99;padding:5px 8px;border-radius:4px}.status-row{display:flex;justify-content:space-between;align-items:center;gap:20px;margin:16px 0 8px;min-height:24px}.status{display:flex;align-items:center;gap:8px;color:#c9d2bf;font-size:12px}.dot{width:6px;height:6px;background:var(--accent);border-radius:100%}.busy .dot{animation:pulse 1s ease-in-out infinite}.error .dot{background:#eeaa93}@keyframes pulse{50%{opacity:.3}}.time{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}.progress{height:2px;background:#252c21;overflow:hidden;margin-bottom:19px;border-radius:2px}.progress span{height:100%;display:block;background:var(--accent);width:0;transition:width .2s}.progress.indeterminate span{width:25%;animation:travel 1.4s ease-in-out infinite}@keyframes travel{0%{transform:translateX(-100%)}100%{transform:translateX(500%)}}.action-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.primary,.secondary,.download{padding:10px 16px;border-radius:7px;border:1px solid var(--line);font-size:12px;text-decoration:none}.primary{background:var(--accent);border-color:var(--accent);color:#1b2514;font-weight:650}.primary:hover{background:#e3f0c6}.secondary,.download{background:transparent;color:#ccd4c4}.secondary:hover,.download:hover{border-color:#7a8966}.download{margin-left:auto}.disabled{opacity:.35;pointer-events:none}.footnote{display:flex;gap:16px;justify-content:space-between;border-top:1px solid var(--line);padding-top:16px;margin-top:24px;color:var(--muted);font-size:11px}.spectrum{width:104px;height:4px;border-radius:5px;margin-top:5px;background:linear-gradient(90deg,#7357bb,#4584ce,#69aa7b,#d6d26c,#df9e54,#b95757)}.error-box{display:none;white-space:pre-wrap;overflow-wrap:anywhere;background:#321f19;color:#f0c1ab;padding:12px 15px;border:1px solid #573a2d;border-radius:7px;font:12px/1.5 ui-monospace,monospace;margin:12px 0}.quality{margin-left:auto;font-size:11px;color:var(--muted)}.micro{font-size:10px;color:#87937c}.stage-note{margin-top:9px;color:#7f8d74;font-size:11px}.quick-view{display:flex;gap:6px;margin-top:8px}.quick-view button{border:1px solid var(--line);background:transparent;color:var(--muted);font-size:11px;border-radius:5px;padding:4px 8px}.quick-view button:hover{color:var(--ink)}
+@media(min-width:1300px){.main{padding:29px 42px}}@media(max-width:850px){header{padding:0 18px;height:68px}.layout{grid-template-columns:245px 1fr}aside{padding:22px 16px}.main{padding:22px 18px}.stage{height:52vw;min-height:300px}.topline{flex-direction:column;gap:6px}h2{font-size:20px}.footnote{flex-direction:column;gap:9px}.download{margin-left:0}}@media(max-width:620px){.layout{display:flex;flex-direction:column-reverse}.main{padding:21px 15px 23px}aside{border-right:none;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:23px 18px}section.controls{margin:0}.stage{height:86vw;min-height:280px}.topline{flex-direction:row}.version{font-size:10px}.footnote{margin-top:18px}.overlay{bottom:12px;left:12px;right:12px}.pill{padding:6px 9px;font-size:10px}.mobile-hide{display:none}.section-label{font-size:10px}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="brand"><svg class="mark" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M9 6h22l7 11-18 21L2 17 9 6Z" stroke="currentColor" stroke-width="1.2"/><path d="M2 17h36M9 6l6 11 5 21 5-21 6-11M15 17l5-11 5 11" stroke="currentColor" stroke-width=".8"/></svg><div><h1>GemTrace</h1><div class="subtitle">Spectral workbench</div></div></div><span class="version">C++ renderer · v0.5.0</span></header>
+<div class="layout">
+<aside>
+<section class="controls"><h3 class="section-label"><span>01</span> The stone</h3>
+<div class="field"><label for="material">Material</label><select id="material"><option value="diamond">Colourless diamond</option><option value="yellow-diamond">Yellow diamond</option><option value="blue-diamond">Blue diamond</option><option value="sapphire">Blue sapphire</option><option value="ruby">Ruby</option><option value="pink-spinel">Pink spinel</option><option value="grey-spinel">Grey spinel</option><option value="clear-spinel">Colourless spinel</option><option value="fused-silica">Fused silica</option><option value="quartz">Clear quartz</option><option value="amethyst">Amethyst</option><option value="citrine">Citrine</option><option value="smoky-quartz">Smoky quartz</option><option value="calcite">Clear calcite</option><option value="moissanite">Moissanite · approximate</option><option value="emerald">Emerald · approximate</option><option value="aquamarine">Aquamarine · approximate</option><option value="peridot">Peridot · isotropic approximation</option><option value="garnet">Garnet · approximate</option><option value="zircon">Zircon · approximate</option></select></div>
+<div class="field"><label for="cut">Cut style</label><select id="cut"><option value="round">Round brilliant</option><option value="old-european">Old European</option><option value="emerald">Emerald step cut</option><option value="cushion">Cushion</option><option value="radiant">Radiant</option><option value="oval">Oval brilliant</option><option value="pear">Pear</option><option value="marquise">Marquise</option><option value="asscher">Asscher-style step cut</option><option value="baguette">Baguette step cut</option><option value="trillion">Trillion</option></select></div>
+<div class="row"><div><label for="diameter">Width · mm</label><input id="diameter" type="number" min="0.5" max="50" step="0.1" value="6.5"></div><div><label for="ratio">Length / width</label><input id="ratio" type="number" min="0.6" max="3" step="0.05" value="1.35"></div></div>
+<p class="hint">Parameterized cut styles. Coloured materials use illustrative absorption spectra.</p>
+</section>
+<section class="controls"><h3 class="section-label"><span>02</span> Light &amp; colour</h3>
+<div class="field"><label for="light">Light setup</label><select id="light" aria-describedby="light-description"><option value="soft-window" selected>Soft window</option><option value="light-tent">Light tent</option><option value="stripboxes">Stripboxes</option><option value="dark-field">Dark-field annulus</option><option value="studio">Classic studio</option><option value="daylight">Daylight field</option><option value="warm">Warm studio</option><option value="office">Office studio</option><option value="uniform">Uniform field</option></select><p class="hint" id="light-description">Broad window-style illumination with soft edges and ambient fill. Auto spectrum uses D65 daylight.</p></div>
+<div class="row field"><div><label for="light-size">Source size · ×</label><input id="light-size" type="number" min="0.25" max="4" step="0.05" value="1"></div><div><label for="light-fill">Ambient fill · ×</label><input id="light-fill" type="number" min="0" max="4" step="0.05" value="1"></div></div>
+<div class="row field"><div><label for="light-rotation">Light rotation · °</label><input id="light-rotation" type="number" min="-3600" max="3600" step="1" value="0"></div><div><label for="light-softness-mode">Edge softness</label><select id="light-softness-mode"><option value="auto">Auto · preset</option><option value="custom">Custom</option></select></div></div>
+<div class="field" id="light-softness-field" hidden><div class="range-head"><label for="light-softness">Soft edge width</label><output id="light-softness-out">20%</output></div><input id="light-softness" type="range" min="0" max="1" step="0.01" value="0.2"></div>
+<p class="hint" id="light-controls-note">Source size changes the lit area. Ambient fill adjusts the surrounding light. Rotation turns the sources around the stone.</p>
+<div class="field"><label for="illuminant">Illumination spectrum</label><select id="illuminant"><option value="auto">Match light setup</option><option value="d65">Standard D65 · daylight</option><option value="d50">Standard D50 · daylight</option><option value="a">Standard A · tungsten</option><option value="e">Equal energy</option><option value="blackbody">Blackbody</option><option value="office">Synthetic office</option></select></div>
+<div class="field" id="temperature-field" hidden><label for="temperature">Blackbody temperature · K</label><input id="temperature" type="number" min="500" max="100000" step="any" value="6500"></div>
+<div class="field"><div class="range-head"><label for="exposure">Exposure</label><output id="exposure-out">0.0 EV</output></div><input type="range" id="exposure" min="-4" max="4" step="0.1" value="0"></div>
+<div class="toggle"><label for="dispersion">Spectral dispersion</label><input type="checkbox" id="dispersion" checked></div>
+<div class="toggle"><label for="polarization">Polarized transport</label><input type="checkbox" id="polarization" checked></div>
+<div class="field"><label for="source-polarizer">Illumination polarizer</label><select id="source-polarizer"><option value="none">None</option><option value="0">0° · horizontal</option><option value="45">45°</option><option value="90">90° · vertical</option><option value="135">135°</option></select></div>
+<div class="field"><label for="analyzer">Camera analyzer</label><select id="analyzer"><option value="none">None</option><option value="0">0° · horizontal</option><option value="45">45°</option><option value="90">90° · vertical</option><option value="135">135°</option></select></div>
+<div class="quick-view"><button type="button" id="filters-parallel">Parallel filters</button><button type="button" id="filters-crossed">Crossed filters</button></div>
+<p class="hint">Ideal filters use camera horizontal as 0°. The source polarizer transmits half the unpolarized light; exposure is not compensated. Facet reflections can remain bright with crossed filters.</p>
+<div class="field"><label for="birefringence">Crystal birefringence</label><select id="birefringence" aria-describedby="crystal-description"><option value="off">Off · isotropic approximation</option><option value="uniaxial">Uniaxial · experimental CPU</option></select><p class="hint" id="crystal-description">Select a supported crystal for ordinary and extraordinary ray transport.</p></div>
+<div id="optic-axis-fields" hidden><div class="row field"><div><label for="optic-axis-yaw">Optic axis yaw · °</label><input id="optic-axis-yaw" type="number" min="-3600" max="3600" step="1" value="0"></div><div><label for="optic-axis-elevation">Axis elevation · °</label><input id="optic-axis-elevation" type="number" min="-90" max="90" step="1" value="90"></div></div><p class="hint">The crystal axis stays fixed in the stone as you orbit. Elevation 90° points up; yaw 0° and elevation 0° point along +Z.</p></div>
+<div class="field"><div class="range-head"><label for="absorption-scale">Colour concentration</label><output id="absorption-scale-out">1.00×</output></div><input type="range" id="absorption-scale" min="0" max="3" step="0.05" value="1"></div>
+<div class="field"><label for="background">Surround</label><select id="background"><option value="dark">Dark</option><option value="light" selected>Light</option></select></div>
+</section>
+<section class="controls"><h3 class="section-label"><span>03</span> Shape &amp; view</h3>
+<div class="field"><div class="range-head"><label for="table">Table ratio</label><output id="table-out">58%</output></div><input type="range" id="table" min="0.2" max="0.85" step="0.01" value="0.58"></div>
+<div class="row"><div><label for="crown">Crown · degrees</label><input type="number" id="crown" min="15" max="55" step="0.5" value="34.5"></div><div><label for="pavilion">Pavilion · degrees</label><input type="number" id="pavilion" min="25" max="60" step="0.25" value="40.75"></div></div>
+<div class="quick-view"><button type="button" data-view="top">Face up</button><button type="button" data-view="three">Three quarter</button><button type="button" data-view="side">Side</button></div>
+<details><summary>More controls</summary><div class="row field"><div><label for="girdle">Girdle / width</label><input id="girdle" type="number" min="0.005" max="0.12" step="0.005" value="0.03"></div><div><label for="culet">Culet / width</label><input id="culet" type="number" min="0" max="0.2" step="0.005" value="0.015"></div></div><div class="field"><label for="corner">Corner proportion</label><input id="corner" type="number" min="0.02" max="0.45" step="0.01" value="0.22"><p class="hint">Clipped corners for emerald, radiant and Asscher-style cuts; tip truncation for trillion. Other cuts ignore this control.</p></div><div class="row field"><div><label for="yaw">Yaw · degrees</label><input id="yaw" type="number" min="-3600" max="3600" step="0.1" value="25"></div><div><label for="elevation">Elevation · degrees</label><input id="elevation" type="number" min="-89" max="89" step="0.1" value="65"></div></div><div class="field"><label for="mode">View</label><select id="mode"><option value="beauty">Spectral beauty</option><option value="normals">Facet normals</option><option value="pathlength">Internal path length</option><option value="leakage">Light leakage</option><option value="dolp">Linear polarization · DoLP</option><option value="docp">Circular polarization · |DoCP|</option></select></div></details>
+</section>
+<section class="controls"><h3 class="section-label"><span>04</span> Preview &amp; final</h3>
+<div class="field"><label for="preview-spp">Preview samples / pixel</label><select id="preview-spp"><option value="24">24 · fastest</option><option value="64" selected>64 · quick</option><option value="128">128 · smoother</option><option value="256">256 · more detail</option></select></div>
+<div class="row"><div><label for="resolution">Final resolution</label><select id="resolution"><option value="512">512 × 512</option><option value="768" selected>768 × 768</option><option value="1024">1024 × 1024</option><option value="1536">1536 × 1536</option></select></div><div><label for="spp">Final samples / pixel</label><select id="spp"><option value="128">128</option><option value="256">256</option><option value="512" selected>512</option><option value="1024">1024</option><option value="2048">2048</option></select></div></div><p class="hint" id="quality-hint">Control changes render a 320 px preview at 64 samples/pixel. Render final uses 768 × 768 at 512 samples/pixel.</p></section>
+<section class="controls"><h3 class="section-label"><span>05</span> Compute</h3>
+<div class="field"><label for="backend">Renderer</label><select id="backend"><option value="auto">Automatic</option><option value="cpu">CPU</option><option value="hip">AMD GPU · HIP</option></select></div>
+<div class="field"><label for="device">GPU device</label><select id="device"><option value="auto">Automatic · prefer discrete GPU</option></select></div>
+<div class="row"><div><label for="precision">Precision</label><select id="precision"><option value="auto">Automatic</option><option value="double">Double · 64 bit</option><option value="float">Float · 32 bit</option></select></div><div><label for="threads">CPU workers</label><input id="threads" type="number" min="1" max="128" step="1" value="16"></div></div>
+<p class="hint" id="compute-hint">Checking available render devices.</p>
+</section>
+</aside>
+<main class="main">
+<div class="topline"><div><h2 id="stone-title">Colourless diamond</h2><div class="description" id="stone-details">Round brilliant · 6.5 mm</div></div><span class="tag" id="transport-tag">380–780 nm</span></div>
+<div class="stage" id="stage" tabindex="0" role="group" aria-label="Rendered gemstone. Drag to orbit, or use arrow keys to adjust the view."><div class="empty" id="empty"><svg viewBox="0 0 80 80" fill="none" aria-hidden="true"><path d="M21 12h38l16 23-35 40L5 35l16-23Z" stroke="currentColor"/><path d="M5 35h70M21 12l10 23 9 40 9-40 10-23M31 35l9-23 9 23" stroke="currentColor" stroke-width=".7"/></svg><strong>Tracing your first stone</strong><span>Real geometry. Wavelength by wavelength.</span></div><img id="rendered" alt="Gemstone render produced by GemTrace"><div class="image-label" id="image-label">PREVIEW</div><div class="overlay"><span class="pill"><b id="orbit-label">65° elevation</b><span class="mobile-hide"> · drag to orbit</span></span><span class="pill" id="render-quality">320 px · 64 samples/pixel</span></div></div>
+<div class="status-row"><div class="status" id="status" aria-live="polite"><span class="dot"></span><span id="status-text">Connecting to renderer</span></div><span class="time" id="elapsed"></span></div><div class="progress" id="progress"><span id="progress-fill"></span></div>
+<p class="hint" id="compute-status" aria-live="polite"></p>
+<div class="error-box" id="errors" role="alert"></div>
+<div class="action-row"><button class="primary" id="final-button">Render final</button><button class="secondary" id="preview-button">Preview</button><button class="secondary" id="cancel-button" hidden>Stop</button><a class="download disabled" id="download" href="/download.png" download="GemTrace-render.png">Save PNG ↗</a><a class="download disabled" id="settings-download" href="/metadata.json" download="GemTrace-render.json">Save settings ↗</a></div>
+<p class="stage-note" id="mode-note">Finite samples can produce coloured speckle. More samples reduce that noise; stable coloured flashes from spectral dispersion can remain.</p>
+<div class="footnote"><div>Wavelength-dependent refraction &amp; absorption<br><span class="micro" id="transport-description">Ideal polished facets · polarized isotropic transport</span></div><div>Visible spectrum<div class="spectrum" aria-hidden="true"></div></div></div>
+</main>
+</div>
+<script>
+"use strict";
+const token="__GEMTRACE_TOKEN__";
+const $=id=>document.getElementById(id);
+let defaults={}, cutDefaults={}, uniaxialMaterials=new Set(), computeHint="", timer=null, requestSerial=0, lastImage=0, connected=true, latestJob=0, gpuAvailable=false;
+const numeric=["diameter","ratio","table","crown","pavilion","girdle","culet","corner","yaw","elevation","exposure","absorption-scale","temperature","threads","light-rotation","light-size","light-fill","optic-axis-yaw","optic-axis-elevation"];
+const enums=["material","cut","light","mode","background","illuminant","analyzer","source-polarizer","birefringence","backend","precision","device"];
+const modeNotes={beauty:"Finite samples can produce coloured speckle. More samples reduce that noise; stable coloured flashes from spectral dispersion can remain.",normals:"Facet normals show surface orientation and make the cut geometry easier to inspect.",pathlength:"Absorption-weighted internal path length for paths that enter and escape, sampled at 550 nm.",leakage:"Directional proxy at 550 nm: red escapes downward, green upward, blue reflects without entering. This is not a cut grade.",dolp:"Degree of linear polarization at 550 nm, formed after averaging Stokes components. Black = 0; white = 1.",docp:"Magnitude of circular polarization at 550 nm, formed after averaging Stokes components. Handedness is not shown; black = 0, white = 1."};
+const lightDescriptions={
+    "soft-window":"Broad window-style illumination with soft edges and ambient fill. Auto spectrum uses D65 daylight.",
+    "light-tent":"Surrounding illumination with broad sources and a small camera opening. Auto spectrum uses D65 daylight.",
+    "dark-field":"An analytic off-axis annulus behind the stone, centred on the viewing axis. Auto spectrum uses D65. This environment does not model a microscope condenser or scattering inclusions.",
+    stripboxes:"Long, narrow sources and ambient fill create directional reflections. Auto spectrum uses D65 daylight.",
+    studio:"The original rectangular-source studio environment. Auto spectrum uses D65 daylight.",
+    daylight:"An open daylight environment with directional highlights. Auto spectrum uses D65 daylight.",
+    warm:"The original studio environment under a warm tungsten spectrum when Auto is selected.",
+    office:"The original studio environment under a synthetic office spectrum when Auto is selected.",
+    uniform:"An even directional field for comparison. Auto spectrum uses equal energy; source size, rotation and edge softness have no effect."
+};
+function params(){
+    const p={...defaults};
+    for(const k of numeric)p[k]=Number($(k).value);
+    for(const k of enums)p[k]=$(k).value;
+    if($("threads").disabled)p.threads=defaults.threads;
+    p["light-softness"]=$("light-softness-mode").value==="auto"?"auto":Number($("light-softness").value);
+    p["preview-spp"]=Number($("preview-spp").value);
+    p["dispersion-scale"]=$("dispersion").checked?1:0;
+    p.polarization=$("polarization").checked?"on":"off";
+    if(p.illuminant!=="blackbody")p.temperature=defaults.temperature||6500;
+    if(p.birefringence!=="uniaxial"){p["optic-axis-yaw"]=defaults["optic-axis-yaw"]??0;p["optic-axis-elevation"]=defaults["optic-axis-elevation"]??90}
+    p.width=p.height=Number($("resolution").value);
+    p.spp=Number($("spp").value);
+    return p;
+}
+function describe(){
+    const p=params();
+    $("ratio").disabled=["round","old-european","asscher"].includes(p.cut);
+    $("corner").disabled=!["emerald","radiant","asscher","trillion"].includes(p.cut);
+    $("stone-title").textContent=$("material").selectedOptions[0].textContent;
+    $("stone-details").textContent=$("cut").selectedOptions[0].textContent+" · "+p.diameter.toFixed(1)+" mm";
+    $("exposure-out").textContent=(p.exposure>0?"+":"")+p.exposure.toFixed(1)+" EV";
+    $("absorption-scale-out").textContent=p["absorption-scale"].toFixed(2)+"×";
+    $("table-out").textContent=Math.round(p.table*100)+"%";
+    $("orbit-label").textContent=Math.round(p.elevation)+"° elevation";
+    $("transport-tag").textContent=$("dispersion").checked?"380–780 nm":"Dispersion disabled";
+    $("mode-note").textContent=modeNotes[p.mode];
+    $("light-description").textContent=lightDescriptions[p.light];
+    $("light-controls-note").textContent=p.light==="dark-field"?"Source size widens the annulus from a fixed 35° dark centre (65° outer edge at 1×). Auto softness is 25%. Rotation has no effect. Dark surround or zero fill makes the centre black; Light adds a very faint fill.":p.light==="uniform"?"Uniform field ignores source size, rotation, edge softness and Surround. Ambient fill scales the entire field.":"Source size changes the lit area. Ambient fill adjusts the surrounding light. Rotation turns the sources around the stone.";
+    $("light-rotation").disabled=p.light==="dark-field"||p.light==="uniform";
+    $("light-size").disabled=p.light==="uniform";
+    const crystal=p.birefringence==="uniaxial";
+    $("optic-axis-fields").hidden=!crystal;
+    $("optic-axis-yaw").disabled=$("optic-axis-elevation").disabled=!crystal;
+    $("crystal-description").textContent=crystal?"Experimental incoherent CPU model · double precision, polarized beauty only. Traces ordinary and extraordinary rays with walk-off. No interference colours, optical activity or pleochroism.":uniaxialMaterials.has(p.material)?"This crystal supports experimental uniaxial transport. With it off, the preset uses an isotropic ordinary-index approximation.":p.material==="peridot"?"Peridot is represented by an illustrative isotropic index. Its biaxial crystal transport is not implemented.":"This material has no uniaxial model. Choose sapphire, ruby, quartz, calcite, moissanite, emerald, aquamarine or zircon to enable it.";
+    $("light-softness-field").hidden=p["light-softness"]==="auto";
+    $("light-softness").disabled=p["light-softness"]==="auto";
+    $("light-softness-out").textContent=Math.round(Number($("light-softness").value)*100)+"%";
+    $("quality-hint").textContent="Control changes render a 320 px preview at "+p["preview-spp"]+" samples/pixel. Render final uses "+p.width+" × "+p.height+" at "+p.spp+" samples/pixel.";
+    $("temperature-field").hidden=p.illuminant!=="blackbody";
+    $("temperature").disabled=p.illuminant!=="blackbody";
+    $("transport-description").textContent="Ideal polished facets · "+(crystal?"experimental incoherent uniaxial transport":p.polarization==="on"?"polarized isotropic transport":"unpolarized approximation");
+    if(p.mode==="normals")$("transport-tag").textContent="Facet geometry";
+    else if(p.mode!=="beauty")$("transport-tag").textContent="550 nm diagnostic";
+}
+async function post(path,data){const r=await fetch(path,{method:"POST",headers:{"Content-Type":"application/json","X-GemTrace-Token":token},body:JSON.stringify(data)});const result=await r.json();if(!r.ok)throw new Error(result.error||"Request failed");return result}
+function error(message){$("errors").style.display="block";$("errors").textContent=message;$("status-text").textContent="Check the render settings";$("status").className="status error";$("progress").classList.remove("indeterminate")}
+function synchronizePhysics(changed){
+    const supported=uniaxialMaterials.has($("material").value);
+    for(const option of $("birefringence").options)if(option.value==="uniaxial")option.disabled=!supported;
+    if(!supported)$("birefringence").value="off";
+    if(changed==="polarization"&&!$("polarization").checked){
+        $("analyzer").value=$("source-polarizer").value="none";
+        $("birefringence").value="off";
+        if(["dolp","docp"].includes($("mode").value))$("mode").value="beauty";
+    }
+    if(changed==="birefringence"&&$("birefringence").value==="uniaxial"){
+        $("backend").value="cpu";$("precision").value="double";$("device").value="auto";
+    }
+    const crystal=$("birefringence").value==="uniaxial";
+    if(crystal||(changed==="analyzer"&&$("analyzer").value!=="none"))$("mode").value="beauty";
+    else if($("mode").value!=="beauty")$("analyzer").value="none";
+    for(const option of $("mode").options)option.disabled=crystal&&option.value!=="beauty";
+    if(crystal||$("source-polarizer").value!=="none"||$("analyzer").value!=="none"||["dolp","docp"].includes($("mode").value))$("polarization").checked=true;
+}
+function setFilterPair(crossed){
+    if($("source-polarizer").value==="none")$("source-polarizer").value="0";
+    $("analyzer").value=String((Number($("source-polarizer").value)+(crossed?90:0))%180);
+    $("polarization").checked=true;$("mode").value="beauty";schedule();
+}
+function configureCompute(report){
+    const devices=report.devices||[];gpuAvailable=Boolean(report.hip_compiled&&devices.length);
+    for(const d of devices){const option=document.createElement("option");option.value=String(d.id);option.textContent=d.id+" · "+d.name+(d.integrated?" · integrated":" · discrete")+" · "+d.pci_bus_id;$("device").appendChild(option)}
+    computeHint=gpuAvailable?"Automatic selects a discrete GPU and float transport. CPU rendering uses double precision.":report.hip_runtime_error?"GPU discovery: "+report.hip_runtime_error:report.hip_compiled?"No HIP GPU is available to this process. Automatic selection uses the CPU.":"This executable uses the CPU. Build HIP support to enable your AMD GPU.";
+    synchronizeCompute();
+}
+function synchronizeCompute(){
+    const crystal=$("birefringence").value==="uniaxial";
+    if(crystal&&$("backend").value==="hip")$("backend").value="cpu";
+    if(crystal&&$("precision").value==="float")$("precision").value="double";
+    const cpu=crystal||$("backend").value==="cpu";
+    for(const option of $("backend").options)if(option.value==="hip")option.disabled=crystal||!gpuAvailable;
+    $("device").disabled=cpu||!gpuAvailable;
+    if($("device").disabled)$("device").value="auto";
+    for(const option of $("precision").options)if(option.value==="float")option.disabled=cpu||!gpuAvailable;
+    if((cpu||!gpuAvailable)&&$("precision").value==="float")$("precision").value="auto";
+    $("threads").disabled=!crystal&&($("backend").value==="hip"||($("backend").value==="auto"&&gpuAvailable));
+    $("compute-hint").textContent=crystal?"Experimental uniaxial transport runs on CPU in double precision, including Automatic selections. GPU device selection is unavailable in this mode.":computeHint;
+}
+async function render(phase="preview"){clearTimeout(timer);const serial=++requestSerial;synchronizePhysics();synchronizeCompute();describe();const fields=[...document.querySelectorAll("input[type=number]")].filter(x=>!x.disabled);if(fields.some(x=>!x.reportValidity()))return;$("errors").style.display="none";$("status-text").textContent=phase==="final"?"Starting final render":"Starting preview";$("status").className="status busy";$("progress").classList.add("indeterminate");$("cancel-button").hidden=false;try{const r=await post("/api/render",{phase,parameters:params()});if(serial===requestSerial)latestJob=r.id}catch(e){error(e.message)}}
+function schedule(event){synchronizePhysics(event&&event.target?event.target.id:undefined);synchronizeCompute();describe();clearTimeout(timer);timer=setTimeout(()=>render("preview"),350)}
+function setImage(state){lastImage=state.image_id;$("rendered").src="/image.png?id="+lastImage;$("rendered").style.display="block";$("empty").hidden=true;$("download").classList.remove("disabled");$("settings-download").classList.remove("disabled");$("image-label").textContent=state.phase==="final"?"FINAL RENDER":"PREVIEW";const p=state.parameters||{};$("render-quality").textContent=(p.width||320)+" × "+(p.height||320)+" px · "+(p.spp||64)+" samples/pixel";$("rendered").alt=$("material").selectedOptions[0].textContent+" in the "+$("cut").selectedOptions[0].textContent.toLowerCase()+" style, rendered by GemTrace"}
+async function poll(){try{const response=await fetch("/api/status");if(!response.ok)throw Error("Viewer unavailable");const state=await response.json();connected=true;if(state.id<latestJob)return;const busy=state.state==="rendering";$("status").className="status"+(busy?" busy":state.state==="error"?" error":"");$("status-text").textContent=state.message||state.state;$("cancel-button").hidden=!busy;const compute=state.stats&&state.stats.compute;if(compute){$("compute-status").textContent=compute.backend.toUpperCase()+" · "+compute.precision+(compute.device_name?" · "+compute.device_name:"")+(compute.message?" · "+compute.message:"")}const transport=state.stats&&state.stats.statistics;const seconds=transport?transport.seconds:state.elapsed;$("elapsed").textContent=seconds?seconds.toFixed(1)+" s"+(transport?" · "+(transport.paths/1e6).toFixed(2)+" M paths":""):"";$("progress").classList.toggle("indeterminate",busy&&!state.progress);$("progress-fill").style.width=(state.progress||0)+"%";if(state.state==="ready"&&state.image_id!==lastImage)setImage(state);if(state.state==="error")error(state.log||state.message);if(!busy&&state.state!=="error")$("errors").style.display="none"}catch(e){if(connected){$("status-text").textContent="Viewer disconnected — check the terminal";$("status").className="status error";$("progress").classList.remove("indeterminate");connected=false}}finally{setTimeout(poll,500)}}
+for(const k of [...numeric,...enums,"dispersion","polarization","light-softness-mode","light-softness","preview-spp"]){$(k).addEventListener($(k).type==="range"?"input":"change",schedule)}
+for(const k of ["spp","resolution"])$(k).addEventListener("change",describe);
+$("cut").addEventListener("change",()=>{for(const [key,value] of Object.entries(cutDefaults[$("cut").value]||{}))$(key).value=value;schedule()});
+$("filters-parallel").addEventListener("click",()=>setFilterPair(false));
+$("filters-crossed").addEventListener("click",()=>setFilterPair(true));
+$("final-button").addEventListener("click",()=>render("final"));$("preview-button").addEventListener("click",()=>render("preview"));$("cancel-button").addEventListener("click",async()=>{clearTimeout(timer);try{await post("/api/cancel",{})}catch(e){error(e.message)}});
+for(const button of document.querySelectorAll("[data-view]"))button.addEventListener("click",()=>{const view=button.dataset.view;$("yaw").value=view==="top"?0:25;$("elevation").value=view==="top"?89:view==="side"?12:50;schedule()});
+let drag=null;const stage=$("stage");stage.addEventListener("pointerdown",event=>{if(event.button!==0)return;drag={x:event.clientX,y:event.clientY,yaw:Number($("yaw").value),elevation:Number($("elevation").value)};stage.setPointerCapture(event.pointerId);stage.classList.add("dragging")});stage.addEventListener("pointermove",event=>{if(!drag)return;$("yaw").value=((drag.yaw-(event.clientX-drag.x)*.35)%360).toFixed(1);$("elevation").value=Math.max(-89,Math.min(89,drag.elevation+(event.clientY-drag.y)*.3)).toFixed(1);describe()});function endDrag(){if(!drag)return;drag=null;stage.classList.remove("dragging");schedule()}stage.addEventListener("pointerup",endDrag);stage.addEventListener("pointercancel",endDrag);stage.addEventListener("keydown",event=>{const arrows={ArrowLeft:[-5,0],ArrowRight:[5,0],ArrowUp:[0,5],ArrowDown:[0,-5]};if(!arrows[event.key])return;event.preventDefault();const [dy,de]=arrows[event.key];$("yaw").value=(Number($("yaw").value)+dy)%360;$("elevation").value=Math.max(-89,Math.min(89,Number($("elevation").value)+de));schedule()});
+(async()=>{try{const response=await fetch("/api/config");const config=await response.json();defaults=config.defaults;cutDefaults=config.cut_defaults||{};uniaxialMaterials=new Set(config.uniaxial_materials||[]);for(const k of [...numeric,...enums])$(k).value=defaults[k];$("preview-spp").value=defaults["preview-spp"];$("spp").value=defaults.spp;$("resolution").value=defaults.width;$("light-softness-mode").value=defaults["light-softness"]==="auto"?"auto":"custom";if(defaults["light-softness"]!=="auto")$("light-softness").value=defaults["light-softness"];$("polarization").checked=defaults.polarization==="on";configureCompute(config.compute||{});synchronizePhysics();describe();await render("preview");poll()}catch(e){error(e.message)}})();
+</script>
+</body>
+</html>

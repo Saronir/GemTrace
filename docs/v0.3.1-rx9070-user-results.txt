@@ -1,0 +1,57 @@
+User-reported GemTrace v0.3.1 native results, received in this conversation
+Recorded with v0.4.0; these do not describe local release-environment execution.
+
+Reported machine: AMD Radeon RX 9070, gfx1201, PCI 0000:03:00.0;
+Ubuntu 26.04.1, kernel 7.0.0-48-generic. Separate Raphael iGPU present.
+
+Completed benchmark command:
+  cd ~/projects/dev/GemTrace && python3 tools/benchmark_gpu.py --device auto
+Verified HIP device 0: AMD Radeon RX 9070 (gfx1201, PCI 0000:03:00.0)
+The separate make gpu-check validation is not run by this benchmark.
+
+Warmup, 32x32,16 spp,seed42 (render/process seconds):
+  cpu-double 0.007789 / 0.031565
+  hip-double 0.136005 / 0.213943
+  hip-float  0.144521 / 0.213793
+All reported zero depth terminations.
+
+Measured 256x256,256 spp (render/process seconds):
+  seed42 cpu-double 4.095884 / 4.171737
+  seed42 hip-double 6.175528 / 6.272559
+  seed42 hip-float  2.240045 / 2.316956
+  seed43 hip-double 6.047449 / 6.121641
+  seed43 hip-float  2.261090 / 2.366613
+  seed43 cpu-double 4.120507 / 4.171191
+  seed44 hip-float  2.217305 / 2.317075
+  seed44 cpu-double 4.114139 / 4.169412
+  seed44 hip-double 6.171702 / 6.273872
+All reported zero depth terminations; the benchmark completed.
+
+Measured medians, excluding warmups:
+  cpu-double 4.114139 s [min4.095884,max4.120507]
+  hip-double 6.171702 s [min6.047449,max6.175528], CPU/HIP ratio0.667x
+  hip-float  2.240045 s [min2.217305,max2.261090], CPU/HIP ratio1.837x
+Results directory reported by user:
+  /home/lexa/projects/dev/GemTrace/renders/gpu-benchmark-20261225T043032-492430Z
+Reports: summary.json and runs.csv. Their contents were not uploaded or inspected;
+in particular, no linear-image error metrics are inferred from this timing log.
+
+Separate native gate pasted by user:
+  $ make gpu-check
+  PASS double GPU furnace Y=0.999672 on AMD Radeon RX 9070
+  PASS double GPU slab transmission=0.449304
+  PASS double GPU analyzer relative sum error=2.00454e-15, contrast=1.62819
+  PASS double GPU batch partition and partial packet
+  PASS double GPU Brewster DoLP=0.999604
+  PASS float GPU furnace Y=0.999672 on AMD Radeon RX 9070
+  PASS float GPU slab transmission=0.449305
+  PASS float GPU analyzer relative sum error=2.9233e-15, contrast=1.6282
+  PASS float GPU batch partition and partial packet
+  PASS float GPU Brewster DoLP=0.999605
+  PASS float GPU full-scene geometry: 16777216 paths, 0 medium errors on AMD Radeon RX 9070
+  Actual HIP device execution checks passed for double and float paths
+
+Interpretation: the reproduced v0.3 float ordering defect is corrected on the
+user's actual card under this test workload. HIP float is faster than CPU double
+in the completed benchmark; HIP double is slower. This is not a universal
+speedup, a v0.4 lighting benchmark, or proof of identical float/double images.

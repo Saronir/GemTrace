@@ -1,0 +1,37 @@
+GemTrace v0.5.0 actual C++ example renders
+Command: python3 tools/render_v05_examples.py --size 256 --spp 512 --threads 4 --output renders/v0.5-examples
+Binary SHA256: aaa7b895f4aeff03d1d03a4a3d998b34a5bb8e35328ab516c01c563936ee65ef
+All images: CPU double, D65, 256x256, 512 spectral paths/pixel, seed42, depth192, exposure0.
+Lighting/filter/crystal studies share dark surround. Cut/material catalogue uses light surround.
+Camera yaw/elevation25/35, FOV30; default procedural parameters from each cut.
+No denoising, compositing, exposure compensation or colour edits.
+Timings are execution provenance under shared host load, not a CPU/GPU benchmark.
+
+PASS diamond-soft-window.png: off, 33554432 paths, 33.189541s, ordinary segments=0, extraordinary segments=0, reflected mode conversions=0, 0 medium/depth errors; PNG SHA256 b1953c8b79236a5336bb04c2f8aa88ff46130a69c650ca8d1117dd99e82cf42f
+PASS diamond-dark-field.png: off, 33554432 paths, 34.342737s, ordinary segments=0, extraordinary segments=0, reflected mode conversions=0, 0 medium/depth errors; PNG SHA256 d1c0f5d3c0a01e395f3182d3850962817438d17586e564d843b79ff7a7b89edb
+PASS ruby-soft-window.png: off, 33554432 paths, 22.834791s, ordinary segments=0, extraordinary segments=0, reflected mode conversions=0, 0 medium/depth errors; PNG SHA256 e8ab1ab8bd2a45fb3aadaf746e95a7f99f4f9391a69b2afd0c87132dccf54019
+PASS ruby-dark-field.png: off, 33554432 paths, 22.689499s, ordinary segments=0, extraordinary segments=0, reflected mode conversions=0, 0 medium/depth errors; PNG SHA256 13539b69777dbb3bf9d5516ab542b106d6b0b3e6a257b30241a7311310247ba5
+PASS ruby-filters-none-none.png: off, 33554432 paths, 28.896494s, ordinary segments=0, extraordinary segments=0, reflected mode conversions=0, 0 medium/depth errors; PNG SHA256 9c97cec668b014a07ffe89cbe8677aea7f2759b183b8d8ea794e9592b28f0b83
+PASS ruby-filters-0-0.png: off, 33554432 paths, 31.743395s, ordinary segments=0, extraordinary segments=0, reflected mode conversions=0, 0 medium/depth errors; PNG SHA256 c9ee282eeaca027f1ff2e139b5f59597075aae739cd38184eef7a266703d0230
+PASS ruby-filters-0-90.png: off, 33554432 paths, 35.097884s, ordinary segments=0, extraordinary segments=0, reflected mode conversions=0, 0 medium/depth errors; PNG SHA256 653fc446ac83fb6e9abe337971c4ce452492fecce9c6a557615a0f5028fdc06b
+PASS calcite-scalar.png: off, 33554432 paths, 27.784675s, ordinary segments=0, extraordinary segments=0, reflected mode conversions=0, 0 medium/depth errors; PNG SHA256 155ca34951c37a7f5bb82e1fef8de690ea3e9c92a129f3a21e32b6922c6e67ae
+PASS calcite-axis-vertical.png: uniaxial, 33554432 paths, 31.753748s, ordinary segments=19796208, extraordinary segments=16355714, reflected mode conversions=7403788, 0 medium/depth errors; PNG SHA256 3b5ccd7b03ce30b2ff965ada9f763358111b8d231b86c0b6b69f608652179a93
+PASS calcite-axis-tilted.png: uniaxial, 33554432 paths, 30.413050s, ordinary segments=20127143, extraordinary segments=17805731, reflected mode conversions=8693214, 0 medium/depth errors; PNG SHA256 87c0609e5a07481559427fefa21cdead51982c2d6da1cfaf797c1f920c372898
+PASS calcite-axis-tilted-crossed.png: uniaxial, 33554432 paths, 35.610605s, ordinary segments=19783610, extraordinary segments=18412315, reflected mode conversions=8714891, 0 medium/depth errors; PNG SHA256 dc1c94818fa661c4134e25ebab8849bd0e0d8dca62c267ca363742d0cb183345
+PASS oval-aquamarine.png: off, 33554432 paths, 22.141176s, ordinary segments=0, extraordinary segments=0, reflected mode conversions=0, 0 medium/depth errors; PNG SHA256 a22ce629c64cdfc160d040c8db2aa8681480221fbd4d714d5d5a86107b5bd001
+PASS pear-amethyst.png: off, 33554432 paths, 18.729184s, ordinary segments=0, extraordinary segments=0, reflected mode conversions=0, 0 medium/depth errors; PNG SHA256 76c6167c3bfe8ba6e22fca8e090968b914aa2e38c92c2da248896926446c7959
+PASS marquise-citrine.png: off, 33554432 paths, 26.806972s, ordinary segments=0, extraordinary segments=0, reflected mode conversions=0, 0 medium/depth errors; PNG SHA256 fffd72d1ee0316da58025c8043ac5a932264ea911b7151cae30311ae1850a626
+PASS asscher-emerald.png: off, 33554432 paths, 26.039650s, ordinary segments=0, extraordinary segments=0, reflected mode conversions=0, 0 medium/depth errors; PNG SHA256 8b5869cba9f5c72e3ab8cb1be56f6d6bcb4f40d52afada41cc7772f45e631269
+PASS baguette-grey-spinel.png: off, 33554432 paths, 19.616760s, ordinary segments=0, extraordinary segments=0, reflected mode conversions=0, 0 medium/depth errors; PNG SHA256 b96ae45fc7c779e12b010de7f1df43c2694871606ebef9539e5a556a89ebbca7
+PASS trillion-peridot.png: off, 33554432 paths, 14.939684s, ordinary segments=0, extraordinary segments=0, reflected mode conversions=0, 0 medium/depth errors; PNG SHA256 20ab07eecdaff2085831f0984497afa3a68080a156a8d5e29b11986f5d5a3623
+PASS radiant-moissanite.png: off, 33554432 paths, 34.967116s, ordinary segments=0, extraordinary segments=0, reflected mode conversions=0, 0 medium/depth errors; PNG SHA256 1798a5c354664cd1bc1bb2b892e2f7dd2c3dcecb0b1bbf9ceaf9e6f23427771d
+PASS cushion-garnet.png: off, 33554432 paths, 21.790342s, ordinary segments=0, extraordinary segments=0, reflected mode conversions=0, 0 medium/depth errors; PNG SHA256 0f98e724e8163325bc6e6acb96bc58f19bdff22bbf5d32d41160c4b5fff19d44
+PASS emerald-zircon.png: off, 33554432 paths, 30.076483s, ordinary segments=0, extraordinary segments=0, reflected mode conversions=0, 0 medium/depth errors; PNG SHA256 7d9aeb78a3af64fd825794b89001538197b215732a904f185e6cc6d6e0c4f11f
+PASS old-european-smoky-quartz.png: off, 33554432 paths, 21.719434s, ordinary segments=0, extraordinary segments=0, reflected mode conversions=0, 0 medium/depth errors; PNG SHA256 b8e299f2803fd1cf8cf34633f873b42a8a34a3e788dacc4c1ff94b71559f000d
+
+PASS 21 complete actual renders, 704,643,072 spectral paths total, 0 medium errors and 0 depth terminations.
+The three uniaxial examples record both eigenmodes and reflected mode conversions.
+Raw PFM values were checked for finiteness by the render script; every PNG/PFM/JSON hash was rechecked for packaging.
+Visual inspection covered lighting pairs, filtered ruby, calcite scalar/axis/filter comparisons and representative new cuts.
+Residual speckle remains at 512 wavelength paths/pixel. The scalar and crystal integrators use different sampled camera-channel streams.
+These images validate reproducible execution and accounting; they are not measured-stone appearance validation.

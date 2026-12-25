@@ -1,0 +1,11 @@
+GemTrace v0.4.0 browser integration status
+
+NOT EXECUTED: browser layout and displayed-image interaction validation.
+The actual local viewer starts successfully. The available /usr/bin/chromium launcher
+points to a missing /usr/lib/chromium/chromium executable. An attempted official
+Playwright headless-shell download returned HTTP 403; no browser was installed.
+No screenshots or browser-layout pass are claimed.
+
+CLI, Python request validation, command construction, JavaScript syntax and live
+HTTP integration were executed separately: see v0.4-viewer-results.txt.
+Actual C++ renderer images were inspected directly as image artifacts.

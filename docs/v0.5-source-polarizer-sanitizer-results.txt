@@ -1,0 +1,32 @@
+GemTrace v0.5 source-polarizer ASan/UBSan validation
+Recorded UTC: 2026-12-25T05:39:18.215461+00:00
+Host CPU only; HIP stub. CPU double and portable-host double/float endpoints are instrumented.
+LeakSanitizer is explicitly disabled (ASAN_OPTIONS detect_leaks=0); this is not a leak check.
+Native HIP device execution and GPU memory instrumentation are outside this gate.
+Reuses build-crystal-sanitized core objects with the identical compiler/link flags recorded in
+docs/v0.5-birefringence-sanitizer-results.txt. Make rebuilds source/header dependencies as needed.
+Build parallelism is limited to one job while the release gallery is rendering.
+
+Source SHA256:
+7ff17133a68fb54efb8ad11794e15a1fd3f9871d22275fb1115516dfd27fb67a  include/gemtrace/source_polarization.hpp
+8bab5b1273c6ed77a012f2be294bdf41bbf9e3baddc985bf54358e82332b57d4  include/gemtrace/lighting.hpp
+a876a38ba4c05f44f99a88574f1721687c5d9cbdd64eb2b058cb44c0d61d816b  include/gemtrace/gpu_transport.hpp
+6f6a0210e8855ea72d1c524653494be51057352a4c5b78869c7c265e7075909f  src/lighting.cpp
+c731f5ce93c68718173e58b80fcbe076e35343eb9720cf9c9936fe4cd96d5325  src/renderer.cpp
+10ee4ac167f7664cbe4f19b670104495248677790c3ad0a981d68874880a6089  tests/test_source_polarization.cpp
+
+$ make --jobserver-style=pipe WITH_HIP=0 BUILD_DIR=build-crystal-sanitized -j1 'CXXFLAGS=-O1 -g -std=c++20 -Wall -Wextra -Wpedantic -fno-omit-frame-pointer -fsanitize=address,undefined' LDFLAGS=-fsanitize=address,undefined build-crystal-sanitized/test_source_polarization
+g++ -Iinclude -O1 -g -std=c++20 -Wall -Wextra -Wpedantic -fno-omit-frame-pointer -fsanitize=address,undefined -MMD -MP -c tests/test_source_polarization.cpp -o build-crystal-sanitized/test_source_polarization.o
+g++ -O1 -g -std=c++20 -Wall -Wextra -Wpedantic -fno-omit-frame-pointer -fsanitize=address,undefined -fsanitize=address,undefined build-crystal-sanitized/test_source_polarization.o build-crystal-sanitized/geometry.o build-crystal-sanitized/material.o build-crystal-sanitized/spectrum.o build-crystal-sanitized/illuminant.o build-crystal-sanitized/polarization.o build-crystal-sanitized/lighting.o build-crystal-sanitized/birefringence.o build-crystal-sanitized/renderer_crystal.o build-crystal-sanitized/renderer.o build-crystal-sanitized/backend.o build-crystal-sanitized/image.o build-crystal-sanitized/hip_stub.o -pthread -o build-crystal-sanitized/test_source_polarization
+[build exit 0]
+
+$ ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ./build-crystal-sanitized/test_source_polarization
+PASS camera-angle convention, 50% transmission, complete linear state and Malus law
+PASS directional electric-field oracle: max=4.16334e-15, float max=5.15839e-06, rotation covariance max=1.09357e-14
+PASS pole convention, invalid direction reporting and exact disabled source state
+PASS source-polarizer validation and defaults
+PASS CPU double actual transport: matched half/Malus max=4.44089e-16, reflected s/unpol=0.99981, p/unpol=0.00036291, dark-field peak=3.64603, analyzer sum error=5.10703e-15
+PASS portable double actual transport: matched half/Malus max=4.44089e-16, reflected s/unpol=0.99981, p/unpol=0.00036291, dark-field peak=3.64603, analyzer sum error=6.21725e-15
+PASS portable float actual transport: matched half/Malus max=3.93285e-08, reflected s/unpol=0.99981, p/unpol=0.000362924, dark-field peak=3.64603, analyzer sum error=5.10703e-15
+All illumination-polarizer checks passed.
+[run exit 0]

@@ -1,0 +1,138 @@
+GemTrace v0.5 new-cut validation
+
+g++ (Debian 14.2.0-19) 14.2.0
+Owned source: include/gemtrace/geometry.hpp; src/geometry.cpp; tests/test_geometry.cpp; tests/test_gpu_transport.cpp.
+No renderer, optics, material, GPU geometry or existing cut builder changes in this subtask.
+Original v0.4.0 archive SHA256: 6a437c5ddc1b9fea4224ef60bcb9fa36a64105fe0cfde0d0bbe0aab43a000544
+
+Source SHA256:
+713d75ee9e9c3e02b1c278c2b2a3d3afcd33515fa2cf20f4dfe717e1eb597656  include/gemtrace/geometry.hpp
+722206bc3a48c99080a109969a67f8748ba4afd9d02461bda92e1932ea029b34  src/geometry.cpp
+1e2cbf4437d7e9c3310aee2d9b6da7416f12668b0c20ab052c12f359785ba53c  tests/test_geometry.cpp
+
+Optimized command:
+$ g++ -std=c++20 -O3 -DNDEBUG -Wall -Wextra -Wpedantic -Iinclude tests/test_geometry.cpp src/geometry.cpp -o build-cuts-v05/test_geometry
+$ ./build-cuts-v05/test_geometry
+Compile and execution: exit0; no compiler warnings.
+round: 98 vertices, 192 triangles, 74 facets, 57.4217 mm^3
+old-european: 98 vertices, 192 triangles, 74 facets, 66.0631 mm^3
+emerald: 122 vertices, 240 triangles, 58 facets, 109.645 mm^3
+cushion: 98 vertices, 192 triangles, 74 facets, 88.9257 mm^3
+radiant: 134 vertices, 264 triangles, 70 facets, 93.333 mm^3
+oval: 98 vertices, 192 triangles, 74 facets, 83.2615 mm^3
+pear: 98 vertices, 192 triangles, 74 facets, 70.8488 mm^3
+marquise: 98 vertices, 192 triangles, 74 facets, 94.2396 mm^3
+asscher: 154 vertices, 304 triangles, 74 facets, 75.0415 mm^3
+baguette: 62 vertices, 120 triangles, 30 facets, 173.232 mm^3
+trillion: 56 vertices, 108 triangles, 38 facets, 44.3103 mm^3
+PASS six new cut shapes, planar facets, point culets, valid parameter extremes and distinct outlines
+Geometry: 34550 checks passed
+
+Sanitized command:
+$ g++ -std=c++20 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -Wall -Wextra -Wpedantic -Iinclude tests/test_geometry.cpp src/geometry.cpp -o build-cuts-v05/test_geometry_sanitized
+$ ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ./build-cuts-v05/test_geometry_sanitized
+Compile and execution: exit0; no sanitizer diagnostics. Host-only; leak checking disabled.
+round: 98 vertices, 192 triangles, 74 facets, 57.4217 mm^3
+old-european: 98 vertices, 192 triangles, 74 facets, 66.0631 mm^3
+emerald: 122 vertices, 240 triangles, 58 facets, 109.645 mm^3
+cushion: 98 vertices, 192 triangles, 74 facets, 88.9257 mm^3
+radiant: 134 vertices, 264 triangles, 70 facets, 93.333 mm^3
+oval: 98 vertices, 192 triangles, 74 facets, 83.2615 mm^3
+pear: 98 vertices, 192 triangles, 74 facets, 70.8488 mm^3
+marquise: 98 vertices, 192 triangles, 74 facets, 94.2396 mm^3
+asscher: 154 vertices, 304 triangles, 74 facets, 75.0415 mm^3
+baguette: 62 vertices, 120 triangles, 30 facets, 173.232 mm^3
+trillion: 56 vertices, 108 triangles, 38 facets, 44.3103 mm^3
+PASS six new cut shapes, planar facets, point culets, valid parameter extremes and distinct outlines
+Geometry: 34550 checks passed
+
+Legacy comparison:
+Legacy geometry comparison: same compiler/options, original v0.4.0 archive versus new source.
+PASS cushion0.obj exact vertex/facet/triangle output; SHA256 85095b775db2cae93c7af347a3d4ca0e324591a8e03f37878346fb973706f5c2
+PASS cushion1.obj exact vertex/facet/triangle output; SHA256 754df9b9ca6453b0b870d4eacc16a6c460e9675dc3ee9952635cb687ac27379a
+PASS emerald0.obj exact vertex/facet/triangle output; SHA256 a1012666c74206d8a162e482070d1832c5b76216759b511bf466f9e98f6998b1
+PASS emerald1.obj exact vertex/facet/triangle output; SHA256 873c99dffa4258f58a2df5bf99c9fc8820a768040fc5f4d70d6b9c2d313422b1
+PASS old-european0.obj exact vertex/facet/triangle output; SHA256 ec6204e3f08437b02a6e25d95db29c1d3940cd73902113bb5983a07ca1cf2cc2
+PASS old-european1.obj exact vertex/facet/triangle output; SHA256 eb7df72e26f4b7af6a1a73e7439ffa3ac8b5ed3de2991bd2df74c6dc192cb494
+PASS radiant0.obj exact vertex/facet/triangle output; SHA256 59fedaa4849588f3fcacd4b87dba441b1aa62f75e4ccb7e29ccc5127f6d1f164
+PASS radiant1.obj exact vertex/facet/triangle output; SHA256 4bdff92a51a479b43d23914136650eb23dc78b4753c05805464e0e29004f811e
+PASS round0.obj exact vertex/facet/triangle output; SHA256 7e1287bd3d23b24c9e57a8bed41fac9a5b47b096593e7de90aaf46332abe11d7
+PASS round1.obj exact vertex/facet/triangle output; SHA256 42d5d63bd38950c7da00d21b0f5d259e1588740de21dd10afc8dcc09194f5458
+
+Comparison inputs: original archive geometry.cpp/geometry.hpp/math.hpp, versus current geometry source; identical GCC -O3 -DNDEBUG C++20 flags. OBJ uses17-digit vertex coordinates, exact triangle indices and facet groups. The same dump harness writes five original styles under generic settings (old-European uses its historic table/crown/pavilion/culet defaults) and a second case with width11mm,ratio1.8,girdle.05,culet0.
+
+Legacy dump harness source:
+#include "gemtrace/geometry.hpp"
+#include <filesystem>
+#include <iostream>
+using namespace gemtrace;
+int main(int argc,char**argv) {
+    if(argc!=2)return 2;
+    const std::filesystem::path root=argv[1];std::filesystem::create_directories(root);
+    for(const std::string style:{"round","old-european","emerald","cushion","radiant"}) {
+        CutParams p;
+        if(style=="old-european"){p.table_ratio=.43;p.crown_angle_deg=40;p.pavilion_angle_deg=41;p.culet_ratio=.07;}
+        for(int variant=0;variant<2;++variant){auto q=p;if(variant){q.diameter_mm=11;q.length_ratio=1.8;q.girdle_ratio=.05;q.culet_ratio=0;}
+            const auto mesh=make_cut(style,q);save_obj(mesh,(root/(style+std::to_string(variant)+".obj")).string());}
+    }
+#ifdef GEMTRACE_NEW_CUTS
+    for(const std::string style:{"oval","pear","marquise","asscher","baguette","trillion"})
+        save_obj(make_cut(style,default_cut_parameters(style)),(root/(style+".obj")).string());
+#endif
+    return 0;
+}
+
+
+Geometry-only crown diagram was generated directly from exported OBJ facets and inspected. It is not an optical render, GPU execution, or manufactured-stone validation.
+
+Portable transport integration for the six new cut families
+
+Commands:
+$ make --jobserver-style=pipe BUILD_DIR=build-cuts-v05 -j3 build-cuts-v05/test_gpu_transport
+$ ./build-cuts-v05/test_gpu_transport
+Build and full suite execution: exit 0. Actual HIP execution was skipped because this host has no accessible HIP GPU.
+
+Fixture configuration:
+- Mesh: make_cut(name, default_cut_parameters(name)) for oval, pear, marquise, asscher, baguette and trillion.
+- Materials: quartz and moissanite. Birefringence is explicitly off. These tests exercise their isotropic spectral-index paths, not crystal-ray transport.
+- Portable scalar types: float and double.
+- Image: 12 x 8, 137 spectral paths/pixel, seed 918273, maximum depth 192.
+- Camera: yaw 71 degrees, elevation 14 degrees; other camera controls retain RenderConfig defaults.
+- Illumination: dark-field, dark background, fill 0, D65; other lighting controls retain defaults.
+- Two filter states: unfiltered, and source polarizer 37 degrees with camera analyzer 73 degrees.
+- Eight portable renders per cut, 13,152 paths per render; 48 renders and 631,296 portable paths total.
+- Six additional independent CPU filtered-quartz references add 78,912 paths.
+
+Assertions in every portable case: portable-host provenance, exact requested sample count, zero medium errors, zero depth terminations, finite film, complete terminal accounting, primary hits greater than 1/16 of paths, more surface hits than primary hits, at least one total-internal-reflection event, positive mean luminance greater than 1e-8, and zero crystal-mode counters. Both precisions also retain identical sampled trajectories with filters enabled and obey whole-path filter passivity. Filtered quartz in portable double agrees with the independent CPU transport with maximum absolute channel error below 1e-9; the largest observed value was 1.62093e-14.
+
+These cases extend existing geometry/transport/lighting/physical/sample-accounting regressions without replacing them. They do not establish a universal float image-error bound, native HIP performance, native HIP correctness, or birefringent transport correctness.
+
+Additional source SHA256:
+3cf69fcc47be99beeb41131a6180cfa0d06550d1515564b9772c533de896b1f9  tests/test_gpu_transport.cpp
+
+Complete portable test output:
+PASS grazing spawn origins remain in the post-interface medium
+PASS exact float round-girdle entry/exit packets (16 paths)
+PASS beauty CPU/portable double max=1.24345e-14, float relative RMS=2.15198e-06
+PASS normals CPU/portable double max=1.11022e-16, float relative RMS=3.86712e-09
+PASS pathlength CPU/portable double max=6.60583e-15, float relative RMS=6.84477e-06
+PASS leakage CPU/portable double max=1.78191e-14, float relative RMS=2.09125e-07
+PASS dolp CPU/portable double max=1.55431e-15, float relative RMS=6.08109e-06
+PASS docp CPU/portable double max=1.92901e-15, float relative RMS=1.47743e-05
+PASS soft-window shared lighting transport: double max=1.36557e-14, float relative RMS=0.0011859, float peak error=0.00829073, unchanged optical paths
+PASS light-tent shared lighting transport: double max=1.17684e-14, float relative RMS=0.00278825, float peak error=0.0323253, unchanged optical paths
+PASS stripboxes shared lighting transport: double max=7.84928e-14, float relative RMS=0.0014939, float peak error=0.00554131, unchanged optical paths
+PASS adjusted-soft-window shared lighting transport: double max=3.33067e-14, float relative RMS=0.000326256, float peak error=0.00261545, unchanged optical paths
+PASS new oval portable float/double dark-field, quartz/moissanite, source/camera filters: 8 renders x 13152 paths, zero medium/depth errors, CPU-double max=1.59872e-14
+PASS new pear portable float/double dark-field, quartz/moissanite, source/camera filters: 8 renders x 13152 paths, zero medium/depth errors, CPU-double max=2.9976e-15
+PASS new marquise portable float/double dark-field, quartz/moissanite, source/camera filters: 8 renders x 13152 paths, zero medium/depth errors, CPU-double max=2.23432e-15
+PASS new asscher portable float/double dark-field, quartz/moissanite, source/camera filters: 8 renders x 13152 paths, zero medium/depth errors, CPU-double max=1.08247e-14
+PASS new baguette portable float/double dark-field, quartz/moissanite, source/camera filters: 8 renders x 13152 paths, zero medium/depth errors, CPU-double max=1.40998e-14
+PASS new trillion portable float/double dark-field, quartz/moissanite, source/camera filters: 8 renders x 13152 paths, zero medium/depth errors, CPU-double max=1.62093e-14
+PASS float closed-medium accounting across five cuts and three materials
+PASS batch-size bitwise invariance and exact partial packet sample counts
+PASS double furnace Y=0.999672, slab transmission=0.449303, analyzer error=9.76996e-15
+PASS float furnace Y=0.999672, slab transmission=0.449305, analyzer error=7.54952e-15
+PASS original narrow CSV material/source knots and direct analytic illuminants
+SKIP HIP device execution (set GEMTRACE_TEST_HIP=1 on a HIP build with an accessible GPU)
+All portable GPU transport checks passed.

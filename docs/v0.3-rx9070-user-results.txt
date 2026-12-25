@@ -1,0 +1,67 @@
+GemTrace v0.3: user-reported RX 9070 execution
+============================================
+
+Provenance
+----------
+The following output was pasted by the user from the actual target computer.
+It was not executed in the release environment, which has no GPU. This record
+describes v0.3 before the v0.3.1 geometry and launch-bound corrections.
+
+Target: Ubuntu 26.04.1 LTS, kernel 7.0.0-48-generic, AMD Radeon RX 9070,
+gfx1201, PCI 0000:03:00.0, amdgpu. An integrated Raphael adapter is also present;
+the benchmark verified the discrete RX 9070 as HIP device 0.
+
+Benchmark: python3 tools/benchmark_gpu.py --device auto
+----------------------------------------------------
+Warmup, seed 42, 32 x 32, 16 spectral paths/pixel:
+  CPU double: 0.005504 s render; 0.031568 s process; depth terminations=0
+  HIP double: 0.146310 s render; 0.213935 s process; depth terminations=0
+  HIP float:  0.148418 s render; 0.213943 s process; depth terminations=0
+
+Measured repeat 1, seed 42, 256 x 256, 256 spectral paths/pixel:
+  CPU double: 4.467766 s render; 4.521035 s process; depth terminations=0
+  HIP double: 6.235606 s render; 6.323183 s process; depth terminations=0
+  HIP float: exit 1; no saved image or successful timing record
+
+Failed invocation's scene options:
+  render --backend hip --precision float --device 0 --gpu-batch-spp 64
+  --width 256 --height 256 --spp 256 --threads 0 --seed 42 --max-depth 192
+  --cut round --material diamond --diameter 6.5 --yaw 25 --elevation 65
+  --fov 30 --exposure 0 --mode beauty --light studio --background dark
+  --illuminant d65 --polarization on --analyzer none --absorption-scale 1
+  --dispersion-scale 1 --linear
+
+Renderer output:
+  GemTrace: round, diamond, 256x256, 256 spectral paths/pixel; backend=hip
+  progress=25
+  progress=50
+  progress=75
+  progress=100
+  GemTrace error: Geometry/medium consistency failure: 16 paths; no image saved
+
+Original retained run directory on the user's computer:
+  /home/lexa/projects/dev/GemTrace/renders/gpu-benchmark-20261225T032917-159600Z
+
+This was an incomplete benchmark, not a three-repeat aggregate. The one measured
+HIP-double render took about 39.6% longer than CPU double. Its successful
+completion means the later float medium failures do not explain that timing
+difference. The output supplies no valid measured float render time.
+
+Native correctness gate: make gpu-check
+--------------------------------------
+The original, smaller v0.3 gate was run by the user and reported:
+  PASS double GPU furnace Y=0.999672 on AMD Radeon RX 9070
+  PASS double GPU slab transmission=0.449304
+  PASS double GPU analyzer relative sum error=2.00454e-15, contrast=1.62819
+  PASS double GPU batch partition and partial packet
+  PASS double GPU Brewster DoLP=0.999604
+  PASS float GPU furnace Y=0.999672 on AMD Radeon RX 9070
+  PASS float GPU slab transmission=0.449305
+  PASS float GPU analyzer relative sum error=2.9233e-15, contrast=1.6282
+  PASS float GPU batch partition and partial packet
+  PASS float GPU Brewster DoLP=0.999605
+  Actual HIP device execution checks passed for double and float paths
+
+Those passes confirm real native execution of the listed fixtures. They did
+not include the full scene that failed. Version 0.3.1 adds that exact scene to
+the required-device gate; the corrected native run and timing remain pending.

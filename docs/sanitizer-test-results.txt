@@ -1,0 +1,32 @@
+physics: exit=0; 0.032 seconds
+Physics checks passed: 8226; CIE y integral=106.856 nm
+
+geometry: exit=0; 0.425 seconds
+round: 98 vertices, 192 triangles, 74 facets, 57.4217 mm^3
+old-european: 98 vertices, 192 triangles, 74 facets, 66.0631 mm^3
+emerald: 122 vertices, 240 triangles, 58 facets, 109.645 mm^3
+cushion: 98 vertices, 192 triangles, 74 facets, 88.9257 mm^3
+radiant: 134 vertices, 264 triangles, 70 facets, 93.333 mm^3
+Geometry: 5302 checks passed
+
+renderer: exit=0; 11.287 seconds
+PASS white furnace: mean Y=0.999088 (expected 1, tolerance 0.005)
+PASS deterministic pixels and path statistics with 1 versus 3 workers
+PASS passive absorption: mean Y=0.80152 < 0.999088
+PASS physical scale covariance: max linear RGB error=0
+PASS 2 mm slab: transmission=0.449304, exp(-0.8)=0.449329
+PASS index-matched scalar/Stokes agreement: max error=0
+PASS orthogonal analyzers: max sum error=2.13163e-14, contrast=1.16094
+PASS reflected Brewster plate: central DoLP=0.999604
+PASS multi-facet TIR ellipticity: peak |DoCP|=0.193295
+All renderer transport checks passed.
+
+polarization: exit=0; 0.165 seconds
+Polarization checks passed: 189138; max energy error=8.8817842e-16; scalar Fresnel error=2.5868196e-14; reciprocity error=2.1133095e-13; independent Jones error=6.0174088e-14; rotation covariance error=1.4432899e-15; Fresnel-rhomb V/I=1
+
+colorimetry: exit=0; 0.033 seconds
+d65 white XYZ=0.950419673656,1,1.08858334684 xy=0.312740615012,0.329055283346
+d50 white XYZ=0.964215128467,1,0.825002956783 xy=0.345693703037,0.358523417473
+a white XYZ=1.09848638433,1,0.355816904852 xy=0.44757564771,0.407447606173
+Colorimetry checks passed: 116
+

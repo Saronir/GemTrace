@@ -1,0 +1,35 @@
+GemTrace v0.5 uniaxial ASan/UBSan validation
+Host CPU only; HIP stub; LeakSanitizer disabled.
+
+995d565e83cf342dc5ba5c00764114905629c6bf3acc28c18266783b672bea95  include/gemtrace/birefringence.hpp
+37b56465e9ebc4007e44a92b678dae636c40c4cc20b3f34e64ef3dcb01d811ca  src/birefringence.cpp
+60ccc0c11cf8ea3b56c09be8f4a516abd0a70be144fd36f4b60e8422de158448  src/renderer_crystal.cpp
+48cd48dd3eb4e2ba70a98095107c086901206394b75fa6f542f5f286d4ff21b1  tests/test_birefringence.cpp
+
+$ make --jobserver-style=pipe WITH_HIP=0 BUILD_DIR=build-crystal-sanitized -j3 CXXFLAGS=-O1 -g -std=c++20 -Wall -Wextra -Wpedantic -fno-omit-frame-pointer -fsanitize=address,undefined LDFLAGS=-fsanitize=address,undefined build-crystal-sanitized/test_birefringence
+mkdir -p build-crystal-sanitized
+g++ -Iinclude -O1 -g -std=c++20 -Wall -Wextra -Wpedantic -fno-omit-frame-pointer -fsanitize=address,undefined -MMD -MP -c tests/test_birefringence.cpp -o build-crystal-sanitized/test_birefringence.o
+g++ -Iinclude -O1 -g -std=c++20 -Wall -Wextra -Wpedantic -fno-omit-frame-pointer -fsanitize=address,undefined -MMD -MP -c src/geometry.cpp -o build-crystal-sanitized/geometry.o
+g++ -Iinclude -O1 -g -std=c++20 -Wall -Wextra -Wpedantic -fno-omit-frame-pointer -fsanitize=address,undefined -MMD -MP -c src/material.cpp -o build-crystal-sanitized/material.o
+g++ -Iinclude -O1 -g -std=c++20 -Wall -Wextra -Wpedantic -fno-omit-frame-pointer -fsanitize=address,undefined -MMD -MP -c src/spectrum.cpp -o build-crystal-sanitized/spectrum.o
+g++ -Iinclude -O1 -g -std=c++20 -Wall -Wextra -Wpedantic -fno-omit-frame-pointer -fsanitize=address,undefined -MMD -MP -c src/illuminant.cpp -o build-crystal-sanitized/illuminant.o
+g++ -Iinclude -O1 -g -std=c++20 -Wall -Wextra -Wpedantic -fno-omit-frame-pointer -fsanitize=address,undefined -MMD -MP -c src/polarization.cpp -o build-crystal-sanitized/polarization.o
+g++ -Iinclude -O1 -g -std=c++20 -Wall -Wextra -Wpedantic -fno-omit-frame-pointer -fsanitize=address,undefined -MMD -MP -c src/lighting.cpp -o build-crystal-sanitized/lighting.o
+g++ -Iinclude -O1 -g -std=c++20 -Wall -Wextra -Wpedantic -fno-omit-frame-pointer -fsanitize=address,undefined -MMD -MP -c src/birefringence.cpp -o build-crystal-sanitized/birefringence.o
+g++ -Iinclude -O1 -g -std=c++20 -Wall -Wextra -Wpedantic -fno-omit-frame-pointer -fsanitize=address,undefined -MMD -MP -c src/renderer_crystal.cpp -o build-crystal-sanitized/renderer_crystal.o
+g++ -Iinclude -O1 -g -std=c++20 -Wall -Wextra -Wpedantic -fno-omit-frame-pointer -fsanitize=address,undefined -MMD -MP -c src/renderer.cpp -o build-crystal-sanitized/renderer.o
+g++ -Iinclude -O1 -g -std=c++20 -Wall -Wextra -Wpedantic -fno-omit-frame-pointer -fsanitize=address,undefined -MMD -MP -c src/backend.cpp -o build-crystal-sanitized/backend.o
+g++ -Iinclude -O1 -g -std=c++20 -Wall -Wextra -Wpedantic -fno-omit-frame-pointer -fsanitize=address,undefined -MMD -MP -c src/image.cpp -o build-crystal-sanitized/image.o
+g++ -Iinclude -O1 -g -std=c++20 -Wall -Wextra -Wpedantic -fno-omit-frame-pointer -fsanitize=address,undefined -MMD -MP -c src/hip_stub.cpp -o build-crystal-sanitized/hip_stub.o
+g++ -O1 -g -std=c++20 -Wall -Wextra -Wpedantic -fno-omit-frame-pointer -fsanitize=address,undefined -fsanitize=address,undefined build-crystal-sanitized/test_birefringence.o build-crystal-sanitized/geometry.o build-crystal-sanitized/material.o build-crystal-sanitized/spectrum.o build-crystal-sanitized/illuminant.o build-crystal-sanitized/polarization.o build-crystal-sanitized/lighting.o build-crystal-sanitized/birefringence.o build-crystal-sanitized/renderer_crystal.o build-crystal-sanitized/renderer.o build-crystal-sanitized/backend.o build-crystal-sanitized/image.o build-crystal-sanitized/hip_stub.o -pthread -o build-crystal-sanitized/test_birefringence
+[build exit 0]
+
+$ ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ./build-crystal-sanitized/test_birefringence
+PASS isotropic Fresnel/Snell limit and coherent TIR with evanescent boundary fields
+PASS analytic calcite walk-off, real slab ray separation and exact optic-axis degeneracy
+PASS random positive/negative crystals, mode conversion, Maxwell residuals, phase matching and reciprocal flux
+PASS uniaxial furnace Y=0.999373, both eigenmodes and reflected conversion, deterministic workers, absorption and scale covariance
+PASS index-matched slab T=0.449303, parallel filters=0.5, crossed filters=2.84204e-33
+PASS faceted calcite axis dependence and quartz/sapphire/ruby medium accounting
+Crystal core checks passed: 95290; max power error=5.24136e-13, boundary residual=1.40433e-15, reciprocity error=1.94289e-15
+[run exit 0]

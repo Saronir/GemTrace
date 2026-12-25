@@ -1,0 +1,147 @@
+GemTrace v0.3.1: float nearest-surface regression evidence
+=======================================================
+
+Scope
+-----
+These measurements execute the portable transport on the HOST with GCC 14.2.0.
+They do not execute HIP kernels, measure GPU speed, or establish that the fixed
+release has passed on an RX 9070. The user's v0.3 RX 9070 report was 16 medium
+consistency failures after the complete 256x256/256-spp float benchmark. The
+host reproduction below independently found 16 failures in the same scene.
+
+Exact scene and streams
+-----------------------
+Round cut; diamond; beauty mode; studio lighting; D65 illuminant; polarization
+enabled; analyzer disabled; seed 42; maximum depth 192; width=height=256;
+spp=256; yaw=25 degrees; elevation=65 degrees; FOV=30 degrees; batch_spp=64.
+All 65,536 pixels and 16,777,216 wavelength paths were evaluated. Four host
+workers distributed pixels only. Each pixel retained production packet seeds,
+eight correlated wavelength lanes, packet order, and batch boundaries.
+
+The temporary diagnostic harness called HostScene<float>, accumulate_packets,
+and finalize_pixel directly. Failed pixels were replayed with production trace
+and a diagnostic copy of trace. No sample was suppressed or retimed, no error
+threshold was relaxed, and no random stream or optical weight was changed.
+
+Diagnosis
+---------
+Ordinary host compilation failed at depth zero in these two camera packets:
+
+  pixel 17885 = (221,69), packet 0, lanes 0..7
+  pixel 37099 = (235,144), packet 14, lanes 0..7
+
+Both packets selected an exiting crown/girdle face before the actual entering
+face. The failure occurred before refraction, reflection, or ray spawning.
+An independent double plane/edge reference using the canonical rounded float
+vertices agreed with double Moller-Trumbore evaluation of those same vertices:
+
+  pixel   entry triangle  precise entry t        exit triangle  precise exit t
+  17885   175             14.875891365259179     54             14.875892429056510
+  37099   189             13.807779390054682     62             13.807780474465483
+
+The former float unit-normal plane arithmetic instead produced:
+
+  pixel   entering t (float)    exiting t (float)     incorrectly selected
+  17885   14.875894546508789    14.875892639160156    exit triangle 54
+  37099   13.807779312133789    13.807778358459473    exit triangle 62
+
+Each true chord is about 1.1e-6 mm, close to the 9.54e-7-mm float distance
+spacing here. Besides float arithmetic error, the original mesh normal and
+rounded anchor did not define exactly the same plane as all three canonical
+rounded vertices. The fixed float intersection calculates accepted face planes
+and orientation from those vertices in double, compares unrounded distances,
+and rounds only the public Hit<float>. Its BVH limit is a conservative float
+ceiling; exact candidate checks retain the caller's original distance interval.
+Double intersection retains the CPU arithmetic. Membership and optical
+tolerances, offsets, path accounting, and medium-error checks are unchanged.
+
+Full-scene counters
+-------------------
+                                   ordinary before  ordinary after  FMA before  FMA after
+  wavelength paths                     16,777,216      16,777,216    16,777,216  16,777,216
+  primary hits                           8,967,080       8,967,080     8,967,072   8,967,072
+  surface hits                          53,736,038      53,736,126    53,736,001  53,736,180
+  total internal reflections            34,179,857      34,179,921    34,179,830  34,180,003
+  escaped paths                         16,160,696      16,160,714    16,160,697  16,160,702
+  roulette terminations                    616,504         616,502       616,511     616,514
+  maximum-depth terminations                     0               0             0           0
+  absorption terminations                        0               0             0           0
+  medium consistency failures                    16               0             8           0
+  other error pixels                             0               0             0           0
+  nonfinite film pixels                          0               0             0           0
+
+The FMA baseline retained only pixel 37099's failing packet. Different host
+arithmetic contraction can alter individual geometric decisions; these counts
+are not a claim of CPU/GPU bitwise equality. Both corrected runs account for
+every path as escaped or terminated by roulette and retain nontrivial primary,
+surface, and TIR counts. Only the numerical intersection candidate changed
+between each before/after pair.
+
+Reproduction record
+-------------------
+Workspace source directory:
+  /workspace/scratch/a9f5be85dd34/GemTrace
+Diagnostic directory (temporary harness, executables, and raw logs retained):
+  /workspace/scratch/a9f5be85dd34/gpu-core-benchmark-diagnostic
+Harness source: benchmark_host.cpp
+  SHA-256 8e40376e89be0a680b43b8cee0ae40652a1bb643475899051a3b6b5f9948405f
+Linked CPU-only reference library: build-cmake-v03-cpu/libgemtrace_core.a
+  SHA-256 582316564f4321dacf7ad487222cd6eff23b9530a2404bd2b1f8b7fa53b7abaf
+
+From the source directory, the ordinary diagnostic build command was:
+  g++ -std=c++20 -O3 -g -Wall -Wextra -Wpedantic -Iinclude \
+    ../gpu-core-benchmark-diagnostic/benchmark_host.cpp \
+    build-cmake-v03-cpu/libgemtrace_core.a -pthread \
+    -o ../gpu-core-benchmark-diagnostic/benchmark_host
+
+The candidate build prepended the scratch candidate include directory before
+-Iinclude and used executable name benchmark_host_candidate. The FMA variants
+add -mavx2 -mfma -ffp-contract=fast and use the suffix _fma. No -march=native or
+-ffast-math is used. The before binaries were compiled before the production
+header was updated; recompiling the current production header uses the fix.
+
+Commands run from the diagnostic directory:
+  ./benchmark_host --threads 4 --label baseline
+  ./benchmark_host_fma --threads 4 --label host_fma
+  ./benchmark_host_candidate --threads 4 --label candidate_full
+  ./benchmark_host_candidate_fma --threads 4 --label candidate_fma_full
+
+Each command produced <label>.summary.log, <label>.failures.log, and
+<label>.paths.csv. Replays of both affected pixels also passed with the fix:
+  ./benchmark_host_candidate --threads 2 --label candidate_replay \
+    --pixel 17885 --pixel 37099
+
+SHA-256 fingerprints:
+  benchmark_host
+    d675423f695af9ec0f3a2f91d221edf10a0f18774c82d89ce8c122a1ef7f58f7
+  benchmark_host_fma
+    48ec000e64de7ae3884d1253f7bd862edefb2382f537f1b3f47d16bbec949758
+  benchmark_host_candidate
+    5d92a24923a5742ca8ae2c6807e08ca551d9d63b89f4bef34c579e6bc0c3bc8a
+  benchmark_host_candidate_fma
+    84f3970c2f981af74ee980c5655f4374eae750f97e85b6b8ea7d16c113f66865
+  candidate/include/gemtrace/gpu_core.hpp
+    6b08e3bc8f6d35a0801cdf64845df7cb051dbaeea0456b391602bc97c5420b10
+  final include/gemtrace/gpu_core.hpp
+    df3c852e2af16a71f5756f081574d5caaa8e148c9cad6c79806b5a5e48f92611
+
+The candidate and final production headers differ only in a comment explaining
+the legacy parallel field. Their numerical code is identical.
+
+Shipped regression coverage
+---------------------------
+tests/test_gpu_core.cpp retains the exact two failed camera rays, independent
+canonical geometry reference, distinct entry/exit distances with equal rounded
+float storage, traversal-order reversal, exact tmin/tmax checks, and a BVH
+pruning conflict from rounded slab distances. The optimized host core suite
+passes 179,346 checks; maximum independent geometry distance difference is
+2.83765e-6 mm for float and 6.03961e-14 mm for double.
+
+tests/test_gpu_transport.cpp regenerates the exact two production camera/sample
+packets. Each must account for all eight paths, all eight primary hits, at least
+16 surface hits, finite film, no medium/other errors, and eight terminal paths.
+Both ordinary and FMA host variants pass this test and the existing transport
+suite. tests/test_gpu_runtime.cpp also includes the complete 256x256/256-spp
+scene as a native HIP float gate, so a device run of make gpu-check exercises
+the original scale of the failure. The temporary host harness is an evidence
+artifact, not a new shipped diagnostic tool.

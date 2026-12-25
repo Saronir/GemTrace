@@ -1,0 +1,90 @@
+GemTrace v0.2.0 — installer and viewer validation
+Reviewed: 2026-12-24 (America/Vancouver)
+
+INSTALLER
+
+22 focused checks passed using temporary source and destination directories,
+including paths containing spaces. Covered:
+
+  - Fresh source installation and retained documentation.
+  - Build directories, VCS internals, Python caches and log-file exclusions.
+  - Dated backups preserving an existing destination's local edits and Git data.
+  - No silent merging of previous local edits into the incoming release.
+  - Source-equals-destination operation without a copy or backup.
+  - Rejection of nested source/destination paths, file targets and symlink targets.
+  - Injected staged-copy failure leaving the original destination untouched.
+  - Injected final-rename failure restoring the original destination.
+  - Compiler failure retaining the new installed sources and the original backup.
+
+A separate full installation exercised the default path by substituting a
+temporary Path.home() in the test process. No actual user home was modified.
+The destination was <temporary home>/projects/dev/GemTrace, with spaces in the
+parent path. The installer staged and copied the complete release and ran a
+fresh Make build with two compiler jobs. Its installed executable and installer
+were present, and no backup was created for this initially absent destination.
+
+All five C++ test suites passed from that newly installed directory:
+  physics, geometry, renderer, polarization and colorimetry.
+
+VIEWER VALIDATION AND CONTROLLER
+
+39 request-validation checks passed with the final 500–100000 K API bounds.
+Covered default values, preview dimensions/path count, every listed illuminant,
+every diagnostic mode, analyzer presets, fractional camera angles, both valid
+temperature boundaries, and rejection of contradictory or malformed parameters.
+
+29 DOM/controller checks passed. The actual JavaScript from tools/viewer.html
+was executed in a Node VM with a DOM harness. Covered blackbody-control
+visibility, request values, analyzer/diagnostic/polarization dependencies,
+hidden stale temperature handling, invalid active input rejection, fractional
+camera dragging, cut defaults, image updates, and PNG/settings download links.
+
+Both Python tools passed py_compile. The viewer JavaScript passed Node's
+syntax check and the controller executions above.
+
+LIVE HTTP AND C++ INTEGRATION
+
+91 checks passed across eight completed previews sent through the actual
+viewer JavaScript, Python HTTP server and compiled C++ renderer:
+
+  Initial D65 / polarized beauty    5.171 s
+  D50 / polarized beauty           6.346 s
+  Blackbody 3200 K                  5.982 s
+  Blackbody / polarization off     2.579 s
+  D65 / 45-degree analyzer          5.645 s
+  D65 / DoLP                       5.712 s
+  D65 / |DoCP|                     6.569 s
+  Office / automatic spectrum      6.313 s
+
+Each preview used 320 x 320 pixels, 24 paths per pixel and two worker threads:
+2,457,600 traced paths. Every completed job returned a valid PNG, JSON metadata,
+the expected illumination/polarization/analyzer/mode values, a finite source
+white and functioning download links. Contradictory API requests returned HTTP
+400 with descriptive errors. PNG and JSON attachment filenames were checked.
+
+After aligning the blackbody range, a fresh server and rebuilt executable
+passed 27 additional checks across two boundary previews:
+
+  Blackbody 500 K                  6.890 s
+  Blackbody 100000 K               6.299 s
+
+These also used 320 x 320 pixels and 24 paths per pixel. Both completed with
+finite source-white metadata and valid PNG downloads. Requests at 499 K and
+100001 K were rejected by both UI validation and the HTTP API.
+
+Times are individual observations on this shared development host, not a
+performance benchmark.
+
+SCOPE AND LIMITATIONS
+
+No native graphical browser was available. These checks exercised the real
+controller against both a DOM harness and the live HTTP server; they do not
+claim visual-layout, accessibility, touch-device or browser-engine coverage.
+The installer/build run used Linux, Make and a C++20 compiler. Windows and macOS
+were not exercised by this validation.
+
+The viewer exposes analyzer presets of 0, 45, 90 and 135 degrees; arbitrary
+angles and custom material/illuminant CSV files remain available through the
+CLI. DoLP and |DoCP| are 550 nm diagnostics. Their Stokes components are averaged
+before the degree is computed; |DoCP| does not encode circular handedness.
+The temperature input accepts fractional values throughout 500–100000 K.

@@ -1,0 +1,59 @@
+GemTrace v0.3 — GPU setup and benchmark tool validation
+Checked: 2026-12-25 UTC
+Environment: Debian 13, Linux 6.18.64, x86-64; no /dev/kfd or GPU render nodes.
+
+GPU DOCTOR
+
+The read-only doctor completed with status 0 when optional HIP prerequisites
+were absent. With --require-hip it returned status 1 for unavailable GPU
+access/runtime prerequisites. Missing tools and driver/device nodes produced
+observations and warnings rather than fabricated availability.
+
+Passing the actual installed SDK root discovered its native hipcc, rocminfo
+and amd-smi. HIPCC reported HIP 7.16.26385 and AMD Clang 24. Runtime utilities
+reported the real absence of loaded GPU drivers/devices. Python SDK wrappers
+that may initialize persistent files were identified and skipped.
+
+Focused checks passed for subprocess timeout enforcement, the 65,536-byte
+output limit, missing-command handling, Python syntax and whitespace.
+No driver, package, permissions or persistent SDK settings were changed.
+
+BENCHMARK ARGUMENTS AND PFM ARITHMETIC
+
+Verified defaults: 256-pixel square, 256 spp, three repeats, threads 0, seed 42.
+Invalid dimensions, sample/repeat counts, worker counts, unsigned seed range,
+device IDs, batch size and nonfinite timeout were rejected as usage errors.
+
+Temporary numerical PFM fixtures verified little- and big-endian decoding,
+scale application, exact image equality, scaled-image relative RMS/max-absolute
+differences, and defined handling of zero-reference comparisons. NaN, infinity,
+zero scale and trailing payload bytes were rejected. These were parser/math
+fixtures only, not synthetic GPU renders or performance results.
+
+ACTUAL CPU RENDER CHECK
+
+The real build/gemtrace v0.3 executable rendered an 8 x 8 image at 16 spp using
+explicit CPU double, seed 42, one worker, max depth 192 and linear output.
+The benchmark's render path accepted its real PNG, JSON and PFM outputs,
+validated the actual CPU/double metadata and all 1,024 paths, and checked
+termination accounting and finite linear values. A mismatched actual-backend
+field was rejected in a separate in-memory validation check. Temporary files
+were removed after the test. This was a functional check, not a benchmark.
+
+ACTUAL CPU-ONLY PREFLIGHT REJECTION
+
+Executed the benchmark CLI with the real CPU-only build/gemtrace executable
+and a fresh temporary output-directory path. It returned status 1 and printed:
+
+  Benchmark stopped: The executable reports HIP was not compiled. Build with `make hip`; no benchmark ran.
+
+The requested benchmark output directory was not created. No GPU images,
+GPU timing rows or speedup figures were generated.
+
+SCOPE
+
+The full CPU/HIP-double/HIP-float measurement sequence requires an accessible
+GPU and was not executed here. Successful source compilation and portable
+host tests do not establish GPU speedup or device-side image agreement.
+The benchmark documentation requires make gpu-check separately; the runner
+does not automatically repeat that gate or use host emulation for HIP cases.

@@ -1,0 +1,77 @@
+g++ -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic  build/test_physics.o build/geometry.o build/material.o build/spectrum.o build/illuminant.o build/polarization.o build/lighting.o build/renderer.o build/backend.o build/image.o build/hip_stub.o -pthread -o build/test_physics
+g++ -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic  build/test_geometry.o build/geometry.o build/material.o build/spectrum.o build/illuminant.o build/polarization.o build/lighting.o build/renderer.o build/backend.o build/image.o build/hip_stub.o -pthread -o build/test_geometry
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c tests/test_renderer.cpp -o build/test_renderer.o
+g++ -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic  build/test_polarization.o build/geometry.o build/material.o build/spectrum.o build/illuminant.o build/polarization.o build/lighting.o build/renderer.o build/backend.o build/image.o build/hip_stub.o -pthread -o build/test_polarization
+g++ -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic  build/test_colorimetry.o build/geometry.o build/material.o build/spectrum.o build/illuminant.o build/polarization.o build/lighting.o build/renderer.o build/backend.o build/image.o build/hip_stub.o -pthread -o build/test_colorimetry
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c tests/test_lighting.cpp -o build/test_lighting.o
+g++ -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic  build/test_gpu_core.o build/geometry.o build/material.o build/spectrum.o build/illuminant.o build/polarization.o build/lighting.o build/renderer.o build/backend.o build/image.o build/hip_stub.o -pthread -o build/test_gpu_core
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c tests/test_gpu_transport.cpp -o build/test_gpu_transport.o
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c tests/test_backend.cpp -o build/test_backend.o
+g++ -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic  build/test_renderer.o build/geometry.o build/material.o build/spectrum.o build/illuminant.o build/polarization.o build/lighting.o build/renderer.o build/backend.o build/image.o build/hip_stub.o -pthread -o build/test_renderer
+g++ -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic  build/test_backend.o build/geometry.o build/material.o build/spectrum.o build/illuminant.o build/polarization.o build/lighting.o build/renderer.o build/backend.o build/image.o build/hip_stub.o -pthread -o build/test_backend
+g++ -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic  build/test_lighting.o build/geometry.o build/material.o build/spectrum.o build/illuminant.o build/polarization.o build/lighting.o build/renderer.o build/backend.o build/image.o build/hip_stub.o -pthread -o build/test_lighting
+g++ -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic  build/test_gpu_transport.o build/geometry.o build/material.o build/spectrum.o build/illuminant.o build/polarization.o build/lighting.o build/renderer.o build/backend.o build/image.o build/hip_stub.o -pthread -o build/test_gpu_transport
+./build/test_physics
+Physics checks passed: 8226; CIE y integral=106.856 nm
+./build/test_geometry
+round: 98 vertices, 192 triangles, 74 facets, 57.4217 mm^3
+old-european: 98 vertices, 192 triangles, 74 facets, 66.0631 mm^3
+emerald: 122 vertices, 240 triangles, 58 facets, 109.645 mm^3
+cushion: 98 vertices, 192 triangles, 74 facets, 88.9257 mm^3
+radiant: 134 vertices, 264 triangles, 70 facets, 93.333 mm^3
+Geometry: 5302 checks passed
+./build/test_renderer
+PASS white furnace: mean Y=0.999088 (expected 1, tolerance 0.005)
+PASS deterministic pixels and path statistics with 1 versus 3 workers
+PASS passive absorption: mean Y=0.80152 < 0.999088
+PASS physical scale covariance: max linear RGB error=0
+PASS 2 mm slab: transmission=0.449304, exp(-0.8)=0.449329
+PASS index-matched scalar/Stokes agreement: max error=0
+PASS orthogonal analyzers: max sum error=2.13163e-14, contrast=1.16094
+PASS reflected Brewster plate: central DoLP=0.999604
+PASS multi-facet TIR ellipticity: peak |DoCP|=0.193295
+All renderer transport checks passed.
+./build/test_polarization
+Polarization checks passed: 189138; max energy error=8.8817842e-16; scalar Fresnel error=2.5868196e-14; reciprocity error=2.1133095e-13; independent Jones error=6.0174088e-14; rotation covariance error=1.4432899e-15; Fresnel-rhomb V/I=1
+./build/test_colorimetry
+d65 white XYZ=0.950419673656,1,1.08858334684 xy=0.312740615012,0.329055283346
+d50 white XYZ=0.964215128467,1,0.825002956783 xy=0.345693703037,0.358523417473
+a white XYZ=1.09848638433,1,0.355816904852 xy=0.44757564771,0.407447606173
+Colorimetry checks passed: 116
+./build/test_lighting
+PASS legacy radiance bit patterns, automatic spectra and exact uniform furnace
+PASS panel/cone support, edge continuity, corner shape and monotonic feathering
+PASS rotation covariance, source size, ambient fill and distinct new rig shapes
+PASS light-tent camera opening location, angular support and independent controls
+PASS float/double evaluator agreement and finite nonnegative radiance at control extremes
+PASS explicit validation of all controls, nonfinite inputs and allowed endpoints
+All shared lighting checks passed.
+./build/test_gpu_core
+double host optics: max CPU matrix error=4.996e-16, max energy error=8.88178e-16, max interface-frame error=6.66134e-16
+float host optics: max CPU matrix error=1.70849e-06, max energy error=2.38419e-07, max interface-frame error=1.96129e-06
+double host geometry: max independent distance error=6.03961e-14 mm
+float host geometry: max independent distance error=2.83765e-06 mm
+Portable GPU-core HOST checks passed: 179346 (no GPU execution claimed)
+./build/test_gpu_transport
+PASS grazing spawn origins remain in the post-interface medium
+PASS exact float round-girdle entry/exit packets (16 paths)
+PASS beauty CPU/portable double max=1.24345e-14, float relative RMS=2.15198e-06
+PASS normals CPU/portable double max=1.11022e-16, float relative RMS=3.86712e-09
+PASS pathlength CPU/portable double max=6.60583e-15, float relative RMS=6.84477e-06
+PASS leakage CPU/portable double max=1.78191e-14, float relative RMS=2.09125e-07
+PASS dolp CPU/portable double max=1.55431e-15, float relative RMS=6.08109e-06
+PASS docp CPU/portable double max=1.92901e-15, float relative RMS=1.47743e-05
+PASS soft-window shared lighting transport: double max=1.36557e-14, float relative RMS=0.0011859, float peak error=0.00829073, unchanged optical paths
+PASS light-tent shared lighting transport: double max=1.17684e-14, float relative RMS=0.00278825, float peak error=0.0323253, unchanged optical paths
+PASS stripboxes shared lighting transport: double max=7.84928e-14, float relative RMS=0.0014939, float peak error=0.00554131, unchanged optical paths
+PASS adjusted-soft-window shared lighting transport: double max=3.33067e-14, float relative RMS=0.000326256, float peak error=0.00261545, unchanged optical paths
+PASS float closed-medium accounting across five cuts and three materials
+PASS batch-size bitwise invariance and exact partial packet sample counts
+PASS double furnace Y=0.999672, slab transmission=0.449303, analyzer error=9.76996e-15
+PASS float furnace Y=0.999672, slab transmission=0.449305, analyzer error=7.54952e-15
+PASS original narrow CSV material/source knots and direct analytic illuminants
+SKIP HIP device execution (set GEMTRACE_TEST_HIP=1 on a HIP build with an accessible GPU)
+All portable GPU transport checks passed.
+./build/test_backend
+PASS backend dispatch, precision/device/batch validation and explicit availability reporting
+HIP compiled: no; devices available: no

@@ -1,0 +1,94 @@
+-- The CXX compiler identification is GNU 14.2.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- Configuring done (1.4s)
+-- Generating done (0.0s)
+-- Build files have been written to: /workspace/scratch/a9f5be85dd34/GemTrace/build-cmake-v05
+[  2%] Building CXX object CMakeFiles/gemtrace_core.dir/src/spectrum.cpp.o
+[  5%] Building CXX object CMakeFiles/gemtrace_core.dir/src/geometry.cpp.o
+[  7%] Building CXX object CMakeFiles/gemtrace_core.dir/src/material.cpp.o
+[ 10%] Building CXX object CMakeFiles/gemtrace_core.dir/src/illuminant.cpp.o
+[ 12%] Building CXX object CMakeFiles/gemtrace_core.dir/src/polarization.cpp.o
+[ 15%] Building CXX object CMakeFiles/gemtrace_core.dir/src/lighting.cpp.o
+[ 17%] Building CXX object CMakeFiles/gemtrace_core.dir/src/birefringence.cpp.o
+[ 20%] Building CXX object CMakeFiles/gemtrace_core.dir/src/renderer_crystal.cpp.o
+[ 23%] Building CXX object CMakeFiles/gemtrace_core.dir/src/renderer.cpp.o
+[ 25%] Building CXX object CMakeFiles/gemtrace_core.dir/src/backend.cpp.o
+[ 28%] Building CXX object CMakeFiles/gemtrace_core.dir/src/image.cpp.o
+[ 30%] Building CXX object CMakeFiles/gemtrace_core.dir/src/hip_stub.cpp.o
+[ 33%] Linking CXX static library libgemtrace_core.a
+[ 33%] Built target gemtrace_core
+[ 35%] Building CXX object CMakeFiles/test_renderer.dir/tests/test_renderer.cpp.o
+[ 38%] Building CXX object CMakeFiles/test_physics.dir/tests/test_physics.cpp.o
+[ 41%] Building CXX object CMakeFiles/gemtrace.dir/src/main.cpp.o
+[ 43%] Building CXX object CMakeFiles/test_geometry.dir/tests/test_geometry.cpp.o
+[ 46%] Linking CXX executable test_renderer
+[ 46%] Built target test_renderer
+[ 48%] Building CXX object CMakeFiles/test_polarization.dir/tests/test_polarization.cpp.o
+[ 51%] Linking CXX executable test_geometry
+[ 51%] Built target test_geometry
+[ 53%] Building CXX object CMakeFiles/test_colorimetry.dir/tests/test_colorimetry.cpp.o
+[ 56%] Linking CXX executable test_physics
+[ 56%] Built target test_physics
+[ 58%] Building CXX object CMakeFiles/test_materials.dir/tests/test_materials.cpp.o
+[ 61%] Linking CXX executable gemtrace
+[ 61%] Built target gemtrace
+[ 64%] Building CXX object CMakeFiles/test_lighting.dir/tests/test_lighting.cpp.o
+[ 66%] Linking CXX executable test_polarization
+[ 66%] Built target test_polarization
+[ 69%] Building CXX object CMakeFiles/test_source_polarization.dir/tests/test_source_polarization.cpp.o
+[ 71%] Linking CXX executable test_materials
+[ 71%] Built target test_materials
+[ 74%] Building CXX object CMakeFiles/test_birefringence.dir/tests/test_birefringence.cpp.o
+[ 76%] Linking CXX executable test_colorimetry
+[ 76%] Built target test_colorimetry
+[ 79%] Building CXX object CMakeFiles/test_gpu_core.dir/tests/test_gpu_core.cpp.o
+[ 82%] Linking CXX executable test_birefringence
+[ 82%] Built target test_birefringence
+[ 84%] Building CXX object CMakeFiles/test_gpu_transport.dir/tests/test_gpu_transport.cpp.o
+[ 87%] Linking CXX executable test_lighting
+[ 87%] Built target test_lighting
+[ 89%] Building CXX object CMakeFiles/test_backend.dir/tests/test_backend.cpp.o
+[ 92%] Linking CXX executable test_backend
+[ 92%] Built target test_backend
+[ 94%] Linking CXX executable test_gpu_core
+[ 97%] Linking CXX executable test_source_polarization
+[ 97%] Built target test_gpu_core
+[ 97%] Built target test_source_polarization
+[100%] Linking CXX executable test_gpu_transport
+[100%] Built target test_gpu_transport
+Test project /workspace/scratch/a9f5be85dd34/GemTrace/build-cmake-v05
+      Start  1: physics
+      Start  2: geometry
+ 1/12 Test  #1: physics ..........................   Passed    0.01 sec
+      Start  3: renderer
+ 2/12 Test  #2: geometry .........................   Passed    0.28 sec
+      Start  4: polarization
+ 3/12 Test  #4: polarization .....................   Passed    0.01 sec
+      Start  5: colorimetry
+ 4/12 Test  #5: colorimetry ......................   Passed    0.01 sec
+      Start  6: materials
+ 5/12 Test  #6: materials ........................   Passed    0.00 sec
+      Start  7: lighting
+ 6/12 Test  #7: lighting .........................   Passed    0.07 sec
+      Start  8: source_polarization
+ 7/12 Test  #3: renderer .........................   Passed    1.56 sec
+      Start  9: birefringence
+ 8/12 Test  #9: birefringence ....................   Passed    0.93 sec
+      Start 10: gpu_core
+ 9/12 Test #10: gpu_core .........................   Passed    0.10 sec
+      Start 11: gpu_transport
+10/12 Test  #8: source_polarization ..............   Passed    4.52 sec
+      Start 12: backend
+11/12 Test #12: backend ..........................   Passed    0.04 sec
+12/12 Test #11: gpu_transport ....................   Passed   18.23 sec
+
+100% tests passed out of 12
+
+Total Test time (real) =  20.83 sec

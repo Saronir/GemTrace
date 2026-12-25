@@ -1,0 +1,84 @@
+GemTrace 0.2.0 - colorimetry integration review
+Date: 2026-12-24
+
+Scope
+-----
+Independent review of renderer spectral normalization and source evaluation,
+illuminant CLI flags and exports, JSON metadata, and CIE data packaging. These
+focused end-to-end checks supplement tests/test_colorimetry.cpp; they are not
+a claim of laboratory accuracy for illustrative gemstone absorption presets.
+
+Uniform-source check settings
+-----------------------------
+Executable: rebuilt build/gemtrace, GCC/Linux release build.
+Geometry: default generated round cut and default camera.
+Material: custom CSV with n=1 and absorption_per_mm=0 at 380 and 780 nm.
+Image: 1 x 1 pixel, 65536 spectral paths/pixel, seed 42, one worker.
+Transport: max-depth 32, polarization off, no analyzer, beauty mode.
+Lighting: uniform spatial environment; source spectrum varied below.
+Output: PNG, JSON sidecar and unclipped linear-sRGB PFM (--linear).
+
+An index-matched transparent material makes the outgoing radiance equal to the
+uniform source, isolating spectral normalization from Fresnel and geometry
+effects. The PFM stores FLOAT32 RGB channels. Values below were read from that
+PFM and converted back to XYZ using the rounded inverse sRGB matrix:
+
+  [ 0.4124564  0.3575761  0.1804375 ]
+  [ 0.2126729  0.7151522  0.0721750 ]
+  [ 0.0193339  0.1191920  0.9503041 ]
+
+Expected Y is 1. Expected XYZ is illumination.source_white_xyz from the JSON
+sidecar. Residuals include wavelength sampling, float32 PFM quantization, the
+rounded RGB/XYZ matrices and the sidecar's printed precision. They should not
+be interpreted as double-precision error bounds on the observer integrator.
+
+Source                 Rendered Y         Maximum absolute XYZ difference
+---------------------  -----------------  -------------------------------
+Equal energy E         1.00000007936      2.2456626e-7
+D65                    0.999999945665     8.0909580e-8
+D50                    1.00000000716      1.1694858e-7
+A                      1.00000009370      9.3699118e-8
+Synthetic office       1.00000009523      2.4917522e-7
+Blackbody, 6500 K      1.00000006206      2.5398621e-7
+Blackbody, 500 K       1.00000031689      3.1689321e-7
+Blackbody, 100000 K    1.00000006586      7.9161978e-7
+
+All checked renders completed successfully and reported zero medium errors.
+
+Concrete issues corrected and checked
+------------------------------------
+1. Custom source export originally resampled onto integer wavelengths, losing
+   narrow lines. Export now preserves original source samples with max_digits10
+   precision. Three CLI export/reload cases passed exact double-value comparison:
+   - A triangular line at 500.125, 500.1875 and 500.25 nm, zero at integer nm.
+   - A line with adjacent representable floating-point wavelength knots.
+   - Input samples extending from 300 to 830 nm, beyond the rendering band.
+   Re-exporting each exported file produced byte-identical CSV contents.
+
+2. Render validation and the illuminant factory previously accepted different
+   temperature ranges. They now agree on 500--100000 K. Both endpoint
+   temperatures rendered successfully, as shown above.
+
+3. Rendering previously interpolated an auxiliary 1 nm LUT for analytic
+   blackbody/office spectra while normalization integrated the analytic function.
+   Direct evaluation now uses the same function in both places. Before this
+   correction, measured Y was 0.999988440753 for office and 1.00006925829 for a
+   1000 K blackbody. The corrected representative results are in the table.
+   Official CIE tables retain their exact piecewise-linear evaluation path.
+
+Metadata and distribution review
+--------------------------------
+JSON records the selected source, description, custom CSV path, source white
+XYZ, equal-photopic normalization, CIE observer identity and 380--780 nm band.
+Conflicting explicit preset/custom-source selections are rejected. Custom
+source evaluation preserves original wavelength knots during rendering.
+
+The source installer retains data/cie and documentation. CMake installation
+now includes the original CIE data and attribution under share/gemtrace/data
+and colorimetry documentation under share/gemtrace/docs. The renderer's tables
+are compiled into the executable; these files are provenance and licence
+material, not runtime numerical dependencies.
+
+No remaining blocker was found in the reviewed normalization, source sampling,
+illuminant CLI, metadata or CIE source-data packaging paths. No additional broad
+test run was required for this release log.

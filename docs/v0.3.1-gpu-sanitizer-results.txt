@@ -1,0 +1,52 @@
+gpu-core-asan-ubsan.txt
+Host ASan + UBSan validation; GCC 14.2.0; C++20.
+ASAN_OPTIONS=detect_leaks=0:halt_on_error=1
+UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+LeakSanitizer is disabled. No HIP device execution or device instrumentation is claimed.
+Compilation and execution exit status: 0. No sanitizer diagnostics.
+Scope: Portable float/double optics, RNG, stackless BVH, canonical shared edges, silhouette, shallow entry, thin facets, exact benchmark rays, sub-ULP nearest ordering, exact distance bounds, and conservative BVH pruning.
+Working directory: /workspace/scratch/a9f5be85dd34/GemTrace
+Build: g++ -std=c++20 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -Wall -Wextra -Wpedantic -Iinclude tests/test_gpu_core.cpp src/geometry.cpp src/polarization.cpp src/spectrum.cpp -o /workspace/scratch/a9f5be85dd34/build-sanitize-v031/test_gpu_core
+Run: ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 /workspace/scratch/a9f5be85dd34/build-sanitize-v031/test_gpu_core
+SHA-256 df3c852e2af16a71f5756f081574d5caaa8e148c9cad6c79806b5a5e48f92611  include/gemtrace/gpu_core.hpp
+SHA-256 d1cdd12bc06aa4e9579fc700f040ce61c5e798dea5089a08f6ce3449218d8942  include/gemtrace/gpu_transport.hpp
+SHA-256 d4f4fe26b16bc92c0acd7dd31d06c3555f5b4292d38681f71f24a4a23c9f2c39  tests/test_gpu_core.cpp
+
+double host optics: max CPU matrix error=4.996e-16, max energy error=8.88178e-16, max interface-frame error=6.66134e-16
+float host optics: max CPU matrix error=1.70849e-06, max energy error=2.38419e-07, max interface-frame error=1.96129e-06
+double host geometry: max independent distance error=6.03961e-14 mm
+float host geometry: max independent distance error=2.83765e-06 mm
+Portable GPU-core HOST checks passed: 179346 (no GPU execution claimed)
+
+
+gpu-transport-asan-ubsan.txt
+Host ASan + UBSan validation; GCC 14.2.0; C++20.
+ASAN_OPTIONS=detect_leaks=0:halt_on_error=1
+UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1
+LeakSanitizer is disabled. No HIP device execution or device instrumentation is claimed.
+Compilation and execution exit status: 0. No sanitizer diagnostics.
+Scope: Portable host transport with CPU references; all six modes, fifteen float cut/material cases, sustained float/double furnace, packet batching, tangent spawn, absorption, analyzers, spectral inputs, and the exact two failed camera packets (16 wavelength paths). hip_stub linked. The full 16,777,216-path scene was measured separately without sanitizers.
+Working directory: /workspace/scratch/a9f5be85dd34/GemTrace
+Build: g++ -std=c++20 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -Wall -Wextra -Wpedantic -Iinclude tests/test_gpu_transport.cpp src/geometry.cpp src/material.cpp src/spectrum.cpp src/illuminant.cpp src/polarization.cpp src/renderer.cpp src/backend.cpp src/image.cpp src/hip_stub.cpp -pthread -o /workspace/scratch/a9f5be85dd34/build-sanitize-v031/test_gpu_transport
+Run: ASAN_OPTIONS=detect_leaks=0:halt_on_error=1 UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 /workspace/scratch/a9f5be85dd34/build-sanitize-v031/test_gpu_transport
+SHA-256 df3c852e2af16a71f5756f081574d5caaa8e148c9cad6c79806b5a5e48f92611  include/gemtrace/gpu_core.hpp
+SHA-256 d1cdd12bc06aa4e9579fc700f040ce61c5e798dea5089a08f6ce3449218d8942  include/gemtrace/gpu_transport.hpp
+SHA-256 9729f27f7878a5929ab03f0c8bfca0ff2327bd44b462993db89ed87676fc3f83  tests/test_gpu_transport.cpp
+
+PASS grazing spawn origins remain in the post-interface medium
+PASS exact float round-girdle entry/exit packets (16 paths)
+PASS beauty CPU/portable double max=1.24345e-14, float relative RMS=2.15198e-06
+PASS normals CPU/portable double max=1.11022e-16, float relative RMS=3.86712e-09
+PASS pathlength CPU/portable double max=6.60583e-15, float relative RMS=6.84477e-06
+PASS leakage CPU/portable double max=1.78191e-14, float relative RMS=2.09125e-07
+PASS dolp CPU/portable double max=1.55431e-15, float relative RMS=6.08109e-06
+PASS docp CPU/portable double max=1.92901e-15, float relative RMS=1.47743e-05
+PASS float closed-medium accounting across five cuts and three materials
+PASS batch-size bitwise invariance and exact partial packet sample counts
+PASS double furnace Y=0.999672, slab transmission=0.449303, analyzer error=9.76996e-15
+PASS float furnace Y=0.999672, slab transmission=0.449305, analyzer error=7.54952e-15
+PASS original narrow CSV material/source knots and direct analytic illuminants
+SKIP HIP device execution (set GEMTRACE_TEST_HIP=1 on a HIP build with an accessible GPU)
+All portable GPU transport checks passed.
+
+

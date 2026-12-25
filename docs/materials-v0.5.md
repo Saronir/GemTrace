@@ -1,0 +1,179 @@
+# Material catalogue and paired-index provenance — v0.5.0
+
+GemTrace now has **20 presets**. Eleven expose an ordinary/extraordinary index
+pair for the optional CPU uniaxial renderer. The default remains isotropic
+transport so an existing command does not silently change its optical model.
+`gemtrace materials` prints the legacy scalar index, both crystal indices and
+the supported mode for every preset.
+
+All coloured absorption presets are **illustrative**. A published host-crystal
+index equation does not make the colour a measured prediction for a particular
+gemstone. Densities are nominal modelling constants used for approximate mass,
+not a contribution to light transport.
+
+## Catalogue
+
+Values below are computed at **550 nm** by the C++ implementation. In an
+isotropic preset the two displayed indices coincide. For sapphire/ruby, the
+crystal pair and retained legacy scalar curve deliberately come from different
+published fits, as explained below.
+
+| Preset | Index model | n_o | n_e | Uniaxial mode | Colour model |
+| --- | --- | ---: | ---: | --- | --- |
+| `diamond` | Existing Turri relation | 2.421032 | 2.421032 | No | Clear |
+| `yellow-diamond` | Existing Turri relation | 2.421032 | 2.421032 | No | Illustrative yellow |
+| `blue-diamond` | Existing Turri relation | 2.421032 | 2.421032 | No | Illustrative blue |
+| `sapphire` | Published sapphire pair | 1.770446 | 1.762325 | Yes | Illustrative blue |
+| `ruby` | Same sapphire pair | 1.770446 | 1.762325 | Yes | Illustrative red |
+| `pink-spinel` | Existing approximate Cauchy | 1.722479 | 1.722479 | No | Illustrative pink |
+| `grey-spinel` | Existing approximate Cauchy | 1.722479 | 1.722479 | No | Illustrative grey |
+| `clear-spinel` | Existing approximate Cauchy | 1.722479 | 1.722479 | No | Clear |
+| `fused-silica` | Existing Malitson glass relation | 1.459911 | 1.459911 | No | Clear |
+| `quartz` | Ghosh quartz pair | 1.545948 | 1.555108 | Yes | Clear |
+| `amethyst` | Same quartz pair | 1.545948 | 1.555108 | Yes | Illustrative purple |
+| `citrine` | Same quartz pair | 1.545948 | 1.555108 | Yes | Illustrative yellow |
+| `smoky-quartz` | Same quartz pair | 1.545948 | 1.555108 | Yes | Illustrative brown/grey |
+| `calcite` | Ghosh calcite pair | 1.661275 | 1.487496 | Yes | Clear |
+| `moissanite` | Illustrative Cauchy pair | 2.660083 | 2.702397 | Yes | Clear |
+| `emerald` | Illustrative beryl pair | 1.580545 | 1.574215 | Yes | Illustrative green |
+| `aquamarine` | Same illustrative beryl pair | 1.580545 | 1.574215 | Yes | Illustrative blue-green |
+| `peridot` | Illustrative isotropic proxy | 1.663099 | 1.663099 | No | Illustrative yellow-green |
+| `garnet` | Illustrative isotropic Cauchy | 1.784752 | 1.784752 | No | Illustrative red |
+| `zircon` | Illustrative Cauchy pair | 1.929587 | 1.986198 | Yes | Clear |
+
+The peridot preset does not model a biaxial dielectric tensor. Requesting
+uniaxial transport for it is an error, as it is for diamond, spinel, fused
+silica, garnet and an ordinary three-column custom material. The moissanite
+curve is not fitted to a specified SiC polytype. Garnet composition and zircon
+specimen condition are not fitted either.
+
+## Quartz and calcite: Ghosh equations
+
+With wavelength `l` in micrometres, the implemented relation is
+
+```text
+n(l)^2 = A + B*l^2/(l^2-C) + D*l^2/(l^2-E)
+```
+
+Here **C and E already have units of micrometres squared**; they must not be
+squared again.
+
+| Material / mode | A | B | C | D | E |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Quartz ordinary | 1.28604141 | 1.07044083 | 0.0100585997 | 1.10202242 | 100 |
+| Quartz extraordinary | 1.28851804 | 1.09509924 | 0.0102101864 | 1.15662475 | 100 |
+| Calcite ordinary | 1.73358749 | 0.96464345 | 0.0194325203 | 1.82831454 | 120 |
+| Calcite extraordinary | 1.35859695 | 0.82427830 | 0.0106689543 | 0.14429128 | 120 |
+
+Primary publication: G. Ghosh, *Dispersion-equation coefficients for the
+refractive index and birefringence of calcite and quartz crystals*, Optics
+Communications **163**, 95–102 (1999),
+[DOI 10.1016/S0030-4018(99)00091-7](https://doi.org/10.1016/S0030-4018(99)00091-7).
+The publication abstract was accessible during implementation. Coefficients
+were transcribed from the maintainer's CC0 RefractiveIndex.INFO records:
+[quartz ordinary](https://refractiveindex.info/?shelf=main&book=SiO2&page=Ghosh-o),
+[quartz extraordinary](https://refractiveindex.info/?shelf=main&book=SiO2&page=Ghosh-e),
+[calcite ordinary](https://refractiveindex.info/?shelf=main&book=CaCO3&page=Ghosh-o),
+[calcite extraordinary](https://refractiveindex.info/?shelf=main&book=CaCO3&page=Ghosh-e).
+Their stated ranges enclose GemTrace's entire 380–780 nm band; the quartz
+record specifies room temperature.
+
+Crystalline quartz is distinct from fused silica glass. The quartz model
+includes linear uniaxial birefringence but **omits optical activity**, twinning,
+stress and impurity-dependent changes. All four quartz colour presets use the
+same real index pair. Calcite provides a strong negative-birefringence reference
+with zero illustrative absorption, useful for checking axis-dependent ray
+paths separately from colour.
+
+## Sapphire and ruby: preserve the legacy fit, use a consistent crystal pair
+
+With birefringence off, `.ior()` continues to use the **1962 Malitson ordinary
+curve at 24 °C**, documented in [physics.md](physics.md). Its 550 nm value is
+approximately **1.770511**. Existing scalar and Stokes images therefore retain
+the original dispersion curve.
+
+With `--birefringence uniaxial`, `.ior_ordinary()` and `.ior_extraordinary()` use
+the paired **Malitson–Dodge 20 °C** relation. Both use
+
+```text
+n(l)^2 = 1 + sum_j B_j*l^2/(l^2-p_j^2)
+```
+
+where `l` and `p_j` are in micrometres:
+
+| Mode | B_1 | B_2 | B_3 | p_1 | p_2 | p_3 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Ordinary | 1.4313493 | 0.65054713 | 5.3414021 | 0.0726631 | 0.1193242 | 18.028251 |
+| Extraordinary | 1.5039759 | 0.55069141 | 6.5927379 | 0.0740288 | 0.1216529 | 20.072248 |
+
+The database traces this pair to I. H. Malitson and M. J. Dodge, *Refractive
+index and birefringence of synthetic sapphire*, JOSA **62**, 1405 (1972), a
+conference abstract. It notes that the formula was published by M. J. Dodge in
+*Handbook of Laser Science and Technology*, Vol. IV, Optical Materials Part 2,
+CRC Press (1986), p. 30. Coefficient records:
+[ordinary](https://refractiveindex.info/?shelf=main&book=Al2O3&page=Malitson-o),
+[extraordinary](https://refractiveindex.info/?shelf=main&book=Al2O3&page=Malitson-e).
+The pair is not misattributed to the 1962 ordinary-only fit. Ruby shares the
+host-sapphire equation; chromium-dependent index changes and pleochroic
+absorption are not separately modelled.
+
+## Illustrative Cauchy models
+
+These are explicit modelling choices, **not coefficients fitted to a cited
+experiment**. `n(l)=A+B/l^2`, with `l` in micrometres and B in micrometres squared.
+
+| Preset | A_o | B_o | A_e | B_e | Nominal density, g/cm³ |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Moissanite | 2.55 | 0.0333 | 2.59 | 0.0340 | 3.21 |
+| Emerald / aquamarine | 1.566 | 0.0044 | 1.560 | 0.0043 | 2.72 |
+| Peridot proxy | 1.635 | 0.0085 | Same | Same | 3.32 |
+| Garnet | 1.755 | 0.0090 | Same | Same | 3.90 |
+| Zircon | 1.880 | 0.0150 | 1.930 | 0.0170 | 4.65 |
+
+The new quartz-family and calcite densities are 2.65 and 2.71 g/cm³.
+Independent index and colour controls are convenient for experiments but are
+not a complete causal complex-permittivity material model.
+
+## New illustrative absorption curves
+
+As in prior versions, absorption is a nonnegative baseline plus Gaussian
+bands: `sigma_a(l)=baseline+sum amplitude*exp(-0.5*((l-centre)/width)^2)`.
+Wavelengths and widths in this table are in nm; baseline and amplitude are in
+mm⁻¹. The same scalar absorption acts on both crystal modes; this is not
+pleochroism.
+
+| Preset | Baseline | Bands: centre / width / amplitude |
+| --- | ---: | --- |
+| Amethyst | 0.006 | 550 / 46 / 0.27; 640 / 95 / 0.035 |
+| Citrine | 0.004 | 420 / 50 / 0.38; 460 / 40 / 0.12 |
+| Smoky quartz | 0.10 | 430 / 110 / 0.08 |
+| Emerald | 0.01 | 430 / 40 / 0.55; 640 / 55 / 0.50; 710 / 30 / 0.06 |
+| Aquamarine | 0.007 | 640 / 80 / 0.16; 420 / 40 / 0.06 |
+| Peridot | 0.007 | 435 / 50 / 0.45; 650 / 70 / 0.18 |
+| Garnet | 0.015 | 450 / 50 / 0.85; 535 / 50 / 0.50 |
+| Quartz, calcite, moissanite, zircon | 0 | None |
+
+## Export and transport controls
+
+```bash
+./build/gemtrace materials
+./build/gemtrace spectrum --material calcite --birefringence uniaxial \
+  --output renders/local/calcite-principal-indices.csv
+```
+
+The paired diagnostic export has header
+`wavelength_nm,n_o,n_e,absorption_per_mm`. The ordinary `spectrum` command
+retains its original three-column output. **The four-column diagnostic export
+is not an input format for `--material-csv`**; that importer remains explicitly
+isotropic and requires exactly three columns. Custom tensor/paired CSV import
+is future work.
+
+`--dispersion-scale 0` freezes each principal index at its own 550 nm value.
+It removes wavelength variation, not birefringence. Use `--birefringence off`
+to select scalar-index transport. `--absorption-scale 0` removes bulk
+attenuation in either mode. See [birefringence.md](birefringence.md) for axis
+coordinates, interface physics, supported configurations and incoherence limits.
+
+The material suite checks every nanometre over the simulated band, physical
+index/absorption domains, supported-mode classifications and independent
+high-precision 550 nm references for both modes of quartz, calcite and sapphire.

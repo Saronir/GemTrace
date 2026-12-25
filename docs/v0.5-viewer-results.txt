@@ -1,0 +1,55 @@
+GemTrace v0.5 viewer integration validation
+Recorded UTC: 2026-12-25T05:39:58.389653+00:00
+Scope: Python request validation, local HTTP API, real CLI renders and metadata,
+and the actual embedded JavaScript executed in Node against controls parsed from viewer.html.
+The JavaScript control harness is not a browser layout or visual check.
+No browser layout validation or native GPU execution is claimed by this report.
+The executable is the host CPU build. Crystal integration checks CPU-double dispatch.
+Rerun once to capture complete reliable stdout/stderr for the release record.
+
+SHA256:
+4eedb076496648b5d171714136778ccb5c5eb8c950572bef49f7db8119bd4ef7  tools/viewer.py
+3f8435c1a00f15f6c58f74a343b989920806cbfe6cfb4e6b18457df238122c21  tools/viewer.html
+5e371d85ba41b9edcd724706e034593a0fbc20790b2c961eacb149a8f4d3aa7a  tests/test_viewer.py
+03d0a9d466adaadc0299ec591ebf93e6ab5f4567a9df2075334202cabad8b031  docs/viewer.md
+aaa7b895f4aeff03d1d03a4a3d998b34a5bb8e35328ab516c01c563936ee65ef  build/gemtrace
+
+Node: v24.24.0
+
+$ python3 tests/test_viewer.py --binary build/gemtrace
+test_config_exposes_new_controls_and_preview_choices (__main__.ApiTests.test_config_exposes_new_controls_and_preview_choices) ... ok
+test_crystal_api_accepts_supported_pair_and_rejects_gpu_or_unsupported_material (__main__.ApiTests.test_crystal_api_accepts_supported_pair_and_rejects_gpu_or_unsupported_material) ... ok
+test_invalid_lighting_and_unknown_parameters_do_not_start_jobs (__main__.ApiTests.test_invalid_lighting_and_unknown_parameters_do_not_start_jobs) ... ok
+test_preview_and_final_api_deliver_only_renderer_parameters (__main__.ApiTests.test_preview_and_final_api_deliver_only_renderer_parameters) ... ok
+test_all_viewer_cut_defaults_match_real_cli_geometry (__main__.CliTests.test_all_viewer_cut_defaults_match_real_cli_geometry) ... ok
+test_auto_softness_reaches_internal_sentinel_and_numeric_limits_are_valid (__main__.CliTests.test_auto_softness_reaches_internal_sentinel_and_numeric_limits_are_valid) ... ok
+test_cli_default_preserves_classic_studio_and_requested_auto (__main__.CliTests.test_cli_default_preserves_classic_studio_and_requested_auto) ... ok
+test_cli_rejects_incompatible_crystal_or_source_filter_requests (__main__.CliTests.test_cli_rejects_incompatible_crystal_or_source_filter_requests) ... ok
+test_invalid_controls_unknown_and_viewer_only_flags_fail (__main__.CliTests.test_invalid_controls_unknown_and_viewer_only_flags_fail) ... ok
+test_new_rigs_render_with_reproducible_requested_controls (__main__.CliTests.test_new_rigs_render_with_reproducible_requested_controls) ... ok
+test_version_help_and_device_report_are_050 (__main__.CliTests.test_version_help_and_device_report_are_050) ... ok
+test_viewer_generated_crystal_command_renders_and_records_controls (__main__.CliTests.test_viewer_generated_crystal_command_renders_and_records_controls) ... ok
+test_viewer_material_and_crystal_support_catalog_matches_executable (__main__.CliTests.test_viewer_material_and_crystal_support_catalog_matches_executable) ... ok
+test_command_guard_rejects_unvalidated_viewer_or_unknown_flags (__main__.RequestTests.test_command_guard_rejects_unvalidated_viewer_or_unknown_flags) ... ok
+test_command_uses_auto_softness_without_viewer_flags (__main__.RequestTests.test_command_uses_auto_softness_without_viewer_flags) ... ok
+test_crystal_command_preserves_filters_and_axis (__main__.RequestTests.test_crystal_command_preserves_filters_and_axis) ... ok
+test_cut_defaults_and_material_catalog (__main__.RequestTests.test_cut_defaults_and_material_catalog) ... ok
+test_existing_gpu_and_physics_controls_remain_validated (__main__.RequestTests.test_existing_gpu_and_physics_controls_remain_validated) ... ok
+test_incompatible_crystal_requests_and_invalid_filters_are_rejected (__main__.RequestTests.test_incompatible_crystal_requests_and_invalid_filters_are_rejected) ... ok
+test_invalid_lighting_controls_are_rejected (__main__.RequestTests.test_invalid_lighting_controls_are_rejected) ... ok
+test_invalid_preview_quality_is_rejected_even_for_final (__main__.RequestTests.test_invalid_preview_quality_is_rejected_even_for_final) ... ok
+test_lighting_control_boundaries (__main__.RequestTests.test_lighting_control_boundaries) ... ok
+test_new_and_legacy_environments_are_selectable (__main__.RequestTests.test_new_and_legacy_environments_are_selectable) ... ok
+test_preview_quality_does_not_change_final_quality_or_input (__main__.RequestTests.test_preview_quality_does_not_change_final_quality_or_input) ... ok
+test_source_filter_and_uniaxial_controls (__main__.RequestTests.test_source_filter_and_uniaxial_controls) ... ok
+test_viewer_defaults_are_soft_daylight_with_64_sample_preview (__main__.RequestTests.test_viewer_defaults_are_soft_daylight_with_64_sample_preview) ... ok
+test_html_catalog_matches_server_and_version (__main__.UiTests.test_html_catalog_matches_server_and_version) ... ok
+test_javascript_crystal_activation_and_polarization_shutdown (__main__.UiTests.test_javascript_crystal_activation_and_polarization_shutdown) ... ok
+test_javascript_cut_reset_and_darkfield_controls (__main__.UiTests.test_javascript_cut_reset_and_darkfield_controls) ... ok
+test_javascript_filter_pair_and_source_diagnostic_contract (__main__.UiTests.test_javascript_filter_pair_and_source_diagnostic_contract) ... ok
+
+----------------------------------------------------------------------
+Ran 30 tests in 0.825s
+
+OK
+[exit 0]

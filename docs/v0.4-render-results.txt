@@ -1,0 +1,34 @@
+GemTrace v0.4.0 matched actual CPU lighting renders
+256x256,1024 wavelength paths/pixel,seed42,yaw25,elevation25,D65,Light surround,exposure0,depth192.
+No denoising, compositing, image resizing or colour edits. Concurrent build/test work means timings are provenance only.
+
+diamond/studio: actual cpu/double, paths=67108864, medium=0, depth=1, render=59.448588s
+  PNG SHA256 b82cc0cc6eb6faa24674daf5aa4ac833b291c30be2440762a006a11300acff6f
+  PFM SHA256 88ff36707856f5a0d8dfc37b6549642d6daa6fb7fce6ffd56cba0372d47d194a
+diamond/soft-window: actual cpu/double, paths=67108864, medium=0, depth=1, render=61.040513s
+  PNG SHA256 34c5b3871135382e32a3be061ba7a1dbb004e82bbcbace658955d8afb90e2f9f
+  PFM SHA256 2255780f21b9020a4a94b4235380c811c2ef2c169b5561f6b879db6f82943350
+diamond/light-tent: actual cpu/double, paths=67108864, medium=0, depth=1, render=65.045572s
+  PNG SHA256 6fc675558b1589932f218f27b8879d9f61c7ef6fd55c2de132d80e812606a746
+  PFM SHA256 eeb7b2091a815de4b549cbcb1724a67611da121c3883bf81d71133e961f250e0
+diamond/stripboxes: actual cpu/double, paths=67108864, medium=0, depth=1, render=65.243147s
+  PNG SHA256 9622fd5572c163aaf577954f526c3689c99f6288ca42519d6b3d91362275625c
+  PFM SHA256 7bf94d0defb612739a50f0a27384675730d9b0a495ecf9afdc25b1cc77eb4b5a
+ruby/studio: actual cpu/double, paths=67108864, medium=0, depth=0, render=44.567209s
+  PNG SHA256 70adcc7bff85b0ab33dc82fe271760e0862a74d32e9517ed30089ea82fa0e10f
+  PFM SHA256 c0c295d18aa5c826079f50e119a4fc7cfb67dd07a90fdc0f4b34f1d433dfe1de
+ruby/soft-window: actual cpu/double, paths=67108864, medium=0, depth=0, render=44.333409s
+  PNG SHA256 230772f1cd690a4d0545cda0c93fd3e8404088af07c28ddc806647d2d239de71
+  PFM SHA256 08d780e743f3b94b6871862ed9104b200ab317caf29a92c0e84197489eae3802
+ruby/light-tent: actual cpu/double, paths=67108864, medium=0, depth=0, render=43.865640s
+  PNG SHA256 97d20781f3fb6782e51a03ac0a36e0b1a9778bc855ab583bc708bbd930a5077d
+  PFM SHA256 f5a005162031d07e49cf2f899f6d32a79f0eed133a4b957a27c218edb243571f
+ruby/stripboxes: actual cpu/double, paths=67108864, medium=0, depth=0, render=44.218045s
+  PNG SHA256 939f1cfb6c14b0729c9d0ce99b2d2557447d66130c439fc1a3426c4abe9e4733
+  PFM SHA256 664d85db517257e49483d2295e35942408fa0592e0a21d2168a15b89ec083a53
+
+PASS all eight image/PFM/metadata records, actual backend/precision, common settings, finite linear output and exact accounting.
+PASS all path counters identical across rigs for each material.
+All eight actual PNG images were inspected by the release integrator.
+Each diamond image has one depth-cap termination in 67,108,864 paths; ruby has none.
+That fraction is a frequency, not an upper bound on possible radiance bias. No paths were hidden or discarded.

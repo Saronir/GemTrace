@@ -1,0 +1,12 @@
+HOST REFERENCE ONLY: portable execution of HOST analogue runtime-gate fixtures; no device execution.
+PASS double HOST analogue furnace Y=0.999672, primary=208496, surfaces=586303, TIR=99953
+PASS double HOST analogue slab transmission=0.449304
+PASS double HOST analogue analyzer relative sum error=1.75398e-15, contrast=1.62819
+PASS double HOST analogue batch partition and partial packet
+PASS double HOST analogue Brewster DoLP=0.999604
+PASS float HOST analogue furnace Y=0.999672, primary=208496, surfaces=586303, TIR=99953
+PASS float HOST analogue slab transmission=0.449305
+PASS float HOST analogue analyzer relative sum error=5.17841e-15, contrast=1.6282
+PASS float HOST analogue batch partition and partial packet
+PASS float HOST analogue Brewster DoLP=0.999604
+Portable HOST analogue fixture checks passed; no HIP device execution

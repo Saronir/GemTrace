@@ -1,0 +1,31 @@
+GemTrace v0.5.0 CPU legacy regression against the preserved v0.4.0 executable
+Same host and compiler; disabled source polarizer and birefringence defaults.
+Executable /workspace/scratch/a9f5be85dd34/GemTrace-v0.4.0-baseline: SHA256 8ccb41277f675e75b94cf909bc01deab9c6e8de7eb5d20ec592689e7e950a6f8
+Executable /workspace/scratch/a9f5be85dd34/GemTrace/build/gemtrace: SHA256 aaa7b895f4aeff03d1d03a4a3d998b34a5bb8e35328ab516c01c563936ee65ef
+PASS round/diamond/studio/dark: PNG/PFM bytes and every old non-timing statistic exact; PFM SHA256 5347e9bdbe777552e0a3019969d054bf231eef8288da6157884e4bf0371c9cdc
+PASS round/diamond/studio/light: PNG/PFM bytes and every old non-timing statistic exact; PFM SHA256 fb0a1110f675a32bc85965eb875b2942fc9a980c5a1671387cd066c7b72cf24a
+PASS round/diamond/daylight/dark: PNG/PFM bytes and every old non-timing statistic exact; PFM SHA256 83df29d8260bbfe426ac63e5416e384a7db973faaf9e3d2ded9dc8fe5ddc926b
+PASS round/diamond/daylight/light: PNG/PFM bytes and every old non-timing statistic exact; PFM SHA256 70c494e0b00ff53cfafc80e2fafa2eba11a141e949383f9b13ccdb15cfec8fd4
+PASS round/diamond/warm/dark: PNG/PFM bytes and every old non-timing statistic exact; PFM SHA256 71c6df305e6ee501ba4d0133102b94bee0bdb74af04274a9ed102518d80bd79f
+PASS round/diamond/warm/light: PNG/PFM bytes and every old non-timing statistic exact; PFM SHA256 a7fe046ae9c91076c769627c2bbb3e21d562c34a9259f7abdceefd05d941a3f3
+PASS round/diamond/office/dark: PNG/PFM bytes and every old non-timing statistic exact; PFM SHA256 495a53f058351681dc0a9b462dbcc80e4bd5bbb7598addf7a8dc495af5fa7d2e
+PASS round/diamond/office/light: PNG/PFM bytes and every old non-timing statistic exact; PFM SHA256 69dd3743372b018d68fb811a20ffd31147a6f98d854b81e7fd868ad77123e61f
+PASS round/diamond/uniform/dark: PNG/PFM bytes and every old non-timing statistic exact; PFM SHA256 11c5e9dc91cdda883b5d8150c4f2285c560912d35c5f76f7ffd3730a829f8b01
+PASS round/diamond/uniform/light: PNG/PFM bytes and every old non-timing statistic exact; PFM SHA256 11c5e9dc91cdda883b5d8150c4f2285c560912d35c5f76f7ffd3730a829f8b01
+PASS round/diamond/soft-window/dark: PNG/PFM bytes and every old non-timing statistic exact; PFM SHA256 112d3e196ce18bf1eab1144494404663cdb9168655c3a33271ff97176903c605
+PASS round/diamond/soft-window/light: PNG/PFM bytes and every old non-timing statistic exact; PFM SHA256 9234582abce74e7e6a962296c6894918daff74501a1312af7b102aba5a378a87
+PASS round/diamond/light-tent/dark: PNG/PFM bytes and every old non-timing statistic exact; PFM SHA256 dc4bca4826ebb2c030a83ad288683d718e57dba18851532cd998ce011dee6929
+PASS round/diamond/light-tent/light: PNG/PFM bytes and every old non-timing statistic exact; PFM SHA256 0e27c9e3956adf07ca50cbbd65c83ba13dc19fc746f533daf14e9223798968eb
+PASS round/diamond/stripboxes/dark: PNG/PFM bytes and every old non-timing statistic exact; PFM SHA256 9d739f83c15cdba47ec0fe40957f3dda888f12776dfab1c68556b0df0a880f5d
+PASS round/diamond/stripboxes/light: PNG/PFM bytes and every old non-timing statistic exact; PFM SHA256 8bce5eb56a0240b4432ae207b2b20aba0437e54a0ef065bac98af41303ea06c4
+PASS round/diamond/soft-window/light: PNG/PFM bytes and every old non-timing statistic exact; PFM SHA256 9234582abce74e7e6a962296c6894918daff74501a1312af7b102aba5a378a87
+PASS old-european/yellow-diamond/soft-window/light: PNG/PFM bytes and every old non-timing statistic exact; PFM SHA256 79fec3971293fbbc8f7ede01a6d3dd73a40f03e0e2d469236ab52adb39329f4b
+PASS emerald/blue-diamond/soft-window/light: PNG/PFM bytes and every old non-timing statistic exact; PFM SHA256 9f84e4bfc860b7df13e2b66c8f4dd0b8f2a85ab292032cd8520cd36a7d022206
+PASS cushion/sapphire/soft-window/light: PNG/PFM bytes and every old non-timing statistic exact; PFM SHA256 f515ed5fbc62a562b60f92a7293cbcb9a97c2fbbf25af4426fdcd2816777b57e
+PASS radiant/ruby/soft-window/light: PNG/PFM bytes and every old non-timing statistic exact; PFM SHA256 907dbbf4f715c4182cf0819a262539ea08b902e70a803b3c65cc5a2e546cc624
+PASS round/pink-spinel/soft-window/light: PNG/PFM bytes and every old non-timing statistic exact; PFM SHA256 4d21b009bce357b8f184724d780453048c13f053fabe3a02b40fe164506017ce
+PASS old-european/grey-spinel/soft-window/light: PNG/PFM bytes and every old non-timing statistic exact; PFM SHA256 d2457a237c8e10e97f75947322937dd26001ecf08a786957839aa91dc3538ea2
+PASS emerald/clear-spinel/soft-window/light: PNG/PFM bytes and every old non-timing statistic exact; PFM SHA256 a776012256eb2d7d7c19a2427cecd4bd4eb5e0d586cb6ed200e5617aecf4dd71
+PASS cushion/fused-silica/soft-window/light: PNG/PFM bytes and every old non-timing statistic exact; PFM SHA256 65295ef10a56bac401fb694703276380da4a3aa41c35e2780c7f0f4fb3a16462
+PASS 25 cases at 32x32, 65 spp, seed43, camera25/35, depth192; all eight existing lighting presets, nine existing materials and five existing cuts represented.
+These fixed-configuration results do not promise cross-compiler bitwise identity.

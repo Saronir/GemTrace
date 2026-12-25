@@ -1,0 +1,16 @@
+# Synthetic demonstration only: replace with your measured or sourced spectrum.
+# Wavelength in nm, real refractive index n, bulk absorption coefficient in mm^-1.
+# Strictly increasing wavelengths must cover 380 through 780 nm; no extrapolation.
+# Values between samples use piecewise linear interpolation. Density is unknown.
+wavelength_nm,n,absorption_per_mm
+380,1.7900,0.100
+420,1.7820,0.055
+460,1.7760,0.020
+500,1.7710,0.045
+540,1.7670,0.130
+580,1.7640,0.230
+620,1.7610,0.300
+660,1.7590,0.240
+700,1.7570,0.160
+740,1.7550,0.110
+780,1.7530,0.080

@@ -1,0 +1,19 @@
+GemTrace v0.5.0 actual CLI material-export checks
+Binary: /workspace/scratch/a9f5be85dd34/GemTrace/build/gemtrace
+PASS sapphire: 401 paired-index rows, exact header, finite/passive domain, distinct n_o/n_e at550nm
+PASS ruby: 401 paired-index rows, exact header, finite/passive domain, distinct n_o/n_e at550nm
+PASS quartz: 401 paired-index rows, exact header, finite/passive domain, distinct n_o/n_e at550nm
+PASS amethyst: 401 paired-index rows, exact header, finite/passive domain, distinct n_o/n_e at550nm
+PASS citrine: 401 paired-index rows, exact header, finite/passive domain, distinct n_o/n_e at550nm
+PASS smoky-quartz: 401 paired-index rows, exact header, finite/passive domain, distinct n_o/n_e at550nm
+PASS calcite: 401 paired-index rows, exact header, finite/passive domain, distinct n_o/n_e at550nm
+PASS moissanite: 401 paired-index rows, exact header, finite/passive domain, distinct n_o/n_e at550nm
+PASS emerald: 401 paired-index rows, exact header, finite/passive domain, distinct n_o/n_e at550nm
+PASS aquamarine: 401 paired-index rows, exact header, finite/passive domain, distinct n_o/n_e at550nm
+PASS zircon: 401 paired-index rows, exact header, finite/passive domain, distinct n_o/n_e at550nm
+PASS four-column paired diagnostic rejected by strict isotropic CSV importer before image output
+PASS diamond: unsupported paired export rejected without writing CSV
+PASS peridot: unsupported paired export rejected without writing CSV
+PASS garnet: unsupported paired export rejected without writing CSV
+PASS fused-silica: unsupported paired export rejected without writing CSV
+PASS ordinary three-column export imports and renders through existing isotropic path

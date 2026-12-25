@@ -1,0 +1,31 @@
+GemTrace v0.4.0 viewer and CLI interface verification
+UTC: 2026-12-25T05:04:13.875497+00:00
+Command: PYTHONDONTWRITEBYTECODE=1 python3 tests/test_viewer.py --binary build/gemtrace
+Renderer: build/gemtrace (actual CPU executable; no substituted image results)
+
+test_config_exposes_new_controls_and_preview_choices (__main__.ApiTests.test_config_exposes_new_controls_and_preview_choices) ... ok
+test_invalid_lighting_and_unknown_parameters_do_not_start_jobs (__main__.ApiTests.test_invalid_lighting_and_unknown_parameters_do_not_start_jobs) ... ok
+test_preview_and_final_api_deliver_only_renderer_parameters (__main__.ApiTests.test_preview_and_final_api_deliver_only_renderer_parameters) ... ok
+test_auto_softness_reaches_internal_sentinel_and_numeric_limits_are_valid (__main__.CliTests.test_auto_softness_reaches_internal_sentinel_and_numeric_limits_are_valid) ... ok
+test_cli_default_preserves_classic_studio_and_requested_auto (__main__.CliTests.test_cli_default_preserves_classic_studio_and_requested_auto) ... ok
+test_invalid_controls_unknown_and_viewer_only_flags_fail (__main__.CliTests.test_invalid_controls_unknown_and_viewer_only_flags_fail) ... ok
+test_new_rigs_render_with_reproducible_requested_controls (__main__.CliTests.test_new_rigs_render_with_reproducible_requested_controls) ... ok
+test_version_help_and_device_report_are_040 (__main__.CliTests.test_version_help_and_device_report_are_040) ... ok
+test_command_guard_rejects_unvalidated_viewer_or_unknown_flags (__main__.RequestTests.test_command_guard_rejects_unvalidated_viewer_or_unknown_flags) ... ok
+test_command_uses_auto_softness_without_viewer_flags (__main__.RequestTests.test_command_uses_auto_softness_without_viewer_flags) ... ok
+test_existing_gpu_and_physics_controls_remain_validated (__main__.RequestTests.test_existing_gpu_and_physics_controls_remain_validated) ... ok
+test_invalid_lighting_controls_are_rejected (__main__.RequestTests.test_invalid_lighting_controls_are_rejected) ... ok
+test_invalid_preview_quality_is_rejected_even_for_final (__main__.RequestTests.test_invalid_preview_quality_is_rejected_even_for_final) ... ok
+test_lighting_control_boundaries (__main__.RequestTests.test_lighting_control_boundaries) ... ok
+test_new_and_legacy_environments_are_selectable (__main__.RequestTests.test_new_and_legacy_environments_are_selectable) ... ok
+test_preview_quality_does_not_change_final_quality_or_input (__main__.RequestTests.test_preview_quality_does_not_change_final_quality_or_input) ... ok
+test_viewer_defaults_are_soft_daylight_with_64_sample_preview (__main__.RequestTests.test_viewer_defaults_are_soft_daylight_with_64_sample_preview) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.188s
+
+OK
+
+Additional completed checks: Python syntax for tools/viewer.py and tests/test_viewer.py; node --check for viewer.html JavaScript. All passed.
+Browser visual inspection is performed separately by the release workflow.
+Exit status: 0

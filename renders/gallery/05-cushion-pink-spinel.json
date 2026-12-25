@@ -1,0 +1,15 @@
+{
+  "version": "0.1.0",
+  "units": "mm, nm, mm^-1",
+  "cut": "cushion",
+  "mesh_input": "",
+  "material": "pink-spinel",
+  "material_description": "Approximate spinel Cauchy index; illustrative absorption (not measured)",
+  "material_csv": "",
+  "geometry": {"vertices": 98, "triangles": 192, "facets": 74, "volume_mm3": 90.0401564387, "nominal_carat_estimate": 1.6207228159, "width_mm": 6.5, "height_mm": 3.95852187571, "length_mm": 8.775, "watertight": true, "convex": true},
+  "cut_parameters": {"diameter_mm": 6.5, "length_ratio": 1.35, "table_ratio": 0.55, "crown_angle_deg": 34.5, "pavilion_angle_deg": 40.75, "girdle_ratio": 0.03, "culet_ratio": 0.015, "corner_ratio": 0.22},
+  "render": {"width": 384, "height": 384, "spp": 1024, "threads": 6, "seed": 42, "max_depth": 160, "yaw": 25, "elevation": 65, "fov": 30, "exposure": 0, "mode": "beauty", "light": "studio", "background": "dark", "absorption_scale": 1, "dispersion_scale": 1},
+  "statistics": {"seconds": 40.056699648, "paths": 150994944, "primary_hits": 74359152, "surface_hits": 309162825, "tir_events": 153196461, "escaped": 147001891, "roulette_terminated": 3993053, "depth_terminated": 0, "absorbed_underflow": 0, "medium_errors": 0},
+  "display": {"encoding": "sRGB", "tone_mapping": "luminance Reinhard", "white_balance": "fixed D65 conversion, no chromatic adaptation", "linear_pfm": true},
+  "model_notes": ["Idealized cut geometry, not a grading or manufacturing model", "Colored presets use illustrative absorption spectra", "Only one convex homogeneous isotropic polished solid in air", "Sapphire/ruby use ordinary index only", "Finite depth cap can truncate paths; see statistics"]
+}

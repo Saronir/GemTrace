@@ -1,0 +1,299 @@
+GemTrace v0.5.0: actual HIP compilation, linking, and no-device validation
+Recorded UTC: 2026-12-25T05:42:56.997521+00:00
+No physical GPU is available in this environment. Compilation/linking and no-device failure/skip behavior are checked here; native execution and performance remain unverified.
+The official isolated ROCm SDK path and runtime rpath below are local to this validation environment. The real libamdhip64.so.7 is linked through the existing ordinary developer symlink; no substitute runtime is used.
+Historical v0.3/v0.3.1/v0.4 records remain unchanged. This core-only SDK lacks the hip-lang CMake development package, so this task validates the Make HIP route.
+The expanded native gate preserves all older optical/lighting checks and the exact 16,777,216-path seed 42 float geometry regression. New small cases cover source half-power/Malus, source-filtered first reflection, exact-black matched dark field, lit/polarized gemstone analyzer sums, and six new cuts with quartz/moissanite in both precisions. The old full-scene regression is compiled, not executed on portable host again.
+
+Initial build input SHA-256 hashes (the final test-only calibration and final test hash are recorded below):
+255390d318624d34fbc52f8f839cfd5738c88f4b11bb5ff72b2afbc7c164662b  src/renderer_hip.hip.cpp
+df3c852e2af16a71f5756f081574d5caaa8e148c9cad6c79806b5a5e48f92611  include/gemtrace/gpu_core.hpp
+a876a38ba4c05f44f99a88574f1721687c5d9cbdd64eb2b058cb44c0d61d816b  include/gemtrace/gpu_transport.hpp
+8bab5b1273c6ed77a012f2be294bdf41bbf9e3baddc985bf54358e82332b57d4  include/gemtrace/lighting.hpp
+7ff17133a68fb54efb8ad11794e15a1fd3f9871d22275fb1115516dfd27fb67a  include/gemtrace/source_polarization.hpp
+b5b2cae6a8e442664b4f16148283e2364c1599f700cbebf15c1b718fa77c234e  include/gemtrace/renderer.hpp
+db22af124e65587a33d492be91dfe646405f75427431557be0e4f3f5ce4494f7  include/gemtrace/material.hpp
+713d75ee9e9c3e02b1c278c2b2a3d3afcd33515fa2cf20f4dfe717e1eb597656  include/gemtrace/geometry.hpp
+6f6a0210e8855ea72d1c524653494be51057352a4c5b78869c7c265e7075909f  src/lighting.cpp
+7eca727b065d94962e88f4a0d8bb338530f88a96f79e82b595ebc830cf408716  src/material.cpp
+722206bc3a48c99080a109969a67f8748ba4afd9d02461bda92e1932ea029b34  src/geometry.cpp
+c731f5ce93c68718173e58b80fcbe076e35343eb9720cf9c9936fe4cd96d5325  src/renderer.cpp
+60ccc0c11cf8ea3b56c09be8f4a516abd0a70be144fd36f4b60e8422de158448  src/renderer_crystal.cpp
+37b56465e9ebc4007e44a92b678dae636c40c4cc20b3f34e64ef3dcb01d811ca  src/birefringence.cpp
+512f338be5423ce94fce1bef86ac6a5fc1515d4f5ec5266d83d257ce51ee26d5  src/backend.cpp
+e2e43bc7313f0e5213790c5970b84ef79c8536392242cacae2bad88d2da94954  src/main.cpp
+1c68249f13d0c1b4fabc31b57e609ebbbc87bae356691c02012e9af34b69f33d  tests/test_gpu_runtime.cpp
+72df7026e3989bbc7abe86c9dac7fd81d057b34d7f2c78dccdfbcd314a50879f  Makefile
+
+$ g++ --version
+g++ (Debian 14.2.0-19) 14.2.0
+Copyright (C) 2024 Free Software Foundation, Inc.
+This is free software; see the source for copying conditions.  There is NO
+warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+[exit 0; expected 0; elapsed 0.00s]
+
+$ /workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc --version
+HIP version: 7.16.26385-0000000
+AMD clang version 24.0.0git (https://github.com/ROCm/llvm-project.git d6f6cb691863e9258034ab48c1dfce21689d5606)
+Target: x86_64-unknown-linux-gnu
+Thread model: posix
+InstalledDir: /workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/bin
+Configuration file: /workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/bin/clang++.cfg
+[exit 0; expected 0; elapsed 0.35s]
+
+$ make --jobserver-style=pipe WITH_HIP=1 BUILD_DIR=build-hip-v05 GPU_ARCH=gfx1201 HIPCC=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc 'HIPCXXFLAGS=-O3 -DNDEBUG -std=c++20 -Wall -Wextra --rocm-device-lib-path=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode -Rpass-analysis=kernel-resource-usage' LDFLAGS=-Wl,-rpath,/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib -j2 all build-hip-v05/test_gpu_runtime
+mkdir -p build-hip-v05
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c src/main.cpp -o build-hip-v05/main.o
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c src/geometry.cpp -o build-hip-v05/geometry.o
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c src/material.cpp -o build-hip-v05/material.o
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c src/spectrum.cpp -o build-hip-v05/spectrum.o
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c src/illuminant.cpp -o build-hip-v05/illuminant.o
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c src/polarization.cpp -o build-hip-v05/polarization.o
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c src/lighting.cpp -o build-hip-v05/lighting.o
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c src/birefringence.cpp -o build-hip-v05/birefringence.o
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c src/renderer_crystal.cpp -o build-hip-v05/renderer_crystal.o
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c src/renderer.cpp -o build-hip-v05/renderer.o
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c src/backend.cpp -o build-hip-v05/backend.o
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c src/image.cpp -o build-hip-v05/image.o
+/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra --rocm-device-lib-path=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode -Rpass-analysis=kernel-resource-usage --offload-arch=gfx1201 -MMD -MP -x hip -c src/renderer_hip.hip.cpp -o build-hip-v05/renderer_hip.o
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c tests/test_gpu_runtime.cpp -o build-hip-v05/test_gpu_runtime.o
+src/renderer_hip.hip.cpp:70:0: Function Name: _ZN8gemtrace12_GLOBAL__N_116transport_kernelIdEEvNS_3gpu9SceneViewIT_EEPNS2_10PixelAccumEmii
+src/renderer_hip.hip.cpp:70:0:     TotalSGPRs: 107
+src/renderer_hip.hip.cpp:70:0:     VGPRs: 256
+src/renderer_hip.hip.cpp:70:0:     ScratchSize [bytes/lane]: 264
+src/renderer_hip.hip.cpp:70:0:     Dynamic Stack: False
+src/renderer_hip.hip.cpp:70:0:     Occupancy [waves/SIMD]: 5
+src/renderer_hip.hip.cpp:70:0:     SGPRs Spill: 230
+src/renderer_hip.hip.cpp:70:0:     VGPRs Spill: 71
+src/renderer_hip.hip.cpp:70:0:     LDS Size [bytes/block]: 0
+src/renderer_hip.hip.cpp:70:0: Function Name: _ZN8gemtrace12_GLOBAL__N_116transport_kernelIfEEvNS_3gpu9SceneViewIT_EEPNS2_10PixelAccumEmii
+src/renderer_hip.hip.cpp:70:0:     TotalSGPRs: 107
+src/renderer_hip.hip.cpp:70:0:     VGPRs: 256
+src/renderer_hip.hip.cpp:70:0:     ScratchSize [bytes/lane]: 336
+src/renderer_hip.hip.cpp:70:0:     Dynamic Stack: False
+src/renderer_hip.hip.cpp:70:0:     Occupancy [waves/SIMD]: 5
+src/renderer_hip.hip.cpp:70:0:     SGPRs Spill: 185
+src/renderer_hip.hip.cpp:70:0:     VGPRs Spill: 118
+src/renderer_hip.hip.cpp:70:0:     LDS Size [bytes/block]: 3840
+/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc -O3 -DNDEBUG -std=c++20 -Wall -Wextra --rocm-device-lib-path=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode -Rpass-analysis=kernel-resource-usage --offload-arch=gfx1201 -Wl,-rpath,/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib build-hip-v05/main.o build-hip-v05/geometry.o build-hip-v05/material.o build-hip-v05/spectrum.o build-hip-v05/illuminant.o build-hip-v05/polarization.o build-hip-v05/lighting.o build-hip-v05/birefringence.o build-hip-v05/renderer_crystal.o build-hip-v05/renderer.o build-hip-v05/backend.o build-hip-v05/image.o build-hip-v05/renderer_hip.o -pthread -o build-hip-v05/gemtrace
+/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc -O3 -DNDEBUG -std=c++20 -Wall -Wextra --rocm-device-lib-path=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode -Rpass-analysis=kernel-resource-usage --offload-arch=gfx1201 -Wl,-rpath,/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib build-hip-v05/test_gpu_runtime.o build-hip-v05/geometry.o build-hip-v05/material.o build-hip-v05/spectrum.o build-hip-v05/illuminant.o build-hip-v05/polarization.o build-hip-v05/lighting.o build-hip-v05/birefringence.o build-hip-v05/renderer_crystal.o build-hip-v05/renderer.o build-hip-v05/backend.o build-hip-v05/image.o build-hip-v05/renderer_hip.o -pthread -o build-hip-v05/test_gpu_runtime
+[exit 0; expected 0; elapsed 31.21s]
+
+$ /workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/bin/llvm-objcopy --dump-section .hip_fatbin=/tmp/gemtrace-v05-hip-review/production.fatbin /workspace/scratch/a9f5be85dd34/GemTrace/build-hip-v05/renderer_hip.o /tmp/gemtrace-v05-hip-review/production.host-copy.o
+
+[exit 0; expected 0; elapsed 0.01s]
+
+$ /workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/bin/clang-offload-bundler --type=o --input=/tmp/gemtrace-v05-hip-review/production.fatbin --list
+hip-amdgcn-amd-amdhsa--gfx1201
+host-x86_64-unknown-linux-gnu-
+[required text 'hip-amdgcn-amd-amdhsa--gfx1201': True]
+[exit 0; expected 0; elapsed 0.01s]
+
+$ /workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/bin/clang-offload-bundler --type=o --input=/tmp/gemtrace-v05-hip-review/production.fatbin --targets=hip-amdgcn-amd-amdhsa--gfx1201 --output=/tmp/gemtrace-v05-hip-review/production.gfx1201.hsaco --unbundle
+
+[exit 0; expected 0; elapsed 0.01s]
+
+$ /workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/bin/llvm-readobj --notes /tmp/gemtrace-v05-hip-review/production.gfx1201.hsaco
+[exit 0; expected 0; elapsed 0.02s]
+
+Actual device-code resource metadata (compiler estimates, not measured occupancy or speed):
+{
+  "scope": "Offline actual gfx1201 code-object metadata; no native performance inference",
+  "input_sha256": {
+    "src/renderer_hip.hip.cpp": "255390d318624d34fbc52f8f839cfd5738c88f4b11bb5ff72b2afbc7c164662b",
+    "include/gemtrace/gpu_core.hpp": "df3c852e2af16a71f5756f081574d5caaa8e148c9cad6c79806b5a5e48f92611",
+    "include/gemtrace/gpu_transport.hpp": "a876a38ba4c05f44f99a88574f1721687c5d9cbdd64eb2b058cb44c0d61d816b",
+    "include/gemtrace/lighting.hpp": "8bab5b1273c6ed77a012f2be294bdf41bbf9e3baddc985bf54358e82332b57d4",
+    "include/gemtrace/source_polarization.hpp": "7ff17133a68fb54efb8ad11794e15a1fd3f9871d22275fb1115516dfd27fb67a",
+    "include/gemtrace/renderer.hpp": "b5b2cae6a8e442664b4f16148283e2364c1599f700cbebf15c1b718fa77c234e",
+    "include/gemtrace/material.hpp": "db22af124e65587a33d492be91dfe646405f75427431557be0e4f3f5ce4494f7",
+    "include/gemtrace/geometry.hpp": "713d75ee9e9c3e02b1c278c2b2a3d3afcd33515fa2cf20f4dfe717e1eb597656",
+    "src/lighting.cpp": "6f6a0210e8855ea72d1c524653494be51057352a4c5b78869c7c265e7075909f",
+    "src/material.cpp": "7eca727b065d94962e88f4a0d8bb338530f88a96f79e82b595ebc830cf408716",
+    "src/geometry.cpp": "722206bc3a48c99080a109969a67f8748ba4afd9d02461bda92e1932ea029b34",
+    "src/renderer.cpp": "c731f5ce93c68718173e58b80fcbe076e35343eb9720cf9c9936fe4cd96d5325",
+    "src/renderer_crystal.cpp": "60ccc0c11cf8ea3b56c09be8f4a516abd0a70be144fd36f4b60e8422de158448",
+    "src/birefringence.cpp": "37b56465e9ebc4007e44a92b678dae636c40c4cc20b3f34e64ef3dcb01d811ca",
+    "src/backend.cpp": "512f338be5423ce94fce1bef86ac6a5fc1515d4f5ec5266d83d257ce51ee26d5",
+    "src/main.cpp": "e2e43bc7313f0e5213790c5970b84ef79c8536392242cacae2bad88d2da94954",
+    "tests/test_gpu_runtime.cpp": "1c68249f13d0c1b4fabc31b57e609ebbbc87bae356691c02012e9af34b69f33d",
+    "Makefile": "72df7026e3989bbc7abe86c9dac7fd81d057b34d7f2c78dccdfbcd314a50879f"
+  },
+  "actual_block_threads": 64,
+  "kernels": {
+    "double": {
+      "name": "_ZN8gemtrace12_GLOBAL__N_116transport_kernelIdEEvNS_3gpu9SceneViewIT_EEPNS2_10PixelAccumEmii",
+      "group_segment_fixed_size": 0,
+      "kernarg_segment_size": 1232,
+      "max_flat_workgroup_size": 64,
+      "private_segment_fixed_size": 264,
+      "sgpr_count": 107,
+      "sgpr_spill_count": 230,
+      "vgpr_count": 256,
+      "vgpr_spill_count": 71,
+      "wavefront_size": 32,
+      "uses_dynamic_stack": false,
+      "compiler_occupancy_waves_per_simd": 5
+    },
+    "float": {
+      "name": "_ZN8gemtrace12_GLOBAL__N_116transport_kernelIfEEvNS_3gpu9SceneViewIT_EEPNS2_10PixelAccumEmii",
+      "group_segment_fixed_size": 3840,
+      "kernarg_segment_size": 840,
+      "max_flat_workgroup_size": 64,
+      "private_segment_fixed_size": 336,
+      "sgpr_count": 107,
+      "sgpr_spill_count": 185,
+      "vgpr_count": 256,
+      "vgpr_spill_count": 118,
+      "wavefront_size": 32,
+      "uses_dynamic_stack": false,
+      "compiler_occupancy_waves_per_simd": 5
+    }
+  },
+  "code_object_sha256": "f2226dc56594217c346aff4b6a5b5f5a6fa08398a6923683a5a3ddd121000a87"
+}
+
+$ /workspace/scratch/a9f5be85dd34/GemTrace/build-hip-v05/gemtrace --version
+GemTrace 0.5.0
+[required text 'GemTrace 0.5.0': True]
+[exit 0; expected 0; elapsed 0.04s]
+
+$ /workspace/scratch/a9f5be85dd34/GemTrace/build-hip-v05/gemtrace devices
+CPU reference: available (double precision)
+HIP backend: compiled
+No HIP devices detected
+[required text 'HIP backend: compiled': True]
+[required text 'No HIP devices detected': True]
+[exit 0; expected 0; elapsed 0.03s]
+
+$ /workspace/scratch/a9f5be85dd34/GemTrace/build-hip-v05/test_gpu_runtime
+SKIP: No HIP device detected; GPU execution has not been validated
+[required text 'No HIP device detected': True]
+[required text 'execution has not been validated': True]
+[exit 77; expected 77; elapsed 0.03s]
+
+$ /workspace/scratch/a9f5be85dd34/GemTrace/build-hip-v05/test_gpu_runtime --require-device
+FAIL: No HIP device detected; GPU execution has not been validated
+[required text 'No HIP device detected': True]
+[required text 'execution has not been validated': True]
+[exit 1; expected 1; elapsed 0.03s]
+
+$ /workspace/scratch/a9f5be85dd34/GemTrace/build-hip-v05/gemtrace render --backend hip --cut oval --material quartz --light dark-field --light-fill 0 --source-polarizer 37 --analyzer 73 --width 2 --height 2 --spp 1 --output /tmp/gemtrace-v05-hip-review/unavailable-device.png
+GemTrace: oval, quartz, 2x2, 1 spectral paths/pixel; backend=hip
+GemTrace error: No HIP GPU is available. Check the AMD driver and device access, or explicitly select --backend cpu.
+[required text 'No HIP GPU is available': True]
+[exit 1; expected 1; elapsed 0.03s]
+
+[Explicit HIP dark-field/source-filter render produced no output image.]
+$ /workspace/scratch/a9f5be85dd34/GemTrace/build-hip-v05/gemtrace render --backend hip --birefringence uniaxial --material quartz --width 2 --height 2 --spp 1 --output /tmp/gemtrace-v05-hip-review/unsupported-crystal.png
+GemTrace: round, quartz, 2x2, 1 spectral paths/pixel; backend=hip
+GemTrace error: Uniaxial crystal transport requires CPU double and device auto; choose backend cpu or auto, precision double or auto
+[required text 'uniaxial': True]
+[required text 'CPU': True]
+[exit 1; expected 1; elapsed 0.03s]
+
+[Unsupported HIP uniaxial request was rejected without an image.]
+[All tracked build inputs unchanged throughout validation.]
+PASS: actual gfx1201 float/double compilation and linking of renderer plus expanded native gate; 64-thread contract; version/device listing; optional SKIP77, required FAIL1, explicit HIP no-device FAIL1/no image, and unsupported HIP uniaxial FAIL1/no image.
+UNVERIFIED HERE: native execution of the retained or new GPU fixtures, and v0.5 GPU performance. The expanded gate must run on a real supported GPU.
+
+=== Final new-cut coverage calibration and native-gate relink ===
+The initial new-cut prototype used the round-gem 25% primary-hit floor. The fixed side-view marquise occupies only 20.48% of this auto-framed image, so that new assertion rejected a valid fixture before reaching its remaining checks. Exact camera-packet measurement found 20.48--44.85% coverage across the six cases. The final new-cut floor is greater than one sixth of requested paths; cube/round-gem floors and every old gate are unchanged. No geometry, optics, image, or sampling setting was changed.
+Measured primary hits, each out of 13,152 paths (both precisions): oval 3467, pear 3345, marquise 2693, asscher 5899, baguette 2967, trillion 3731.
+[Removing only the newly added helpers/calls reproduces the complete previous native-gate source byte-for-byte: True]
+Final tests/test_gpu_runtime.cpp SHA-256: 1883dd283e358fd3c0e618778c30d785bc59521a13384abfb0826ae51cbb3dd8
+$ make --jobserver-style=pipe WITH_HIP=1 BUILD_DIR=build-hip-v05 GPU_ARCH=gfx1201 HIPCC=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc 'HIPCXXFLAGS=-O3 -DNDEBUG -std=c++20 -Wall -Wextra --rocm-device-lib-path=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode -Rpass-analysis=kernel-resource-usage' LDFLAGS=-Wl,-rpath,/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib -j2 build-hip-v05/test_gpu_runtime
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c tests/test_gpu_runtime.cpp -o build-hip-v05/test_gpu_runtime.o
+/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc -O3 -DNDEBUG -std=c++20 -Wall -Wextra --rocm-device-lib-path=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode -Rpass-analysis=kernel-resource-usage --offload-arch=gfx1201 -Wl,-rpath,/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib build-hip-v05/test_gpu_runtime.o build-hip-v05/geometry.o build-hip-v05/material.o build-hip-v05/spectrum.o build-hip-v05/illuminant.o build-hip-v05/polarization.o build-hip-v05/lighting.o build-hip-v05/birefringence.o build-hip-v05/renderer_crystal.o build-hip-v05/renderer.o build-hip-v05/backend.o build-hip-v05/image.o build-hip-v05/renderer_hip.o -pthread -o build-hip-v05/test_gpu_runtime
+[exit 0; expected 0; elapsed 3.58s]
+
+$ /workspace/scratch/a9f5be85dd34/GemTrace/build-hip-v05/test_gpu_runtime
+SKIP: No HIP device detected; GPU execution has not been validated
+[exit 77; expected 77; elapsed 0.05s]
+
+$ /workspace/scratch/a9f5be85dd34/GemTrace/build-hip-v05/test_gpu_runtime --require-device
+FAIL: No HIP device detected; GPU execution has not been validated
+[exit 1; expected 1; elapsed 0.04s]
+
+[Production source/code object unchanged; only native test object and executable rebuilt.]
+Final native-gate executable SHA-256: cfc8c8dee47f53f418e3406561a9c73492fb03706c22b88e4e91b713bc19b5e8
+PASS: final native-gate source compiled/linked against actual HIP; optional SKIP77 and required FAIL1 remain correct. Native execution remains unverified.
+
+=== Final portable-host analogue of the new native fixtures ===
+HOST ONLY: these runs invoke gpu::render_portable<float/double> through the same new fixture helpers and assertions included by tests/test_gpu_runtime.cpp. They retain and verify the portable-host result identity; no HIP execution or GPU timing is inferred. The old full-scene native regression was preserved and compiled but was not rerun on portable host.
+The ordinary build and a second -mavx2 -mfma -ffp-contract=fast build both passed. No -ffast-math was used. Both compile logs were empty (no warnings). Each variant exercised both precisions, including 24 new-cut renders (six cut/material pairs, unfiltered and source/analyzer-filtered) and 26 source/dark-field renders: 804,096 requested paths per variant, all exactly accounted for, with zero medium errors and zero depth terminations.
+New-cut coverage calibration is documented above. Numerical limits were not changed during calibration. The matched source/Malus limit is 1e-11 for double and 2e-5 for float, normalized to max(1, reference film peak). Observed float maximum error was 3.263e-8 (ordinary) and 2.901e-8 (FMA); double was below 5.527e-16. The Brewster plate gives s/unpolarized about 0.9998104 and p/unpolarized about 0.0003629 against the native limits 0.98--1.02 and less than 0.002.
+The matched dark-field slab is exactly black in both precisions and compiler variants. The real diamond has peak channel about 3.646 and source/analyzer contrast about 1.572. The orthogonal analyzer sum error is below 3.080e-15 of max(1, source-polarized peak), against limits 1e-11 (double) and 2e-6 (float). New cuts require finite output, more than one-sixth primary-hit coverage, internal hits and TIR, nonzero mean luminance, unchanged filtered/unfiltered trajectories, no crystal-mode counters, passive-filter nonamplification, exact terminal accounting, and zero medium/depth errors. The tests permit physical float/double trajectory divergence; they do not require cross-precision path identity.
+Host fixture input SHA-256 hashes:
+ff89f0eb86d2a5b48b64a996850a0b66c3012fa525d9d17eb1b194992ef7c6d0  /tmp/gemtrace-v05-hip-review/host_fixtures.cpp
+ac3961c72b0d5beace1f880bf6ea753711c35db442a525adc0235dd45fac7661  /workspace/scratch/a9f5be85dd34/GemTrace/build-cmake-v05/libgemtrace_core.a
+1883dd283e358fd3c0e618778c30d785bc59521a13384abfb0826ae51cbb3dd8  /workspace/scratch/a9f5be85dd34/GemTrace/tests/test_gpu_runtime.cpp
+a876a38ba4c05f44f99a88574f1721687c5d9cbdd64eb2b058cb44c0d61d816b  /workspace/scratch/a9f5be85dd34/GemTrace/include/gemtrace/gpu_transport.hpp
+df3c852e2af16a71f5756f081574d5caaa8e148c9cad6c79806b5a5e48f92611  /workspace/scratch/a9f5be85dd34/GemTrace/include/gemtrace/gpu_core.hpp
+7ff17133a68fb54efb8ad11794e15a1fd3f9871d22275fb1115516dfd27fb67a  /workspace/scratch/a9f5be85dd34/GemTrace/include/gemtrace/source_polarization.hpp
+8bab5b1273c6ed77a012f2be294bdf41bbf9e3baddc985bf54358e82332b57d4  /workspace/scratch/a9f5be85dd34/GemTrace/include/gemtrace/lighting.hpp
+b5b2cae6a8e442664b4f16148283e2364c1599f700cbebf15c1b718fa77c234e  /workspace/scratch/a9f5be85dd34/GemTrace/include/gemtrace/renderer.hpp
+6f6a0210e8855ea72d1c524653494be51057352a4c5b78869c7c265e7075909f  /workspace/scratch/a9f5be85dd34/GemTrace/src/lighting.cpp
+7eca727b065d94962e88f4a0d8bb338530f88a96f79e82b595ebc830cf408716  /workspace/scratch/a9f5be85dd34/GemTrace/src/material.cpp
+722206bc3a48c99080a109969a67f8748ba4afd9d02461bda92e1932ea029b34  /workspace/scratch/a9f5be85dd34/GemTrace/src/geometry.cpp
+
+ORDINARY HOST VARIANT
+$ g++ -std=c++20 -O3 -DNDEBUG -Wall -Wextra -Wpedantic -I/workspace/scratch/a9f5be85dd34/GemTrace/include /tmp/gemtrace-v05-hip-review/host_fixtures.cpp /workspace/scratch/a9f5be85dd34/GemTrace/build-cmake-v05/libgemtrace_core.a -pthread -o /tmp/gemtrace-v05-hip-review/host_ordinary
+[compile exit 0; compiler output empty]
+$ /tmp/gemtrace-v05-hip-review/host_ordinary
+HOST ONLY: new v0.5 native-fixture analogue; no GPU execution
+ABI SourcePolarizer float=28 double=56; SceneView float=560 double=952
+PASS HOST portable double source half-power/Malus: half=0, parallel=3.6841860266101941e-16, crossed=3.2008855009648155e-17, diagonal=2.7631395199576457e-16
+PASS HOST portable double source-filtered first reflection: s/unpolarized=0.99981039920045323, p/unpolarized=0.00036291026404499191
+PASS HOST portable double dark field: matched peak=0, gem peak=3.6460285855147929, source+analyzer sum error=3.0793798283670315e-15, contrast=1.5721678319646466
+PASS HOST portable double oval/quartz (isotropic): paths=13152, primary=3467, surfaces=11894, TIR=4644, medium=0, depth=0, Y=0.2624608772827341, filtered Y=0.065857924487141811
+PASS HOST portable double pear/moissanite (isotropic): paths=13152, primary=3345, surfaces=29203, TIR=22282, medium=0, depth=0, Y=0.34310525572520656, filtered Y=0.086910633594868128
+PASS HOST portable double marquise/quartz (isotropic): paths=13152, primary=2693, surfaces=9519, TIR=3872, medium=0, depth=0, Y=0.17798714560056825, filtered Y=0.042234767467646123
+PASS HOST portable double asscher/moissanite (isotropic): paths=13152, primary=5899, surfaces=53102, TIR=41356, medium=0, depth=0, Y=0.55623843730961797, filtered Y=0.12723949180475988
+PASS HOST portable double baguette/quartz (isotropic): paths=13152, primary=2967, surfaces=10885, TIR=4687, medium=0, depth=0, Y=0.26614507776231511, filtered Y=0.07490590513634246
+PASS HOST portable double trillion/moissanite (isotropic): paths=13152, primary=3731, surfaces=33100, TIR=25519, medium=0, depth=0, Y=0.33183987207965876, filtered Y=0.077148240689298805
+PASS HOST portable float source half-power/Malus: half=0, parallel=3.2627086825518541e-08, crossed=3.2627087075746745e-08, diagonal=5.646723561943079e-09
+PASS HOST portable float source-filtered first reflection: s/unpolarized=0.99981039596331212, p/unpolarized=0.00036292384210763912
+PASS HOST portable float dark field: matched peak=0, gem peak=3.6460298349499727, source+analyzer sum error=2.5294895660313458e-15, contrast=1.5721683501291956
+PASS HOST portable float oval/quartz (isotropic): paths=13152, primary=3467, surfaces=11894, TIR=4644, medium=0, depth=0, Y=0.26246097981266325, filtered Y=0.065857939668685361
+PASS HOST portable float pear/moissanite (isotropic): paths=13152, primary=3345, surfaces=29200, TIR=22280, medium=0, depth=0, Y=0.34346038928557304, filtered Y=0.08705210658058482
+PASS HOST portable float marquise/quartz (isotropic): paths=13152, primary=2693, surfaces=9519, TIR=3872, medium=0, depth=0, Y=0.17798699795217623, filtered Y=0.042234768632606022
+PASS HOST portable float asscher/moissanite (isotropic): paths=13152, primary=5899, surfaces=53081, TIR=41335, medium=0, depth=0, Y=0.5562383777834351, filtered Y=0.12723948577782021
+PASS HOST portable float baguette/quartz (isotropic): paths=13152, primary=2967, surfaces=10886, TIR=4688, medium=0, depth=0, Y=0.26721058023996902, filtered Y=0.075120848950750732
+PASS HOST portable float trillion/moissanite (isotropic): paths=13152, primary=3731, surfaces=33100, TIR=25519, medium=0, depth=0, Y=0.33183968050570306, filtered Y=0.077148200898276051
+PASS new v0.5 HOST fixture analogue in both precisions; old full-scene fixture not run
+[run exit 0]
+Executable SHA-256: fdc53ed09ceb14fb6dcc89b5a7e247776c4ae26f339c0bba027026b048757af2
+
+FMA HOST VARIANT
+$ g++ -std=c++20 -O3 -DNDEBUG -Wall -Wextra -Wpedantic -I/workspace/scratch/a9f5be85dd34/GemTrace/include -mavx2 -mfma -ffp-contract=fast /tmp/gemtrace-v05-hip-review/host_fixtures.cpp /workspace/scratch/a9f5be85dd34/GemTrace/build-cmake-v05/libgemtrace_core.a -pthread -o /tmp/gemtrace-v05-hip-review/host_fma
+[compile exit 0; compiler output empty]
+$ /tmp/gemtrace-v05-hip-review/host_fma
+HOST ONLY: new v0.5 native-fixture analogue; no GPU execution
+ABI SourcePolarizer float=28 double=56; SceneView float=560 double=952
+PASS HOST portable double source half-power/Malus: half=0, parallel=4.6052325332627425e-16, crossed=2.8788695383127163e-17, diagonal=5.5262790399152914e-16
+PASS HOST portable double source-filtered first reflection: s/unpolarized=0.99981039920045289, p/unpolarized=0.00036291026404499434
+PASS HOST portable double dark field: matched peak=0, gem peak=3.646028585514808, source+analyzer sum error=2.7494462753276936e-15, contrast=1.5721678319646486
+PASS HOST portable double oval/quartz (isotropic): paths=13152, primary=3467, surfaces=11894, TIR=4644, medium=0, depth=0, Y=0.2624608772827341, filtered Y=0.065857924487141825
+PASS HOST portable double pear/moissanite (isotropic): paths=13152, primary=3345, surfaces=29203, TIR=22282, medium=0, depth=0, Y=0.34310525572520673, filtered Y=0.086910633594868295
+PASS HOST portable double marquise/quartz (isotropic): paths=13152, primary=2693, surfaces=9519, TIR=3872, medium=0, depth=0, Y=0.17798714560056814, filtered Y=0.042234767467646088
+PASS HOST portable double asscher/moissanite (isotropic): paths=13152, primary=5899, surfaces=53102, TIR=41356, medium=0, depth=0, Y=0.55623843730961764, filtered Y=0.12723949180475952
+PASS HOST portable double baguette/quartz (isotropic): paths=13152, primary=2967, surfaces=10885, TIR=4687, medium=0, depth=0, Y=0.26614507776231472, filtered Y=0.074905905136342349
+PASS HOST portable double trillion/moissanite (isotropic): paths=13152, primary=3731, surfaces=33100, TIR=25519, medium=0, depth=0, Y=0.33183987207965737, filtered Y=0.077148240689298236
+PASS HOST portable float source half-power/Malus: half=0, parallel=2.9003551329118247e-08, crossed=2.9003550981988667e-08, diagonal=9.3746368225472838e-09
+PASS HOST portable float source-filtered first reflection: s/unpolarized=0.99981039750736289, p/unpolarized=0.00036291573465249016
+PASS HOST portable float dark field: matched peak=0, gem peak=3.6460269295941914, source+analyzer sum error=2.5294919819103778e-15, contrast=1.5721674947635145
+PASS HOST portable float oval/quartz (isotropic): paths=13152, primary=3467, surfaces=11894, TIR=4644, medium=0, depth=0, Y=0.26246096211409803, filtered Y=0.065857947482677995
+PASS HOST portable float pear/moissanite (isotropic): paths=13152, primary=3345, surfaces=29200, TIR=22280, medium=0, depth=0, Y=0.3434604047020387, filtered Y=0.087052111992964379
+PASS HOST portable float marquise/quartz (isotropic): paths=13152, primary=2693, surfaces=9519, TIR=3872, medium=0, depth=0, Y=0.17798706728410948, filtered Y=0.042234770247453444
+PASS HOST portable float asscher/moissanite (isotropic): paths=13152, primary=5899, surfaces=53102, TIR=41356, medium=0, depth=0, Y=0.55623832712838184, filtered Y=0.12723947740317265
+PASS HOST portable float baguette/quartz (isotropic): paths=13152, primary=2967, surfaces=10886, TIR=4688, medium=0, depth=0, Y=0.26721054937870276, filtered Y=0.075120841791099111
+PASS HOST portable float trillion/moissanite (isotropic): paths=13152, primary=3731, surfaces=33100, TIR=25519, medium=0, depth=0, Y=0.33183969992763418, filtered Y=0.077148251163472098
+PASS new v0.5 HOST fixture analogue in both precisions; old full-scene fixture not run
+[run exit 0]
+Executable SHA-256: 4ead60f6fffa23beaae4d27c666bd3e16a123294acb13d3c9ac03feeff6f0025
+
+[Every tracked host input still matches its captured hash after both runs.]
+FINAL STATUS: v0.5 actual gfx1201 HIP renderer and expanded native gate compile/link PASS; both new-fixture portable-host variants PASS; optional native gate SKIP77 and required native gate FAIL1 correctly report the absent GPU; explicit HIP requests produce no image on no-device or unsupported uniaxial errors. All previous native checks and the full 16,777,216-path seed 42 regression are preserved. Native execution of this v0.5 gate remains UNVERIFIED here and requires a supported physical GPU.
+Final test source SHA-256: 1883dd283e358fd3c0e618778c30d785bc59521a13384abfb0826ae51cbb3dd8
+Test source and this evidence record are frozen; no production source was changed by this validation task.

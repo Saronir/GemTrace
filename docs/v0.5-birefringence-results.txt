@@ -1,0 +1,29 @@
+GemTrace v0.5 uniaxial core and CPU transport validation
+CPU double only; no GPU execution for uniaxial mode.
+
+995d565e83cf342dc5ba5c00764114905629c6bf3acc28c18266783b672bea95  include/gemtrace/birefringence.hpp
+37b56465e9ebc4007e44a92b678dae636c40c4cc20b3f34e64ef3dcb01d811ca  src/birefringence.cpp
+60ccc0c11cf8ea3b56c09be8f4a516abd0a70be144fd36f4b60e8422de158448  src/renderer_crystal.cpp
+48cd48dd3eb4e2ba70a98095107c086901206394b75fa6f542f5f286d4ff21b1  tests/test_birefringence.cpp
+
+$ make --jobserver-style=pipe BUILD_DIR=build-crystal-v05 -j3 build-crystal-v05/test_birefringence
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c tests/test_birefringence.cpp -o build-crystal-v05/test_birefringence.o
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c src/geometry.cpp -o build-crystal-v05/geometry.o
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c src/lighting.cpp -o build-crystal-v05/lighting.o
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c src/renderer_crystal.cpp -o build-crystal-v05/renderer_crystal.o
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c src/renderer.cpp -o build-crystal-v05/renderer.o
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c src/backend.cpp -o build-crystal-v05/backend.o
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c src/image.cpp -o build-crystal-v05/image.o
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c src/hip_stub.cpp -o build-crystal-v05/hip_stub.o
+g++ -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic  build-crystal-v05/test_birefringence.o build-crystal-v05/geometry.o build-crystal-v05/material.o build-crystal-v05/spectrum.o build-crystal-v05/illuminant.o build-crystal-v05/polarization.o build-crystal-v05/lighting.o build-crystal-v05/birefringence.o build-crystal-v05/renderer_crystal.o build-crystal-v05/renderer.o build-crystal-v05/backend.o build-crystal-v05/image.o build-crystal-v05/hip_stub.o -pthread -o build-crystal-v05/test_birefringence
+[exit 0]
+
+$ ./build-crystal-v05/test_birefringence
+PASS isotropic Fresnel/Snell limit and coherent TIR with evanescent boundary fields
+PASS analytic calcite walk-off, real slab ray separation and exact optic-axis degeneracy
+PASS random positive/negative crystals, mode conversion, Maxwell residuals, phase matching and reciprocal flux
+PASS uniaxial furnace Y=0.999373, both eigenmodes and reflected conversion, deterministic workers, absorption and scale covariance
+PASS index-matched slab T=0.449303, parallel filters=0.5, crossed filters=2.84204e-33
+PASS faceted calcite axis dependence and quartz/sapphire/ruby medium accounting
+Crystal core checks passed: 95290; max power error=5.24136e-13, boundary residual=1.40433e-15, reciprocity error=1.94289e-15
+[exit 0]

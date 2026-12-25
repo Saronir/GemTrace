@@ -1,0 +1,143 @@
+GemTrace v0.3.1: actual HIP compilation/link followup
+Recorded UTC: 2026-12-25T03:44:01.415669+00:00
+This environment has no accessible GPU. Compilation/link and no-device behavior are validated here; native numerical/performance validation remains required on the RX9070.
+The official isolated ROCm core SDK path and linker rpath below are environment-local. The real libamdhip64.so.7 is used through its ordinary libamdhip64.so developer symlink. No substitute runtime is used.
+The previous v0.3 validation records remain unchanged. CMake HIP was not repeated: this core-only wheel still lacks the hip-lang CMake development package.
+
+Input SHA-256 hashes:
+1f70bd62dd8b6f8d059bf897cfde0955284153cfaa865230bfe65cfe433d457b  src/renderer_hip.hip.cpp
+df3c852e2af16a71f5756f081574d5caaa8e148c9cad6c79806b5a5e48f92611  include/gemtrace/gpu_core.hpp
+d1cdd12bc06aa4e9579fc700f040ce61c5e798dea5089a08f6ce3449218d8942  include/gemtrace/gpu_transport.hpp
+9729f27f7878a5929ab03f0c8bfca0ff2327bd44b462993db89ed87676fc3f83  tests/test_gpu_transport.cpp
+35846f89ea584c45359acaa5af325ec85418101d453625d2953b995b3b954c0b  tests/test_gpu_runtime.cpp
+199c10b4eed5fa5419a8c861bd5c3d1d7bbf0359342107f6bf9ebe808026f422  src/main.cpp
+
+$ /workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc --version
+HIP version: 7.16.26385-0000000
+AMD clang version 24.0.0git (https://github.com/ROCm/llvm-project.git d6f6cb691863e9258034ab48c1dfce21689d5606)
+Target: x86_64-unknown-linux-gnu
+Thread model: posix
+InstalledDir: /workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/bin
+Configuration file: /workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/bin/clang++.cfg
+[exit 0; expected 0; elapsed 0.11s]
+
+$ make --jobserver-style=pipe WITH_HIP=1 BUILD_DIR=build-hip HIPCC=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc 'HIPCXXFLAGS=-O3 -DNDEBUG -std=c++20 -Wall -Wextra --rocm-device-lib-path=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode -Rpass-analysis=kernel-resource-usage' LDFLAGS=-Wl,-rpath,/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib -j2 all build-hip/test_gpu_runtime
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c src/main.cpp -o build-hip/main.o
+/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra --rocm-device-lib-path=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode -Rpass-analysis=kernel-resource-usage --offload-arch=gfx1201 -MMD -MP -x hip -c src/renderer_hip.hip.cpp -o build-hip/renderer_hip.o
+g++ -Iinclude -O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -MMD -MP -c tests/test_gpu_runtime.cpp -o build-hip/test_gpu_runtime.o
+src/renderer_hip.hip.cpp:70:0: Function Name: _ZN8gemtrace12_GLOBAL__N_116transport_kernelIdEEvNS_3gpu9SceneViewIT_EEPNS2_10PixelAccumEmii
+src/renderer_hip.hip.cpp:70:0:     TotalSGPRs: 107
+src/renderer_hip.hip.cpp:70:0:     VGPRs: 256
+src/renderer_hip.hip.cpp:70:0:     ScratchSize [bytes/lane]: 544
+src/renderer_hip.hip.cpp:70:0:     Dynamic Stack: False
+src/renderer_hip.hip.cpp:70:0:     Occupancy [waves/SIMD]: 5
+src/renderer_hip.hip.cpp:70:0:     SGPRs Spill: 258
+src/renderer_hip.hip.cpp:70:0:     VGPRs Spill: 491
+src/renderer_hip.hip.cpp:70:0:     LDS Size [bytes/block]: 0
+src/renderer_hip.hip.cpp:70:0: Function Name: _ZN8gemtrace12_GLOBAL__N_116transport_kernelIfEEvNS_3gpu9SceneViewIT_EEPNS2_10PixelAccumEmii
+src/renderer_hip.hip.cpp:70:0:     TotalSGPRs: 107
+src/renderer_hip.hip.cpp:70:0:     VGPRs: 256
+src/renderer_hip.hip.cpp:70:0:     ScratchSize [bytes/lane]: 272
+src/renderer_hip.hip.cpp:70:0:     Dynamic Stack: False
+src/renderer_hip.hip.cpp:70:0:     Occupancy [waves/SIMD]: 5
+src/renderer_hip.hip.cpp:70:0:     SGPRs Spill: 180
+src/renderer_hip.hip.cpp:70:0:     VGPRs Spill: 81
+src/renderer_hip.hip.cpp:70:0:     LDS Size [bytes/block]: 3840
+/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc -O3 -DNDEBUG -std=c++20 -Wall -Wextra --rocm-device-lib-path=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode -Rpass-analysis=kernel-resource-usage --offload-arch=gfx1201 -Wl,-rpath,/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib build-hip/main.o build-hip/geometry.o build-hip/material.o build-hip/spectrum.o build-hip/illuminant.o build-hip/polarization.o build-hip/renderer.o build-hip/backend.o build-hip/image.o build-hip/renderer_hip.o -pthread -o build-hip/gemtrace
+/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/bin/hipcc -O3 -DNDEBUG -std=c++20 -Wall -Wextra --rocm-device-lib-path=/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/amdgcn/bitcode -Rpass-analysis=kernel-resource-usage --offload-arch=gfx1201 -Wl,-rpath,/workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib build-hip/test_gpu_runtime.o build-hip/geometry.o build-hip/material.o build-hip/spectrum.o build-hip/illuminant.o build-hip/polarization.o build-hip/renderer.o build-hip/backend.o build-hip/image.o build-hip/renderer_hip.o -pthread -o build-hip/test_gpu_runtime
+[exit 0; expected 0; elapsed 17.59s]
+
+$ /workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/bin/llvm-objcopy --dump-section .hip_fatbin=/tmp/gemtrace-hip-review/v031-final/production.fatbin /workspace/scratch/a9f5be85dd34/GemTrace/build-hip/renderer_hip.o /tmp/gemtrace-hip-review/v031-final/production.host-copy.o
+
+[exit 0; expected 0; elapsed 0.01s]
+
+$ /workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/bin/clang-offload-bundler --type=o --input=/tmp/gemtrace-hip-review/v031-final/production.fatbin --list
+hip-amdgcn-amd-amdhsa--gfx1201
+host-x86_64-unknown-linux-gnu-
+[required text 'hip-amdgcn-amd-amdhsa--gfx1201': True]
+[exit 0; expected 0; elapsed 0.01s]
+
+$ /workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/bin/clang-offload-bundler --type=o --input=/tmp/gemtrace-hip-review/v031-final/production.fatbin --targets=hip-amdgcn-amd-amdhsa--gfx1201 --output=/tmp/gemtrace-hip-review/v031-final/production.gfx1201.hsaco --unbundle
+
+[exit 0; expected 0; elapsed 0.01s]
+
+$ /workspace/scratch/a9f5be85dd34/.gemtrace-hip-sdk/lib/python3.12/site-packages/_rocm_sdk_core/lib/llvm/bin/llvm-readobj --notes /tmp/gemtrace-hip-review/v031-final/production.gfx1201.hsaco
+[exit 0; expected 0; elapsed 0.01s]
+
+Actual gfx1201 code-object resources (compiler values, not measured occupancy/performance):
+{
+  "scope": "Offline actual gfx1201 device compilation only; no native execution or speedup inference",
+  "input_sha256": {
+    "src/renderer_hip.hip.cpp": "1f70bd62dd8b6f8d059bf897cfde0955284153cfaa865230bfe65cfe433d457b",
+    "include/gemtrace/gpu_core.hpp": "df3c852e2af16a71f5756f081574d5caaa8e148c9cad6c79806b5a5e48f92611",
+    "include/gemtrace/gpu_transport.hpp": "d1cdd12bc06aa4e9579fc700f040ce61c5e798dea5089a08f6ce3449218d8942",
+    "tests/test_gpu_transport.cpp": "9729f27f7878a5929ab03f0c8bfca0ff2327bd44b462993db89ed87676fc3f83",
+    "tests/test_gpu_runtime.cpp": "35846f89ea584c45359acaa5af325ec85418101d453625d2953b995b3b954c0b",
+    "src/main.cpp": "199c10b4eed5fa5419a8c861bd5c3d1d7bbf0359342107f6bf9ebe808026f422"
+  },
+  "actual_block_threads": 64,
+  "code_object_sha256": "b202a1aa5bd1de80fd1876d45496b89c2833da9e3e8b63b00a2b4fb2a5778771",
+  "kernels": {
+    "double": {
+      "name": "_ZN8gemtrace12_GLOBAL__N_116transport_kernelIdEEvNS_3gpu9SceneViewIT_EEPNS2_10PixelAccumEmii",
+      "group_segment_fixed_size": 0,
+      "kernarg_segment_size": 984,
+      "max_flat_workgroup_size": 64,
+      "private_segment_fixed_size": 544,
+      "sgpr_count": 107,
+      "sgpr_spill_count": 258,
+      "vgpr_count": 256,
+      "vgpr_spill_count": 491,
+      "wavefront_size": 32,
+      "uses_dynamic_stack": false,
+      "compiler_occupancy_waves_per_simd": 5
+    },
+    "float": {
+      "name": "_ZN8gemtrace12_GLOBAL__N_116transport_kernelIfEEvNS_3gpu9SceneViewIT_EEPNS2_10PixelAccumEmii",
+      "group_segment_fixed_size": 3840,
+      "kernarg_segment_size": 712,
+      "max_flat_workgroup_size": 64,
+      "private_segment_fixed_size": 272,
+      "sgpr_count": 107,
+      "sgpr_spill_count": 180,
+      "vgpr_count": 256,
+      "vgpr_spill_count": 81,
+      "wavefront_size": 32,
+      "uses_dynamic_stack": false,
+      "compiler_occupancy_waves_per_simd": 5
+    }
+  }
+}
+
+$ /workspace/scratch/a9f5be85dd34/GemTrace/build-hip/gemtrace --version
+GemTrace 0.3.1
+[required text 'GemTrace 0.3.1': True]
+[exit 0; expected 0; elapsed 0.03s]
+
+$ /workspace/scratch/a9f5be85dd34/GemTrace/build-hip/gemtrace devices
+CPU reference: available (double precision)
+HIP backend: compiled
+No HIP devices detected
+[required text 'No HIP devices detected': True]
+[exit 0; expected 0; elapsed 0.03s]
+
+$ /workspace/scratch/a9f5be85dd34/GemTrace/build-hip/test_gpu_runtime
+SKIP: No HIP device detected; GPU execution has not been validated
+[required text 'No HIP device detected': True]
+[exit 77; expected 77; elapsed 0.03s]
+
+$ /workspace/scratch/a9f5be85dd34/GemTrace/build-hip/test_gpu_runtime --require-device
+FAIL: No HIP device detected; GPU execution has not been validated
+[required text 'No HIP device detected': True]
+[exit 1; expected 1; elapsed 0.03s]
+
+$ /workspace/scratch/a9f5be85dd34/GemTrace/build-hip/gemtrace render --backend hip --width 2 --height 2 --spp 1 --output /tmp/gemtrace-hip-review/v031-final/unavailable-device.png
+GemTrace: round, diamond, 2x2, 1 spectral paths/pixel; backend=hip
+GemTrace error: No HIP GPU is available. Check the AMD driver and device access, or explicitly select --backend cpu.
+[required text 'No HIP GPU is available': True]
+[exit 1; expected 1; elapsed 0.03s]
+
+[Explicit HIP render produced no output image.]
+[All input hashes unchanged across this validation.]
+PASS: real gfx1201 float/double device compilation, host linking, 64-thread launch contract, version, device listing, optional/required no-device gates, and explicit HIP failure without output.
+NOT VALIDATED HERE: GPU kernel execution, native correctness of the new full-scene gate, or native timing improvement. The extended native gate must be run on the user RX9070.
