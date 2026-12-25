@@ -22,7 +22,7 @@ import webbrowser
 
 ROOT = Path(__file__).resolve().parents[1]
 HTML = Path(__file__).with_name("viewer.html")
-VERSION = "0.5.0"
+VERSION = "0.5.1"
 ENUMS = {
     "cut": ["round", "old-european", "emerald", "cushion", "radiant",
             "oval", "pear", "marquise", "asscher", "baguette", "trillion"],

@@ -136,6 +136,20 @@ void general_checks() {
     }
     std::cout<<"PASS random positive/negative crystals, mode conversion, Maxwell residuals, phase matching and reciprocal flux\n";
 }
+// Zircon-like positive uniaxial medium. The old formula loses significant
+// digits in both the extraordinary eigenvector and reflected modal roots.
+void axial_grazing_checks() {
+    const crystal::Medium medium{1.93,1.99,{0,1,0}},air;
+    for(int exponent=2;exponent<=12;++exponent) {
+        const double t=std::pow(10.,-exponent);
+        for(auto mode:{crystal::Mode::Ordinary,crystal::Mode::Extraordinary}) {
+            const auto input=crystal::eigenwave(medium,{t,1,.7*t},mode);
+            for(auto n:{normalize(Vec3{1,1,1}),Vec3{0,1,0},normalize(Vec3{1,t,0})})
+                verify(crystal::scatter_boundary(input,n,medium,air),input,n,medium,air);
+        }
+    }
+    std::cout<<"PASS near-axis and grazing zircon-like modal interfaces\n";
+}
 Mesh cube(double scale=1) {
     Mesh m;m.name="Uniaxial transport cube";
     m.vertices={{-1,-1,-1},{1,-1,-1},{1,1,-1},{-1,1,-1},{-1,-1,1},{1,-1,1},{1,1,1},{-1,1,1}};
@@ -212,15 +226,15 @@ void render_checks() {
     double difference=0;for(std::size_t i=0;i<axis_a.linear_rgb.size();++i)difference+=length(axis_a.linear_rgb[i]-axis_b.linear_rgb[i]);
     require(difference>.05,"Optic-axis orientation did not affect the faceted crystal image");
     require(axis_a.stats.primary_hits>axis_a.stats.paths/4,"Full crystal scene coverage insufficient");
-    for(const char* name:{"quartz","sapphire","ruby"}) {
+    for(const char* name:{"quartz","sapphire","ruby","amethyst","citrine","smoky-quartz","moissanite","emerald","aquamarine","zircon"}) {
         const auto image=render_crystal_cpu(round,make_material(name),c);accounting(image,c);require(mean_y(image)>0,"Empty crystal image");
     }
-    std::cout<<"PASS faceted calcite axis dependence and quartz/sapphire/ruby medium accounting\n";
+    std::cout<<"PASS faceted calcite axis dependence and all paired-index material accounting\n";
 }
 } // namespace
 int main() {
     try {
-        isotropic_checks();walkoff_checks();general_checks();render_checks();
+        isotropic_checks();walkoff_checks();general_checks();axial_grazing_checks();render_checks();
         std::cout<<"Crystal core checks passed: "<<checks<<"; max power error="<<worst_energy
                  <<", boundary residual="<<worst_residual<<", reciprocity error="<<worst_reciprocity<<'\n';
     } catch(const std::exception& e) {std::cerr<<"Birefringence test failed: "<<e.what()<<'\n';return 1;}

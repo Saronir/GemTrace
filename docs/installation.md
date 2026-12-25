@@ -1,4 +1,4 @@
-# Install v0.5.0 in your development directory
+# Install v0.5.1 in your development directory
 
 The recommended working location is **`~/projects/dev/GemTrace`**. Keep the
 downloaded archive in Downloads and extract it into a temporary staging folder;
@@ -14,7 +14,7 @@ replacing its source directory. Then:
 
 ```bash
 gemtrace_stage="$(mktemp -d -t gemtrace-release-XXXXXX)"
-unzip ~/Downloads/GemTrace-v0.5.0.zip -d "$gemtrace_stage"
+unzip ~/Downloads/GemTrace-v0.5.1.zip -d "$gemtrace_stage"
 python3 "$gemtrace_stage/GemTrace/tools/install.py"
 
 cd ~/projects/dev/GemTrace
@@ -36,24 +36,24 @@ replace a graphics driver. To enable the RX 9070, follow
 [gpu-setup.md](gpu-setup.md), then build the separate `build-hip/gemtrace`
 executable. Both builds can coexist in the development directory.
 
-## Update an existing v0.4.0 working tree
+## Update an existing v0.5.0 working tree
 
-The incremental **`GemTrace-v0.5.0.patch`** applies to the original v0.4.0 source
+The incremental **`GemTrace-v0.5.1.patch`** applies to the original v0.5.0 source
 release and keeps the project in place at `~/projects/dev/GemTrace`. It uses
 `a/` and `b/` paths, so apply it with `-p1` from the project root. Stop the
 viewer with **Ctrl+C**, then check the patch before applying it:
 
 ```bash
 cd ~/projects/dev/GemTrace
-patch --dry-run --forward -p1 < ~/Downloads/GemTrace-v0.5.0.patch &&
-patch --forward -p1 < ~/Downloads/GemTrace-v0.5.0.patch
+patch --dry-run --forward -p1 < ~/Downloads/GemTrace-v0.5.1.patch &&
+patch --forward -p1 < ~/Downloads/GemTrace-v0.5.1.patch
 ```
 
 If the dry run reports a rejected hunk, resolve the difference with your local
 edits before applying the update. Do not force a patch against a different
 source version. Existing renders, Git history and build directories are not
 part of the patch. If a different base version or substantial local edits make
-the patch unsuitable, use the full **`GemTrace-v0.5.0.zip`** and the installer
+the patch unsuitable, use the full **`GemTrace-v0.5.1.zip`** and the installer
 above; the existing project is preserved in a dated backup as described below.
 
 Rebuild and check the CPU executable and interface first:
@@ -81,12 +81,12 @@ If the earlier build used an explicit `HIPCC=/path/to/hipcc`, supply that same
 value to both Make invocations. The `gpu-check` target builds and runs the
 native runtime test with a required device; a missing GPU is an error rather
 than a passing validation result. The version output should read
-**GemTrace 0.5.0**. Existing SDK setup and device-selection guidance remains in
+**GemTrace 0.5.1**. Existing SDK setup and device-selection guidance remains in
 [gpu-setup.md](gpu-setup.md).
 
-**Native v0.5.0 validation must run on your machine.** The release's CPU and
+**Native v0.5.1 validation must run on your machine.** The release's CPU and
 host-side checks do not establish a pass on your GPU, and earlier v0.3.1 GPU
-results do not validate the rebuilt v0.5.0 kernels. After the native gate
+results do not validate the rebuilt v0.5.1 kernels. After the native gate
 passes, rerun the benchmark if you want current timing and numerical
 comparisons:
 
@@ -94,7 +94,7 @@ comparisons:
 python3 tools/benchmark_gpu.py --device auto
 ```
 
-Use the generated reports for v0.5.0 performance conclusions; no speedup is
+Use the generated reports for v0.5.1 performance conclusions; no speedup is
 implied by this feature update. Restart the viewer with the rebuilt executable:
 
 ```bash
@@ -104,7 +104,7 @@ python3 tools/viewer.py --binary build-hip/gemtrace
 For CPU use, start it with `--binary build/gemtrace` instead. An unspecified
 binary makes the launcher prefer an existing `build-hip/gemtrace`, so rebuilding
 only the CPU executable can leave the viewer using an older HIP build. Check
-that the page header says **v0.5.0** and that **Dark field**, source polarizer,
+that the page header says **v0.5.1** and that **Dark field**, source polarizer,
 crystal mode and the six new cuts appear in the controls. Refreshing a browser tab alone
 does not reload an old Python server or rebuild either executable.
 

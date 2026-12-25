@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1 — Crystal boundary robustness
+
+- Reformulated extraordinary electric eigenvectors to avoid near-axis cancellation.
+- Evaluated reflected-mode roots relative to the incident modal dispersion surface, avoiding cancellation at grazing incidence.
+- Preserved strict Maxwell flux and field continuity checks; added detailed failure diagnostics and near-axis/grazing tests.
+- Expanded faceted crystal regression renders to all eleven paired-index materials.
+
 ## 0.5.0 — 2026-12-24
 
 - Added a camera-opposite annular dark-field environment, with a fixed dark

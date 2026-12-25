@@ -2,7 +2,7 @@
 
 **A C++20 spectral path tracer for gemstone materials and faceted geometry.**
 
-Version **0.5.0** traces visible wavelengths through a polished gemstone,
+Version **0.5.1** traces visible wavelengths through a polished gemstone,
 including dispersion, full Stokes polarization, Fresnel reflection, total
 internal reflection with phase shifts, and distance-dependent absorption.
 Official CIE observer and D65/D50/A source tables support controlled colour
@@ -35,7 +35,7 @@ and viewer. Install the downloaded archive into **`~/projects/dev/GemTrace`**:
 
 ```bash
 gemtrace_stage="$(mktemp -d -t gemtrace-release-XXXXXX)"
-unzip ~/Downloads/GemTrace-v0.5.0.zip -d "$gemtrace_stage"
+unzip ~/Downloads/GemTrace-v0.5.1.zip -d "$gemtrace_stage"
 python3 "$gemtrace_stage/GemTrace/tools/install.py"
 
 cd ~/projects/dev/GemTrace

@@ -2,6 +2,8 @@
 #include "gemtrace/lighting.hpp"
 #include "gemtrace/source_polarization.hpp"
 #include "gemtrace/renderer.hpp"
+#include <sstream>
+#include <iomanip>
 #include "gemtrace/spectrum.hpp"
 #include <algorithm>
 #include <atomic>
@@ -89,7 +91,11 @@ double crystal_path(Ray ray,const Bvh& bvh,const crystal::Medium& medium,double 
             if(weight==0) {++stats.absorbed;return radiance;}
         }
         const Vec3 normal=inside ? hit.outward_normal : -hit.outward_normal;
-        const auto boundary=crystal::scatter_boundary(wave,normal,inside?medium:air,inside?air:medium);
+        crystal::BoundaryResult boundary;
+        try {boundary=crystal::scatter_boundary(wave,normal,inside?medium:air,inside?air:medium);}
+        catch(const std::exception& e) {
+            throw std::runtime_error(std::string(e.what())+" [depth="+std::to_string(depth)+", inside="+(inside?"true":"false")+"]");
+        }
         if(inside&&boundary.transmitted_power==0) ++stats.tir_events;
         double available=boundary.power_sum;
         if(depth==0) {
@@ -183,7 +189,13 @@ RenderResult render_crystal_cpu(const Mesh& mesh,const Material& material,const 
                             if(!std::isfinite(no)||!std::isfinite(ne)||no<1||ne<1||!std::isfinite(absorption)||absorption<0||
                                !std::isfinite(source)||source<0) throw std::invalid_argument("Invalid paired-index crystal spectrum");
                             ++local.paths;Rng path_rng(packet_seed);
-                            const double response=crystal_path(ray,bvh,{no,ne,axis},absorption,environment,filter,c,camera.right,epsilon,path_rng,local);
+                            double response;
+                            try {response=crystal_path(ray,bvh,{no,ne,axis},absorption,environment,filter,c,camera.right,epsilon,path_rng,local);}
+                            catch(const std::exception& e) {
+                                std::ostringstream message;
+                                message<<std::setprecision(17)<<e.what()<<" [pixel="<<x<<","<<y<<" sample="<<base+lane<<" wavelength_nm="<<wavelength<<" seed="<<c.seed<<"]";
+                                throw std::runtime_error(message.str());
+                            }
                             if(!std::isfinite(response)||response<0) throw std::runtime_error("Invalid crystal radiance");
                             sum+=cie_xyz(wavelength)*(response*source*wavelength_weight);
                         }

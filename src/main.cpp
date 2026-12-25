@@ -117,7 +117,7 @@ gt::RenderConfig render_config(const Args& a) {
     return c;
 }
 void help() {
-    std::cout<<R"(GemTrace 0.5.0 — polarized spectral gemstone path tracer (C++20 + optional HIP)
+    std::cout<<R"(GemTrace 0.5.1 — polarized spectral gemstone path tracer (C++20 + optional HIP)
 
 Usage:
   gemtrace render [options]        Render PNG plus a reproducibility JSON sidecar
@@ -197,7 +197,7 @@ void report_json(const std::filesystem::path& path,const Args& a,const gt::Mesh&
                  const gt::RenderResult& r) {
     const auto ms=gt::inspect_mesh(mesh);const auto b=gt::bounds(mesh);const auto& s=r.stats;
     parent(path);std::ofstream out(path);out<<std::setprecision(12)<<std::boolalpha;
-    out<<"{\n  \"version\": \"0.5.0\",\n  \"units\": \"mm, nm, mm^-1\",\n";
+    out<<"{\n  \"version\": \"0.5.1\",\n  \"units\": \"mm, nm, mm^-1\",\n";
     out<<"  \"cut\": "<<quote(a.has("mesh")?"imported":a.text("cut","round"))<<",\n  \"mesh_input\": "<<quote(a.text("mesh",""))<<",\n";
     out<<"  \"material\": "<<quote(m.name)<<",\n  \"material_description\": "<<quote(m.description)<<",\n  \"material_csv\": "<<quote(a.text("material-csv",""))<<",\n";
     out<<"  \"geometry\": {\"vertices\": "<<ms.vertices<<", \"triangles\": "<<ms.triangles<<", \"facets\": "<<ms.facets
@@ -255,7 +255,7 @@ int main(int argc,char** argv) {
     try {
         if(argc<2||std::string(argv[1])=="--help"||std::string(argv[1])=="help") {help();return 0;}
         const std::string command=argv[1];
-        if(command=="--version") {std::cout<<"GemTrace 0.5.0\n";return 0;}
+        if(command=="--version") {std::cout<<"GemTrace 0.5.1\n";return 0;}
         if(command!="render"&&command!="inspect"&&command!="export"&&command!="spectrum"&&command!="materials"&&command!="illuminant"&&command!="illuminants"&&command!="devices")throw std::invalid_argument("Unknown command: "+command);
         if(argc==3&&std::string(argv[2])=="--help"){help();return 0;}
         const Args a(argc,argv,2);
@@ -273,7 +273,7 @@ int main(int argc,char** argv) {
             if(a.has("output")) {
                 const std::filesystem::path path=a.text("output","");parent(path);
                 std::ofstream out(path);
-                out<<"{\n  \"version\": \"0.5.0\",\n  \"cpu_available\": true,\n  \"hip_compiled\": "<<(compiled?"true":"false")
+                out<<"{\n  \"version\": \"0.5.1\",\n  \"cpu_available\": true,\n  \"hip_compiled\": "<<(compiled?"true":"false")
                    <<",\n  \"hip_runtime_error\": "<<quote(error)<<",\n  \"devices\": [";
                 for(std::size_t i=0;i<devices.size();++i) {
                     const auto& d=devices[i];

@@ -2,6 +2,8 @@
 #include <algorithm>
 #include <limits>
 #include <stdexcept>
+#include <sstream>
+#include <iomanip>
 
 namespace gemtrace::crystal {
 namespace {
@@ -45,18 +47,35 @@ ModeField make_mode(const Medium& m,Field q,Mode mode,Vec3 fallback) {
         e=field(fallback);
     } else if(mode==Mode::Ordinary) {
         e=cross(q,field(m.axis));
-        if(norm2(e)<1e-25*std::max(1.0,norm2(q))) e=field(fallback);
+        if(norm2(e)<1e-30*std::max(1.0,norm2(q))) e=field(fallback);
     } else {
         // An extraordinary D is in the q/axis plane and transverse to q.
         // E = axis - q (q.axis)/no^2 is the associated Maxwell eigenvector.
-        e=sub(field(m.axis),scale(q,dot(q,m.axis)/(m.ordinary*m.ordinary)));
-        if(norm2(e)<1e-25*std::max(1.0,norm2(q))) e=cross(q,field(fallback));
+        // Equivalent form using the dispersion relation, avoiding subtraction
+        // of nearly parallel unit vectors at the optic axis. q_perp is
+        // formed by cross products rather than q - axis*(axis.q).
+        const Field axis=field(m.axis);
+        const Field q_perp=cross(axis,cross(q,axis));
+        e=sub(scale(axis,dot(q_perp,q_perp)/(m.extraordinary*m.extraordinary)),
+              scale(q_perp,dot(q,m.axis)/(m.ordinary*m.ordinary)));
+        if(norm2(e)<1e-30*std::max(1.0,norm2(q))) e=cross(q,field(fallback));
     }
     e=unit_field(e);
     return {q,e,cross(q,e),mode,imaginary_norm(q)<1e-12};
 }
-std::array<ModeField,2> outgoing_modes(const Medium& m,Vec3 qt,Vec3 normal,int sign) {
-    const Complex ordinary_z=static_cast<double>(sign)*std::sqrt(Complex(m.ordinary*m.ordinary-dot(qt,qt),0));
+std::array<ModeField,2> outgoing_modes(const Medium& m,Vec3 qt,Vec3 normal,int sign,const Wave* incoming=nullptr) {
+    Complex ordinary_z=static_cast<double>(sign)*std::sqrt(Complex(m.ordinary*m.ordinary-dot(qt,qt),0));
+    // In the reflected half-space use the known incident dispersion
+    // surface to compute the mismatch between the two mode polynomials.
+    // This avoids subtracting nearly equal squared indices at grazing
+    // incidence, including conversion into the other eigenmode.
+    if(incoming) {
+        const double qn=dot(incoming->wavevector,normal);
+        const double perp2=dot(cross(incoming->wavevector,m.axis),cross(incoming->wavevector,m.axis));
+        const double mismatch=incoming->mode==Mode::Extraordinary ?
+            (1-m.ordinary*m.ordinary/(m.extraordinary*m.extraordinary))*perp2 : 0;
+        ordinary_z=-std::sqrt(Complex(qn*qn-mismatch,0));
+    }
     const Field qo=add(field(qt),scale(field(normal),ordinary_z));
     Vec3 s=normalize(cross(normal,qt));
     if(length(s)==0) s=tangent_axis(normal);
@@ -73,7 +92,17 @@ std::array<ModeField,2> outgoing_modes(const Medium& m,Vec3 qt,Vec3 normal,int s
     // discriminants as decaying waves rather than forcing transmission.
     const double scale_d=std::abs(b*b)+std::abs(4*a*c);
     if(discriminant<0 && discriminant>-32*std::numeric_limits<double>::epsilon()*scale_d) discriminant=0;
-    const Complex extraordinary_z=(-b+static_cast<double>(sign)*std::sqrt(Complex(discriminant,0)))/(2*a);
+    Complex extraordinary_z=(-b+static_cast<double>(sign)*std::sqrt(Complex(discriminant,0)))/(2*a);
+    if(incoming) {
+        // Solve in the offset from the known incident root; the negative
+        // derivative root has outward energy or decays into this half-space.
+        const double qn=dot(incoming->wavevector,normal);
+        const double perp2=dot(cross(incoming->wavevector,m.axis),cross(incoming->wavevector,m.axis));
+        const double mismatch=incoming->mode==Mode::Ordinary ?
+            (1/(m.extraordinary*m.extraordinary)-1/(m.ordinary*m.ordinary))*perp2 : 0;
+        const double derivative=2*dot(normal,metric(m,incoming->wavevector));
+        extraordinary_z=qn+(-derivative-std::sqrt(Complex(derivative*derivative-4*a*mismatch,0)))/(2*a);
+    }
     const Field qe=add(field(qt),scale(field(normal),extraordinary_z));
     return {make_mode(m,qo,Mode::Ordinary,s),make_mode(m,qe,Mode::Extraordinary,s)};
 }
@@ -158,7 +187,7 @@ BoundaryResult scatter_boundary(const Wave& input,Vec3 normal,const Medium& inci
     if(!std::isfinite(incoming)||!(incoming>1e-14)||dispersion_residual(incident,input)>1e-8)
         throw std::runtime_error("Invalid incident mode or grazing crystal boundary");
     const Vec3 qt=input.wavevector-normal*dot(input.wavevector,normal);
-    const auto reflected=outgoing_modes(incident,qt,normal,-1);
+    const auto reflected=outgoing_modes(incident,qt,normal,-1,&input);
     const auto refracted=outgoing_modes(transmitted,qt,normal,1);
     const std::array<ModeField,4> modes{reflected[0],reflected[1],refracted[0],refracted[1]};
     const Vec3 t1=tangent_axis(normal),t2=cross(normal,t1);
@@ -183,8 +212,8 @@ BoundaryResult scatter_boundary(const Wave& input,Vec3 normal,const Medium& inci
             // Exactly axial modes have the same k and S. Preserve their
             // coherent polarization rather than dephasing an arbitrary basis.
             const Vec3 q0=real_vector(modes[first].q),q1=real_vector(modes[first+1].q);
-            merge=length(q0-q1)<1e-12*std::max(1.0,length(q0))&&
-                  length(cross(q0,medium.axis))<1e-12*std::max(1.0,length(q0));
+            merge=length(q0-q1)<1e-15*std::max(1.0,length(q0))&&
+                  length(cross(q0,medium.axis))<1e-15*std::max(1.0,length(q0));
         }
         if(merge) {
             if(!modes[first].propagating) {result.evanescent_modes+=2;continue;}
@@ -208,7 +237,16 @@ BoundaryResult scatter_boundary(const Wave& input,Vec3 normal,const Medium& inci
     }
     if(!std::isfinite(result.power_sum)||std::abs(result.power_sum-1)>2e-8||
        !std::isfinite(result.max_boundary_residual)||result.max_boundary_residual>1e-8*std::max(1.0,std::sqrt(incoming)))
-        throw std::runtime_error("Crystal Maxwell boundary energy or field continuity failure");
+        {
+        std::ostringstream message;
+        message << std::setprecision(17) << "Crystal Maxwell boundary energy or field continuity failure: power=" << result.power_sum
+                << " residual=" << result.max_boundary_residual << " incoming=" << incoming;
+        auto v=[&](const char* label,Vec3 x){message<<" "<<label<<"=("<<x.x<<","<<x.y<<","<<x.z<<")";};
+        v("q",input.wavevector);v("normal",normal);v("axis_i",incident.axis);v("axis_t",transmitted.axis);
+        message<<" no_i="<<incident.ordinary<<" ne_i="<<incident.extraordinary<<" no_t="<<transmitted.ordinary<<" ne_t="<<transmitted.extraordinary<<" mode="<<int(input.mode);
+        for(auto e:input.electric)message<<" E="<<e;
+        throw std::runtime_error(message.str());
+    }
     return result;
 }
 } // namespace gemtrace::crystal

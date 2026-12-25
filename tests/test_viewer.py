@@ -243,7 +243,7 @@ class ApiTests(unittest.TestCase):
     def test_config_exposes_new_controls_and_preview_choices(self):
         status, report = self.call("GET", "/api/config")
         self.assertEqual(status, 200)
-        self.assertEqual(report["version"], "0.5.0")
+        self.assertEqual(report["version"], "0.5.1")
         self.assertEqual(report["defaults"]["preview-spp"], 64)
         self.assertEqual(report["options"]["preview-spp"], [24, 64, 128, 256])
         self.assertEqual(report["defaults"]["light-softness"], "auto")
@@ -342,7 +342,7 @@ class UiTests(unittest.TestCase):
         cls.controls = ControlMarkup(cls.html).controls
 
     def test_html_catalog_matches_server_and_version(self):
-        self.assertIn("v0.5.0", self.html)
+        self.assertIn("v0.5.1", self.html)
         for name, values in viewer.ENUMS.items():
             if name == "polarization":
                 continue
@@ -479,10 +479,10 @@ class CliTests(unittest.TestCase):
     def test_version_help_and_device_report_are_050(self):
         version = self.cli("--version")
         self.assertEqual(version.returncode, 0, version.stderr)
-        self.assertEqual(version.stdout.strip(), "GemTrace 0.5.0")
+        self.assertEqual(version.stdout.strip(), "GemTrace 0.5.1")
         help_text = self.cli("--help")
         self.assertEqual(help_text.returncode, 0, help_text.stderr)
-        self.assertIn("GemTrace 0.5.0", help_text.stdout)
+        self.assertIn("GemTrace 0.5.1", help_text.stdout)
         for flag in ("--light-rotation", "--light-size", "--light-fill", "--light-softness",
                      "--source-polarizer", "--birefringence", "--optic-axis-yaw", "--optic-axis-elevation", "--corner"):
             self.assertIn(flag, help_text.stdout)
@@ -491,13 +491,13 @@ class CliTests(unittest.TestCase):
         device_path = self.directory / "devices.json"
         devices = self.cli("devices", "--output", device_path)
         self.assertEqual(devices.returncode, 0, devices.stderr)
-        self.assertEqual(json.loads(device_path.read_text())["version"], "0.5.0")
+        self.assertEqual(json.loads(device_path.read_text())["version"], "0.5.1")
 
     def test_cli_default_preserves_classic_studio_and_requested_auto(self):
         result, path = self.render()
         self.assertEqual(result.returncode, 0, result.stderr)
         report = json.loads(path.read_text())
-        self.assertEqual(report["version"], "0.5.0")
+        self.assertEqual(report["version"], "0.5.1")
         settings = report["render"]
         self.assertEqual(settings["light"], "studio")
         self.assertEqual(settings["background"], "dark")
