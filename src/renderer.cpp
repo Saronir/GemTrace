@@ -1,3 +1,4 @@
+#include "camera.hpp"
 #include "gemtrace/renderer.hpp"
 #include "gemtrace/lighting.hpp"
 #include "gemtrace/source_polarization.hpp"
@@ -23,7 +24,7 @@ Illuminant illuminant_for_config(const RenderConfig& c) {
     return make_illuminant(name,c.temperature_kelvin);
 }
 namespace {
-struct SpectralPoint { Vec3 xyz; double n=1, sigma=0, source=0; };
+struct SpectralPoint { Vec3 xyz; double n=1, sigma=0, source=0, emission=0; };
 class Environment {
 public:
     explicit Environment(const RenderConfig& c) : lighting(make_lighting(c)),polarizer(make_source_polarizer(c)) {}
@@ -40,15 +41,16 @@ private:
 };
 class SpectralLut {
 public:
-    SpectralLut(const Material& m,const RenderConfig& c,const Illuminant& source)
+    SpectralLut(const Material& m,const RenderConfig& c,const Illuminant& source,const FluorescenceSource& glow)
         : material(m), config(c), illuminant(source) {
-        normalization=cie_y_integral()/photopic_integral(source);
+        normalization=cie_y_integral()/photopic_integral(source)*c.fluorescence.visible();
         const double nref=m.ior(550);
         for(int i=0;i<=400;++i) {
             const double w=380.0+i;
             const double n=nref+c.dispersion_scale*(m.ior(w)-nref);
             if(!std::isfinite(n)||n<1) throw std::invalid_argument("Dispersion scale produces an index below air or a nonfinite value");
-            points[i]={cie_xyz(w),n,m.absorption(w)*c.absorption_scale,source.relative_power(w)*normalization};
+            points[i]={cie_xyz(w),n,m.absorption(w)*c.absorption_scale+c.fluorescence.extinction(),
+                       source.relative_power(w)*normalization,glow.emission[i]};
             if(!std::isfinite(points[i].sigma)||points[i].sigma<0) throw std::invalid_argument("Invalid absorption coefficient");
         }
     }
@@ -58,7 +60,8 @@ public:
         double t=x-i;
         const auto& a=points[i]; const auto& b=points[i+1];
         SpectralPoint result{a.xyz*(1-t)+b.xyz*t,a.n*(1-t)+b.n*t,
-                             a.sigma*(1-t)+b.sigma*t,a.source*(1-t)+b.source*t};
+                             a.sigma*(1-t)+b.sigma*t,a.source*(1-t)+b.source*t,
+                             a.emission*(1-t)+b.emission*t};
         // Preserve arbitrarily spaced measured CSV features. The observer,
         // standard illuminants and analytic material presets use the 1 nm LUT.
         if(material.index_model==IndexModel::Tabulated) {
@@ -81,27 +84,7 @@ private:
     const Illuminant& illuminant;
     double normalization=1;
 };
-struct Camera {
-    Vec3 eye, forward, right, up;
-    double tan_half, aspect;
-    Camera(const Mesh& m,const RenderConfig& c) {
-        const auto bb=bounds(m);
-        const Vec3 center=(bb.lo+bb.hi)*.5;
-        const double yaw=radians(c.yaw_deg), elevation=radians(c.elevation_deg);
-        const Vec3 out{std::cos(elevation)*std::sin(yaw),std::sin(elevation),std::cos(elevation)*std::cos(yaw)};
-        forward=-out; right=normalize(cross(forward,Vec3{0,1,0})); up=cross(right,forward);
-        tan_half=std::tan(radians(c.fov_deg)*.5); aspect=static_cast<double>(c.width)/c.height;
-        double distance=0;
-        for(Vec3 v:m.vertices) {
-            const Vec3 p=v-center;
-            distance=std::max(distance,dot(p,out)+1.14*std::max(std::abs(dot(p,right))/(tan_half*aspect),std::abs(dot(p,up))/tan_half));
-        }
-        eye=center+out*distance;
-    }
-    Ray ray(double x,double y,int width,int height) const {
-        return {eye,normalize(forward+right*((2*x/width-1)*aspect*tan_half)+up*((1-2*y/height)*tan_half))};
-    }
-};
+using detail::Camera;
 struct PathResult {
     double radiance=0, weight=0, path_mm=0, surface_reflection_weight=0;
     Stokes stokes;
@@ -141,6 +124,16 @@ PathResult trace(Ray ray,const Bvh& bvh,const Environment& environment,
         if(hit.front_face==inside) { ++stats.medium_errors; return result; }
         if(inside) {
             result.path_mm+=hit.t;
+            // Integrate the isotropic source toward the camera before updating
+            // throughput. The Mueller chain includes transmission and TIR, and
+            // throughput already contains the in-medium radiance factor 1/n².
+            if(spectral.emission>0) {
+                const double distance=spectral.sigma>0 ?
+                    -std::expm1(-spectral.sigma*hit.t)/spectral.sigma : hit.t;
+                const auto light=c.polarization ? unpolarized_column(response) : Stokes{1,0,0,0};
+                result.stokes+=light*(throughput*spectral.emission*distance);
+                result.radiance=result.stokes.i;
+            }
             throughput*=std::exp(-spectral.sigma*hit.t);
             if(throughput==0) { ++stats.absorbed; return result; }
         }
@@ -254,6 +247,9 @@ void validate_render_config(const RenderConfig& c) {
     if(c.mode!="beauty"&&c.mode!="normals"&&c.mode!="pathlength"&&c.mode!="leakage"&&c.mode!="dolp"&&c.mode!="docp") throw std::invalid_argument("Unknown rendering mode");
     if(!c.polarization && (c.analyzer_enabled||c.source_polarizer_enabled||c.mode=="dolp"||c.mode=="docp")) throw std::invalid_argument("Polarizers and polarization diagnostics require --polarization on");
     if(c.analyzer_enabled&&c.mode!="beauty") throw std::invalid_argument("Use --analyzer none for diagnostic modes; they describe the light before an analyzer");
+    validate_fluorescence(c.fluorescence);
+    if(c.fluorescence.enabled()&&(c.mode!="beauty"||c.birefringence!="off"))
+        throw std::invalid_argument("N3 fluorescence requires isotropic beauty mode");
     validate_lighting_config(c);
     validate_source_polarizer_config(c);
 }
@@ -269,11 +265,13 @@ RenderResult render_cpu(const Mesh& mesh,const Material& material,const RenderCo
     const Camera camera(mesh,c);
     const Environment environment(c);
     const Illuminant source=illuminant_for_config(c);
-    const SpectralLut spectral_lut(material,c,source);
+    const auto glow=make_fluorescence(mesh,material,c.fluorescence);
+    const SpectralLut spectral_lut(material,c,source,glow);
     const auto bb=bounds(mesh);
     const double size=length(bb.hi-bb.lo), epsilon=size*1e-8;
     const double spectral_weight=400.0/cie_y_integral();
     RenderResult result; result.width=c.width;result.height=c.height;
+    result.pump=glow.budget;
     result.backend="cpu";result.precision="double";
     result.illuminant_name=source.name;
     result.illuminant_description=source.description;

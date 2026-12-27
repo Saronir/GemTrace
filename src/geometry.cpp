@@ -109,6 +109,15 @@ Vec3 superellipse_normal(Vec3 point,double exponent,double elongation) {
            std::copysign(std::pow(std::abs(z),exponent-1),z)/elongation};
     return n/dot(n,point);
 }
+// The tip of a lower half lies on the intersection of two pavilion mains.
+double lower_tip(const CutParams& p, double qmid, bool old_style=false) {
+    const double length=p.lower_half_ratio.value_or(old_style ? .54 : .70);
+    // Preserve the exact construction coefficients used before v0.8.1.
+    const double scale=length==.54 ? .46 : length==.70 ? .30 : 1-length;
+    if(scale*qmid<=p.culet_ratio)
+        throw std::invalid_argument("Lower halves reach the culet. Shorten them or reduce the culet");
+    return scale;
+}
 void brilliant_planes(std::vector<Plane>& planes,const CutParams& p,double exponent,double elongation,bool old_style) {
     const double crown=std::tan(radians(p.crown_angle_deg));
     const double pavilion=std::tan(radians(p.pavilion_angle_deg));
@@ -154,7 +163,7 @@ void brilliant_planes(std::vector<Plane>& planes,const CutParams& p,double expon
         add_face_plane(planes,ta,tb,star,true);
         add_face_plane(planes,ga,gm,star,true);
         add_face_plane(planes,gm,gb,star,true);
-        const double lower_scale=old_style?.46:.30;
+        const double lower_scale=lower_tip(p,qmid,old_style);
         Vec3 lower=mid[i]*lower_scale;
         lower.y=-g-pavilion*(1-lower_scale*qmid);
         ga.y=gb.y=gm.y=-g;
@@ -237,8 +246,9 @@ void outline_brilliant_planes(std::vector<Plane>& planes,const CutParams& p,
         add_face_plane(planes,ta,tb,star,true);
         add_face_plane(planes,ga,gm,star,true);
         add_face_plane(planes,gm,gb,star,true);
-        Vec3 lower=mid[i]*.30;
-        lower.y=-g-pavilion*(1-.30*qmid);
+        const double lower_scale=lower_tip(p,qmid);
+        Vec3 lower=mid[i]*lower_scale;
+        lower.y=-g-pavilion*(1-lower_scale*qmid);
         ga.y=gb.y=gm.y=-g;
         add_face_plane(planes,ga,gm,lower,false);
         add_face_plane(planes,gm,gb,lower,false);
@@ -415,11 +425,17 @@ Aabb bounds(const Mesh& mesh) {
 std::vector<std::string> cut_names() {
     return {"round","old-european","emerald","cushion","radiant","oval","pear","marquise","asscher","baguette","trillion"};
 }
+static bool has_lower_halves(const std::string& style) {
+    return style=="round" || style=="old-european" || style=="brilliant" ||
+           style=="round-brilliant" || style=="cushion" || style=="radiant" ||
+           style=="oval" || style=="pear" || style=="marquise";
+}
 CutParams default_cut_parameters(const std::string& style) {
     const auto names=cut_names();
     if (std::find(names.begin(),names.end(),style)==names.end() && style!="brilliant" && style!="round-brilliant")
         throw std::invalid_argument("Unknown cut: "+style);
     CutParams p;
+    if (has_lower_halves(style)) p.lower_half_ratio=style=="old-european" ? .54 : .70;
     if (style=="round" || style=="old-european" || style=="asscher") p.length_ratio=1;
     if (style=="old-european") { p.table_ratio=.43;p.crown_angle_deg=40;p.pavilion_angle_deg=41;p.culet_ratio=.07; }
     if (style=="emerald" || style=="asscher" || style=="baguette") { p.table_ratio=.64;p.crown_angle_deg=32;p.pavilion_angle_deg=43; }
@@ -445,6 +461,11 @@ Mesh make_cut(const std::string& style,const CutParams& p) {
     if (!(p.girdle_ratio>=.001 && p.girdle_ratio<=.2)) throw std::invalid_argument("Girdle ratio must be between 0.001 and 0.2");
     if (!(p.culet_ratio>=0 && p.culet_ratio<=.25 && p.culet_ratio<p.table_ratio))
         throw std::invalid_argument("Culet ratio must be between 0 and 0.25 and smaller than the table");
+    if (p.lower_half_ratio) {
+        if (!has_lower_halves(style)) throw std::invalid_argument("This cut has no adjustable lower halves");
+        if (!(*p.lower_half_ratio>=.25 && *p.lower_half_ratio<=.90))
+            throw std::invalid_argument("Lower half length must be between 0.25 and 0.90");
+    }
     if (!(p.corner_ratio>=.02 && p.corner_ratio<=.45)) throw std::invalid_argument("Corner ratio must be between 0.02 and 0.45");
     std::vector<Plane> planes;
     if (style=="round" || style=="brilliant" || style=="round-brilliant") brilliant_planes(planes,p,2,1,false);

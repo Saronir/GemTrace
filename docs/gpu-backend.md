@@ -32,7 +32,7 @@ for host checks, compilation and hardware results.
 | `--backend auto` | Uses an available GPU; otherwise uses the CPU and records the discovery reason. |
 | `--device auto` | Prefers a discrete GPU, then `gfx1201`, then larger reported memory. |
 | `--device N` | Chooses the actual device index reported by `devices`. |
-| `--precision auto` | Double on CPU, float transport on HIP. |
+| `--precision auto` | Double on CPU. HIP starts in float and replays pixels with medium errors in double on the same GPU. |
 | `--precision double` | Double geometry, ray and optical arithmetic. |
 | `--precision float` | Float geometry, ray and optical arithmetic; CPU rejects this request. |
 | `--gpu-batch-spp 64` | At most 64 wavelength paths per pixel per launch; valid multiples of 8 from 8 to 4096. |
@@ -80,6 +80,32 @@ batch resumes the same pixel's ordered sample stream. Progress is reported
 between launches. After the final batch, one film download supplies the CPU
 output conversion and PNG/PFM/JSON writers. The normal Python viewer continues
 to invoke the C++ program; Python does not perform the transport.
+
+### Diagnosing a geometry/medium consistency failure
+
+The progress bar tracks batches. GemTrace checks medium consistency after
+downloading the film. A failure reported at 100% can come from any batch.
+The failed pixel and sample coordinates in the error message start at zero.
+
+Use **Compute → Precision → Automatic** for the recovery path. If the float
+pass reports a medium error, the renderer uploads the original mesh in double
+precision and retraces only the affected pixels. Each pixel starts again at
+sample zero with the same seed, image coordinates, packet order, camera,
+illumination and optical settings. The compact replay runs on the same HIP
+device. The renderer replaces whole pixel accumulators only after every
+replacement is finite and accounts for every requested path. If that check
+fails, the job fails. Kernel errors, allocation failures and invalid spectral
+samples are ineligible for recovery.
+
+The viewer and CLI report successful replays in the compute message. When a
+replay occurs, the JSON statistics include `replayed_pixels` and
+`float_medium_errors`. The final path totals count each requested sample once.
+Measurement and search metrics sum the two replay counters over spectral passes.
+Use explicit **Float** or **Double** to diagnose a single precision without
+automatic replay. Keep the full error line, preset, camera angles, resolution
+and sample count for a reproducible report.
+
+### Mesh traversal
 
 The BVH stores a subtree escape index in each node, enabling traversal without
 a per-ray stack or a fixed stack-depth cap. Intersection work currently runs as
@@ -179,5 +205,7 @@ Installation, driver/device checks and precise Ubuntu 26.04.1 instructions are
 in [gpu-setup.md](gpu-setup.md). GPU transport still uses scalar index curves
 for anisotropic materials. Coloured absorption is illustrative. Experimental
 uniaxial transport is available on CPU double; neither path includes roughness,
-inclusions, fluorescence, metal settings or a receiving surface for external
-caustics. See [birefringence.md](birefringence.md) for its additional limits.
+inclusions, metal settings or a receiving surface for external
+caustics. The [diamond fluorescence model](fluorescence.md) computes the UV
+power budget in CPU double, then integrates emission on the selected device
+using the same spectral table as the CPU renderer. See [birefringence.md](birefringence.md) for its additional limits.

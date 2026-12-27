@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <unordered_map>
@@ -187,6 +188,39 @@ int main() {
             const auto restats=inspect_mesh(restored);
             check(restats.triangles==stats.triangles && restats.facets==stats.facets,style+" OBJ topology roundtrip");
             check(std::abs(restats.volume_mm3-stats.volume_mm3)<1e-8,style+" OBJ volume roundtrip");
+        }
+        // In plan view eight pavilion junctions must move with the length
+        // control. A culet truncates the mains without moving those tips.
+        for(const std::string style:{"round","old-european"}) {
+            auto p=default_cut_parameters(style);
+            check(*p.lower_half_ratio==(style=="round"?.70:.54),"Lower-half defaults");
+            for(double half:{.4,.5,.6,.78})for(double culet:{0.,.02,.1}) {
+                p.lower_half_ratio=half;p.culet_ratio=culet;
+                const auto mesh=make_cut(style,p);
+                const double radius=p.diameter_mm*.5;
+                int tips=0;
+                for(const auto& v:mesh.vertices)
+                    if(v.y<0&&std::abs(std::hypot(v.x,v.z)/radius-(1-half))<1e-9)++tips;
+                check(tips==8,"Incorrect projected lower half length");
+                const auto stats=inspect_mesh(mesh);
+                check(stats.facets==(culet>0?74u:73u)&&stats.convex&&stats.watertight,"Brilliant topology");
+                planar_facets(mesh,style);
+            }
+            p.lower_half_ratio=.90;p.culet_ratio=.12;
+            must_throw([&]{make_cut(style,p);},"Lower halves clipped by culet");
+            for(double bad:{.0,.24,.91,std::numeric_limits<double>::quiet_NaN()}) {
+                p.lower_half_ratio=bad;
+                must_throw([&]{make_cut(style,p);},"Invalid lower-half length");
+            }
+        }
+        for(const auto& style:cut_names()) {
+            auto p=default_cut_parameters(style);
+            const bool supported=p.lower_half_ratio.has_value();
+            const auto reference=inspect_mesh(make_cut(style,p)).volume_mm3;
+            p.lower_half_ratio=.5;
+            if(supported)check(std::abs(inspect_mesh(make_cut(style,p)).volume_mm3-reference)>1e-6,
+                               style+" lower half had no effect");
+            else must_throw([&]{make_cut(style,p);},style+" accepted lower halves");
         }
         new_cut_checks(rng);
         // A tetrahedron uses negative indices and slash-form indices; wholly reversed winding is repaired.

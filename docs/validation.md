@@ -1,5 +1,9 @@
 # GemTrace v0.5.0 validation
 
+[v0.9.0 validation](validation-v0.9.0.md) covers the matched angular searches, sensitivity experiments, ASET comparison, regression tests and hardware status.
+
+See [v0.8.1 validation](validation-v0.8.1.md) for the OEC experiment and constraint tests, and [v0.8.0 validation](validation-v0.8.0.md) for fluorescence optimization, maps and the HIP build. [v0.7.0 validation](validation-v0.7.0.md) covers the N3 model. For maximum fire with a return constraint, see [v0.6.2 validation](validation-v0.6.2.md). The earlier [v0.6.1 results](validation-v0.6.1.md) cover the original optical metrics and optimizer.
+
 **All 12 optimized host suites and all 12 CMake CPU tests pass.** New geometry,
 source-polarizer and crystal-transport tests also pass host AddressSanitizer and
 UndefinedBehaviorSanitizer. The viewer passes 30 request, HTTP, JavaScript and

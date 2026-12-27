@@ -98,6 +98,20 @@ Stokes output at adjacent representable critical-angle cosines. Very small
 transmission, nearly extinguished analyzers, and path changes at triangle edges
 require absolute as well as relative error measures.
 
+The transport refines an internal high-to-low index event when the squared
+sine of incidence is within 16 machine epsilons of the squared critical
+sine. It normalizes the stored ray and normal in double precision and resolves
+one set of dielectric amplitudes before sampling. The same solution supplies
+the TIR decision, reflected probability, transmitted cosine and polarization
+weights. This band admits both reflection and transmission according to the
+resolved angle. Ray offsets and triangle intersection tolerances are unchanged.
+
+The regression in `tests/test_gpu_transport.cpp` uses the ninth surface of a
+0° elevation Asscher path. The original preview sample selected reflection.
+Replaying that camera ray and index with path RNG seed 259 selects the
+transmission branch that failed in the original host build with fused
+multiply-add. The separate device test exercises ordinary viewer sampling.
+
 ## Random numbers and reproducibility
 
 `Rng` uses the same SplitMix64 recurrence and double-uniform conversion as

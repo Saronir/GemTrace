@@ -8,21 +8,141 @@
 :root{color-scheme:dark;--bg:#10120f;--panel:#191c17;--line:#30372b;--muted:#9da792;--ink:#edf0e8;--accent:#d5e6ad;--gold:#dfbe8c}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select{font:inherit}button,a,input,select{outline-offset:4px}button{cursor:pointer}header{height:76px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 30px;gap:20px}.brand{display:flex;gap:13px;align-items:center}.mark{width:35px;height:35px;color:var(--accent)}h1{font-size:21px;margin:0;font-weight:590;letter-spacing:-.6px}.subtitle{font-size:10px;text-transform:uppercase;letter-spacing:2.2px;color:var(--muted);margin-top:2px}.version{border:1px solid var(--line);border-radius:30px;padding:6px 12px;font-size:11px;color:var(--muted)}.layout{max-width:1700px;margin:auto;display:grid;grid-template-columns:310px minmax(300px,1fr);min-height:calc(100vh - 76px)}aside{padding:25px 22px 32px;border-right:1px solid var(--line);background:var(--panel)}section.controls{margin-bottom:26px}.section-label{display:flex;gap:9px;align-items:center;margin:0 0 13px;font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted)}.section-label span{color:#6c785f;font-variant-numeric:tabular-nums}label{display:block;font-size:12px;color:#c0c8b7;margin-bottom:6px}select,input[type=number]{width:100%;border:1px solid #3b4334;border-radius:7px;background:#11150f;color:var(--ink);padding:10px 11px;min-width:0}select{appearance:auto}input[type=number]{padding:8px 10px}select:focus,input:focus{border-color:var(--accent)}.field{margin-bottom:12px}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.hint{font-size:11px;color:var(--muted);line-height:1.55;margin-top:8px}.range-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.range-head label{margin:0}.range-head output{font-variant-numeric:tabular-nums;color:var(--gold);font-size:12px}input[type=range]{width:100%;accent-color:var(--accent);margin:8px 0}.toggle{display:flex;align-items:center;justify-content:space-between;margin:8px 0 13px}.toggle label{margin:0}.toggle input{accent-color:var(--accent);width:17px;height:17px}details{margin-top:13px}summary{color:var(--muted);font-size:12px;cursor:pointer;padding-bottom:10px}.main{min-width:0;padding:25px 30px 20px}.topline{display:flex;justify-content:space-between;align-items:start;gap:20px;margin-bottom:18px}h2{font-size:22px;letter-spacing:-.6px;font-weight:500;margin:0 0 4px}.description{font-size:12px;color:var(--muted)}.tag{border:1px solid var(--line);border-radius:30px;padding:5px 10px;font-size:11px;white-space:nowrap;color:var(--accent)}.stage{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden;min-height:330px;height:min(65vw,calc(100vh - 300px));max-height:850px;border:1px solid var(--line);border-radius:12px;background:#0b0d0b;cursor:grab;touch-action:none;user-select:none}.stage.dragging{cursor:grabbing}.stage img{display:none;width:100%;height:100%;object-fit:contain;pointer-events:none}.empty{text-align:center;color:var(--muted);padding:30px}.empty svg{width:80px;height:80px;color:#72825c;margin-bottom:13px}.empty strong{display:block;font-weight:500;color:#c7d3b8;margin-bottom:7px}.overlay{position:absolute;bottom:17px;left:18px;right:18px;display:flex;justify-content:space-between;align-items:center;gap:12px;pointer-events:none}.pill{background:#0c100dcc;border:1px solid #ffffff14;color:#c0c7b9;border-radius:30px;padding:7px 12px;font-size:11px;backdrop-filter:blur(6px)}.pill b{font-weight:500;color:var(--accent)}.image-label{position:absolute;top:16px;left:18px;font-size:10px;letter-spacing:1.8px;color:#b1baa8;pointer-events:none;background:#0b0d0b99;padding:5px 8px;border-radius:4px}.status-row{display:flex;justify-content:space-between;align-items:center;gap:20px;margin:16px 0 8px;min-height:24px}.status{display:flex;align-items:center;gap:8px;color:#c9d2bf;font-size:12px}.dot{width:6px;height:6px;background:var(--accent);border-radius:100%}.busy .dot{animation:pulse 1s ease-in-out infinite}.error .dot{background:#eeaa93}@keyframes pulse{50%{opacity:.3}}.time{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}.progress{height:2px;background:#252c21;overflow:hidden;margin-bottom:19px;border-radius:2px}.progress span{height:100%;display:block;background:var(--accent);width:0;transition:width .2s}.progress.indeterminate span{width:25%;animation:travel 1.4s ease-in-out infinite}@keyframes travel{0%{transform:translateX(-100%)}100%{transform:translateX(500%)}}.action-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.primary,.secondary,.download{padding:10px 16px;border-radius:7px;border:1px solid var(--line);font-size:12px;text-decoration:none}.primary{background:var(--accent);border-color:var(--accent);color:#1b2514;font-weight:650}.primary:hover{background:#e3f0c6}.secondary,.download{background:transparent;color:#ccd4c4}.secondary:hover,.download:hover{border-color:#7a8966}.download{margin-left:auto}.disabled{opacity:.35;pointer-events:none}.footnote{display:flex;gap:16px;justify-content:space-between;border-top:1px solid var(--line);padding-top:16px;margin-top:24px;color:var(--muted);font-size:11px}.spectrum{width:104px;height:4px;border-radius:5px;margin-top:5px;background:linear-gradient(90deg,#7357bb,#4584ce,#69aa7b,#d6d26c,#df9e54,#b95757)}.error-box{display:none;white-space:pre-wrap;overflow-wrap:anywhere;background:#321f19;color:#f0c1ab;padding:12px 15px;border:1px solid #573a2d;border-radius:7px;font:12px/1.5 ui-monospace,monospace;margin:12px 0}.quality{margin-left:auto;font-size:11px;color:var(--muted)}.micro{font-size:10px;color:#87937c}.stage-note{margin-top:9px;color:#7f8d74;font-size:11px}.quick-view{display:flex;gap:6px;margin-top:8px}.quick-view button{border:1px solid var(--line);background:transparent;color:var(--muted);font-size:11px;border-radius:5px;padding:4px 8px}.quick-view button:hover{color:var(--ink)}
 @media(min-width:1300px){.main{padding:29px 42px}}@media(max-width:850px){header{padding:0 18px;height:68px}.layout{grid-template-columns:245px 1fr}aside{padding:22px 16px}.main{padding:22px 18px}.stage{height:52vw;min-height:300px}.topline{flex-direction:column;gap:6px}h2{font-size:20px}.footnote{flex-direction:column;gap:9px}.download{margin-left:0}}@media(max-width:620px){.layout{display:flex;flex-direction:column-reverse}.main{padding:21px 15px 23px}aside{border-right:none;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:23px 18px}section.controls{margin:0}.stage{height:86vw;min-height:280px}.topline{flex-direction:row}.version{font-size:10px}.footnote{margin-top:18px}.overlay{bottom:12px;left:12px;right:12px}.pill{padding:6px 9px;font-size:10px}.mobile-hide{display:none}.section-label{font-size:10px}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+[hidden]{display:none!important}
+.workspace-nav{display:flex;flex-wrap:wrap;gap:20px;border-bottom:1px solid var(--line);margin-bottom:20px}
+.workspace-nav button{color:var(--muted);background:none;border:0;border-bottom:2px solid transparent;padding:9px 2px;font-size:13px}
+.workspace-nav button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
+button:disabled{cursor:default;opacity:.5}
+.study{margin-top:16px}
+.study h3{font-size:15px;font-weight:550;margin:20px 0 10px}
+.study-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr));gap:12px;margin:14px 0}
+.study-controls label{min-width:0;margin:0}
+.study-controls input,.study-controls select{display:block;margin-top:5px;height:37px}
+.study-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.study-head h3{margin:0}
+.maps,.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#uv-panel{margin:16px 0 24px}
+#uv-panel .metrics{margin-top:14px}
+#uv-panel figcaption{font-size:13px;color:var(--ink)}
+#uv-panel .maps figure:nth-child(2) figcaption{color:var(--accent)}
+#uv-panel:not([hidden]) + .maps{grid-template-columns:repeat(2,minmax(0,1fr));max-width:540px}
+#uv-panel:not([hidden]) + .maps figure:first-child{display:none}
+#uv-fields{padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg)}
+#uv-fields .quick-view{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+#uv-fields .quick-view button{padding:6px 2px}
+#uv-note{color:var(--accent)}
+.maps figure{margin:0;min-width:0}
+.maps img{width:100%;display:block;aspect-ratio:1;object-fit:contain;border:1px solid var(--line);background:#080a08;border-radius:9px;margin-bottom:7px}
+.maps figcaption,.metrics dt{font-size:12px;color:var(--muted)}
+.metrics{padding:0;margin:0}
+.metrics div{padding:10px 12px;background:var(--panel);border-radius:8px}
+.metrics dd{font-variant-numeric:tabular-nums;margin:4px 0 0;color:var(--accent);font-size:18px}
+.study table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+.study td,.study th{text-align:right;padding:8px 7px;border-bottom:1px solid var(--line)}
+.study th{font-weight:500;color:var(--muted)}
+.study td:first-child,.study th:first-child{text-align:left}
+.study-sub{color:var(--muted);font-size:12px;line-height:1.6;margin:7px 0 12px}
+.study-note{font-size:12px;color:var(--gold);margin:12px 0}
+.study a{color:var(--accent)}
+.study .action-row{margin:16px 0}
+.scroller{overflow:auto;max-width:100%}
+.main{min-width:0}
+#candidate-scroll{max-height:350px}
+#trade-plot{width:100%;height:210px;display:block;font-size:11px;font-variant-numeric:tabular-nums}
+#trade-plot .choice{cursor:pointer}
+#trade-plot .choice:hover,#trade-plot .choice:focus{fill:var(--gold);stroke:white;stroke-width:2}
+#trade-pass{width:auto;margin-left:5px}
+#tradeoff .study-head h3{margin:0}
+#trade-caption{margin:12px 0 6px}
+#trade-summary{grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr));margin:0 0 12px}
+#trade-summary dd{font-size:16px}
+#candidate-table .reason{color:var(--gold);text-align:left;white-space:normal;min-width:145px}
+#candidate-table .under-limit{color:var(--gold)}
+#fire-warning{margin:7px 0}
+
+#candidate-table{white-space:nowrap}
+#candidate-table th{position:sticky;top:0;background:var(--bg)}
+#candidate-table button{background:none;color:var(--accent);border:0;padding:3px 0;font-size:inherit}
+#candidate-table tr:has(button:enabled){cursor:pointer}
+#candidate-table tr:has(button:enabled):hover{background:var(--panel)}
+#candidate-table tr.chosen{background:#303b22}
+#candidate-table .chosen button{font-weight:650}
+.comparison-maps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:416px;margin:12px auto 6px;text-align:center;gap:12px}
+.comparison-maps figure{margin:0}
+.comparison-maps img{width:100%;max-width:160px;aspect-ratio:1;display:block;margin:7px auto;border:1px solid var(--line);border-radius:8px}
+.comparison-maps figcaption{font-size:12px;color:var(--muted)}
+#compare-map{width:auto;margin-left:6px}
+#comparison-body tr:nth-child(1),#comparison-body tr:nth-child(8){color:var(--accent)}
+#comparison-body tr:nth-child(2),#comparison-body tr:nth-child(8){border-top:2px solid var(--line)}
+#compare-wrap .action-row{gap:8px}
+.study .scroller{overflow-x:auto}
+#show-cuts{margin-left:6px;width:auto}
+#search-results .study-head{margin-top:16px}
+
+.pride-chip{display:inline-block;width:28px;height:16px;vertical-align:middle;border-radius:3px;margin-right:7px;background:linear-gradient(#5bcefa 20%,#f5a9b8 20% 40%,white 40% 60%,#f5a9b8 60% 80%,#5bcefa 80%)}
+#map-controls .quick-view{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#map-budget{color:var(--accent);font-variant-numeric:tabular-nums}
+#map-results{margin-top:18px}
+#map-results .study-head{align-items:center}
+#study-options,#map-results{min-width:0}
+@media(min-width:1060px){
+    #study-layout:has(#map-results:not([hidden])){display:grid;grid-template-columns:minmax(275px,1fr) minmax(0,2fr);gap:24px;align-items:start}
+    #study-layout:has(#map-results:not([hidden])) #map-controls .study-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
+    #study-layout:has(#map-results:not([hidden])) #study-options{padding:0 16px 14px;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+    #map-results{margin-top:0}
+    #map-results #map-image{max-width:min(800px,58vh)}
+}
+#map-results select{width:auto;margin-left:8px}
+#map-image{display:block;width:100%;max-width:860px;aspect-ratio:1;object-fit:contain;margin:10px auto;border-radius:10px;background:#05060a;border:1px solid var(--line)}
+#glow-note{margin:12px 0}
+#glow-note button{margin-top:8px}
+#study-progress{color:var(--accent);font-variant-numeric:tabular-nums}
+@media(max-width:850px){.study-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.maps{gap:6px}.study th,.study td{padding:7px 4px}.tag{display:none}}
+@media(max-width:500px){aside{grid-template-columns:1fr}.study-controls{gap:9px}.workspace-nav{gap:14px}.metrics dd{font-size:16px}.maps figcaption{font-size:11px}}
+.film-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;text-align:center}
+.film-pair figure{margin:0;min-width:0}
+.film-pair img,.film-pair canvas{width:100%;max-width:380px;aspect-ratio:1;display:block;background:#07090c;border-radius:12px;margin:auto}
+.film-pair figcaption{font-size:12px;color:var(--muted);margin:7px 0}
+#arc-panel,#sensitivity,#aset-match,.study-section{border-top:1px solid var(--line);margin-top:18px;padding-top:16px;min-width:0}
+#rock-position{width:100%;accent-color:var(--accent)}
+#rock-current{font-variant-numeric:tabular-nums}
+#aset-match input[type=file]{height:auto;font-size:12px;max-width:100%}
+#arc-panel .action-row{flex-wrap:wrap}
+#arc-panel button{min-width:54px}
+#diagram-links a{font-size:12px}
 </style>
 </head>
 <body>
-<header><div class="brand"><svg class="mark" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M9 6h22l7 11-18 21L2 17 9 6Z" stroke="currentColor" stroke-width="1.2"/><path d="M2 17h36M9 6l6 11 5 21 5-21 6-11M15 17l5-11 5 11" stroke="currentColor" stroke-width=".8"/></svg><div><h1>GemTrace</h1><div class="subtitle">Spectral workbench</div></div></div><span class="version">C++ renderer · v0.5.1</span></header>
+<header><div class="brand"><svg class="mark" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M9 6h22l7 11-18 21L2 17 9 6Z" stroke="currentColor" stroke-width="1.2"/><path d="M2 17h36M9 6l6 11 5 21 5-21 6-11M15 17l5-11 5 11" stroke="currentColor" stroke-width=".8"/></svg><div><h1>GemTrace</h1><div class="subtitle">Spectral workbench</div></div></div><span class="version">C++ renderer · v0.9.0</span></header>
 <div class="layout">
 <aside>
 <section class="controls"><h3 class="section-label"><span>01</span> The stone</h3>
 <div class="field"><label for="material">Material</label><select id="material"><option value="diamond">Colourless diamond</option><option value="yellow-diamond">Yellow diamond</option><option value="blue-diamond">Blue diamond</option><option value="sapphire">Blue sapphire</option><option value="ruby">Ruby</option><option value="pink-spinel">Pink spinel</option><option value="grey-spinel">Grey spinel</option><option value="clear-spinel">Colourless spinel</option><option value="fused-silica">Fused silica</option><option value="quartz">Clear quartz</option><option value="amethyst">Amethyst</option><option value="citrine">Citrine</option><option value="smoky-quartz">Smoky quartz</option><option value="calcite">Clear calcite</option><option value="moissanite">Moissanite · approximate</option><option value="emerald">Emerald · approximate</option><option value="aquamarine">Aquamarine · approximate</option><option value="peridot">Peridot · isotropic approximation</option><option value="garnet">Garnet · approximate</option><option value="zircon">Zircon · approximate</option></select></div>
 <div class="field"><label for="cut">Cut style</label><select id="cut"><option value="round">Round brilliant</option><option value="old-european">Old European</option><option value="emerald">Emerald step cut</option><option value="cushion">Cushion</option><option value="radiant">Radiant</option><option value="oval">Oval brilliant</option><option value="pear">Pear</option><option value="marquise">Marquise</option><option value="asscher">Asscher-style step cut</option><option value="baguette">Baguette step cut</option><option value="trillion">Trillion</option></select></div>
-<div class="row"><div><label for="diameter">Width · mm</label><input id="diameter" type="number" min="0.5" max="50" step="0.1" value="6.5"></div><div><label for="ratio">Length / width</label><input id="ratio" type="number" min="0.6" max="3" step="0.05" value="1.35"></div></div>
+<div class="row"><div><label for="diameter">Width · mm</label><input id="diameter" type="number" min="0.5" max="50" step="any" value="6.5"></div><div><label for="ratio">Length / width</label><input id="ratio" type="number" min="0.6" max="3" step="0.05" value="1.35"></div></div>
 <p class="hint">Parameterized cut styles. Coloured materials use illustrative absorption spectra.</p>
+<div class="field"><label for="fluorescence">Diamond fluorescence</label>
+<select id="fluorescence" aria-describedby="uv-help"><option value="off">Off</option><option value="n3">N3 · blue emission</option></select>
+<p class="hint" id="uv-help">Available for diamonds in Beauty view.</p></div>
+<div id="uv-fields" hidden>
+<div class="quick-view"><button type="button" id="uv-cut">UV cut</button><button type="button" id="uv-mixed">Mixed light</button><button type="button" id="uv-only">UV only</button></div>
+<div class="row field"><div><label for="uv-power">UV power · ×</label><input id="uv-power" type="number" min="0" max="10" step="any" value="0.1"></div>
+<div><label for="visible-scale">Visible light · ×</label><input id="visible-scale" type="number" min="0" max="1" step="any" value="1"></div></div>
+<div class="field"><div class="range-head"><label for="quantum-yield">Quantum yield</label><output id="quantum-yield-out">50%</output></div><input type="range" id="quantum-yield" min="0" max="1" step="0.01" value="0.5"></div>
+<div class="field"><div class="range-head"><label for="quenching">Quenching</label><output id="quenching-out">0%</output></div><input type="range" id="quenching" min="0" max="1" step="0.01" value="0"></div>
+<p class="hint" id="uv-note" aria-live="polite"></p>
+<div class="row field"><div><label for="n3-absorption">N3 uptake · mm⁻¹</label><input id="n3-absorption" type="number" min="0" max="100" step="any" value="0.4"></div>
+<div><label for="uv-loss">UV loss · mm⁻¹</label><input id="uv-loss" type="number" min="0" max="100" step="any" value="0"></div></div>
+<div class="field"><label for="visible-extinction">Extra visible extinction · mm⁻¹</label><input id="visible-extinction" type="number" min="0" max="100" step="any" value="0"></div>
+<p class="hint">UV loss competes with N3 absorption. Visible extinction attenuates both reflected and emitted light inside the stone. Use Measure for a matched UV comparison.</p>
+</div>
 </section>
 <section class="controls"><h3 class="section-label"><span>02</span> Light &amp; colour</h3>
 <div class="field"><label for="light">Light setup</label><select id="light" aria-describedby="light-description"><option value="soft-window" selected>Soft window</option><option value="light-tent">Light tent</option><option value="stripboxes">Stripboxes</option><option value="dark-field">Dark-field annulus</option><option value="studio">Classic studio</option><option value="daylight">Daylight field</option><option value="warm">Warm studio</option><option value="office">Office studio</option><option value="uniform">Uniform field</option></select><p class="hint" id="light-description">Broad window-style illumination with soft edges and ambient fill. Auto spectrum uses D65 daylight.</p></div>
 <div class="row field"><div><label for="light-size">Source size · ×</label><input id="light-size" type="number" min="0.25" max="4" step="0.05" value="1"></div><div><label for="light-fill">Ambient fill · ×</label><input id="light-fill" type="number" min="0" max="4" step="0.05" value="1"></div></div>
+<div class="row field"><div><label for="observer">Observer cone · °</label><input id="observer" type="number" min="0" max="60" step="any" value="0"></div>
+<div><label for="observer-opacity">Opacity · 0–1</label><input id="observer-opacity" type="number" min="0" max="1" step="any" value="1"></div></div>
+<p class="hint">Head shadow follows the camera. Set the cone half-angle to zero to turn it off.</p>
 <div class="row field"><div><label for="light-rotation">Light rotation · °</label><input id="light-rotation" type="number" min="-3600" max="3600" step="1" value="0"></div><div><label for="light-softness-mode">Edge softness</label><select id="light-softness-mode"><option value="auto">Auto · preset</option><option value="custom">Custom</option></select></div></div>
 <div class="field" id="light-softness-field" hidden><div class="range-head"><label for="light-softness">Soft edge width</label><output id="light-softness-out">20%</output></div><input id="light-softness" type="range" min="0" max="1" step="0.01" value="0.2"></div>
 <p class="hint" id="light-controls-note">Source size changes the lit area. Ambient fill adjusts the surrounding light. Rotation turns the sources around the stone.</p>
@@ -41,10 +161,15 @@
 <div class="field"><label for="background">Surround</label><select id="background"><option value="dark">Dark</option><option value="light" selected>Light</option></select></div>
 </section>
 <section class="controls"><h3 class="section-label"><span>03</span> Shape &amp; view</h3>
-<div class="field"><div class="range-head"><label for="table">Table ratio</label><output id="table-out">58%</output></div><input type="range" id="table" min="0.2" max="0.85" step="0.01" value="0.58"></div>
-<div class="row"><div><label for="crown">Crown · degrees</label><input type="number" id="crown" min="15" max="55" step="0.5" value="34.5"></div><div><label for="pavilion">Pavilion · degrees</label><input type="number" id="pavilion" min="25" max="60" step="0.25" value="40.75"></div></div>
+<div class="field"><div class="range-head"><label for="table">Table ratio</label><output id="table-out">58%</output></div><input type="range" id="table" min="0.2" max="0.85" step="any" value="0.58"></div>
+<div class="row"><div><label for="crown">Crown · degrees</label><input type="number" id="crown" min="15" max="55" step="any" value="34.5"></div><div><label for="pavilion">Pavilion · degrees</label><input type="number" id="pavilion" min="25" max="60" step="any" value="40.75"></div></div>
+<div class="row field">
+<div><label for="culet">Culet / width</label><input id="culet" type="number" min="0" max="0.25" step="any" value="0.015"></div>
+<div><label for="lower-half">Lower half ratio</label><input id="lower-half" type="number" min="0.25" max="0.90" step="any" value="0.70"></div>
+</div>
+<p class="hint" id="half-help">Lower halves run from girdle toward centre. Enter 0.50 for 50%.</p>
 <div class="quick-view"><button type="button" data-view="top">Face up</button><button type="button" data-view="three">Three quarter</button><button type="button" data-view="side">Side</button></div>
-<details><summary>More controls</summary><div class="row field"><div><label for="girdle">Girdle / width</label><input id="girdle" type="number" min="0.005" max="0.12" step="0.005" value="0.03"></div><div><label for="culet">Culet / width</label><input id="culet" type="number" min="0" max="0.2" step="0.005" value="0.015"></div></div><div class="field"><label for="corner">Corner proportion</label><input id="corner" type="number" min="0.02" max="0.45" step="0.01" value="0.22"><p class="hint">Clipped corners for emerald, radiant and Asscher-style cuts; tip truncation for trillion. Other cuts ignore this control.</p></div><div class="row field"><div><label for="yaw">Yaw · degrees</label><input id="yaw" type="number" min="-3600" max="3600" step="0.1" value="25"></div><div><label for="elevation">Elevation · degrees</label><input id="elevation" type="number" min="-89" max="89" step="0.1" value="65"></div></div><div class="field"><label for="mode">View</label><select id="mode"><option value="beauty">Spectral beauty</option><option value="normals">Facet normals</option><option value="pathlength">Internal path length</option><option value="leakage">Light leakage</option><option value="dolp">Linear polarization · DoLP</option><option value="docp">Circular polarization · |DoCP|</option></select></div></details>
+<details><summary>More controls</summary><div class="row field"><div><label for="girdle">Girdle / width</label><input id="girdle" type="number" min="0.005" max="0.12" step="any" value="0.03"></div><div><label for="seed">Sample seed</label><input id="seed" type="number" min="0" max="4294967295" step="1" value="42"></div></div><div class="field"><label for="corner">Corner proportion</label><input id="corner" type="number" min="0.02" max="0.45" step="0.01" value="0.22"><p class="hint">Clipped corners for emerald, radiant and Asscher-style cuts; tip truncation for trillion. Other cuts ignore this control.</p></div><div class="row field"><div><label for="yaw">Yaw · degrees</label><input id="yaw" type="number" min="-3600" max="3600" step="0.1" value="25"></div><div><label for="elevation">Elevation · degrees</label><input id="elevation" type="number" min="-89" max="89" step="0.1" value="65"></div></div><div class="field"><label for="mode">View</label><select id="mode"><option value="beauty">Spectral beauty</option><option value="normals">Facet normals</option><option value="pathlength">Internal path length</option><option value="leakage">Light leakage</option><option value="dolp">Linear polarization · DoLP</option><option value="docp">Circular polarization · |DoCP|</option></select></div></details>
 </section>
 <section class="controls"><h3 class="section-label"><span>04</span> Preview &amp; final</h3>
 <div class="field"><label for="preview-spp">Preview samples / pixel</label><select id="preview-spp"><option value="24">24 · fastest</option><option value="64" selected>64 · quick</option><option value="128">128 · smoother</option><option value="256">256 · more detail</option></select></div>
@@ -58,12 +183,269 @@
 </aside>
 <main class="main">
 <div class="topline"><div><h2 id="stone-title">Colourless diamond</h2><div class="description" id="stone-details">Round brilliant · 6.5 mm</div></div><span class="tag" id="transport-tag">380–780 nm</span></div>
+<nav class="workspace-nav" aria-label="Workspace">
+<button id="tab-render" type="button" aria-pressed="true">Render</button>
+<button id="tab-analyze" type="button" aria-pressed="false">Measure</button>
+<button id="tab-optimize" type="button" aria-pressed="false">Optimize</button>
+<button id="tab-maps" type="button" aria-pressed="false">Maps</button>
+</nav>
+<section id="study" class="study" hidden>
+<div class="study-head"><h3 id="study-title">Optical performance</h3><span class="micro" id="study-model">380–780 nm · linear light</span></div>
+<p class="study-sub" id="study-intro">Measure the selected stone and lighting with matched spectral renders. The directional maps use a separate scalar probe.</p>
+<div id="study-layout">
+<div id="study-options">
+<div id="map-controls" hidden>
+<div class="study-controls">
+<label>Camera<select id="map-camera"><option value="current">Current view</option><option value="face">Face-up · 89.9°</option></select></label>
+<label>Field of view<select id="map-fov"><option value="30">30° · standard</option><option value="15">15° · narrow</option><option value="5">5° · distant</option></select></label>
+<label>Resolution<select id="map-size"><option value="96">96 × 96</option><option value="256">256 × 256</option><option value="512" selected>512 × 512</option><option value="768">768 × 768</option><option value="1024">1024 × 1024</option><option value="1536">1536 × 1536</option><option value="2048">2048 × 2048</option></select></label>
+<label>Rays per pixel<select id="map-grid"><option value="1">1 · Draft</option><option value="2">4 · 2 × 2</option><option value="4" selected>16 · 4 × 4</option><option value="8">64 · 8 × 8</option><option value="16">256 · 16 × 16</option></select></label>
+<label>Probe wavelength · nm<input id="map-nm" type="number" min="380" max="780" step="any" value="550"></label>
+</div>
+<div class="quick-view"><span class="hint"><span class="pride-chip"></span>Old European diamond</span>
+<button type="button" id="map-tilted">Tilted · −22°</button>
+<button type="button" id="map-side">Side · 0°</button></div>
+<p class="hint">These presets load a clear diamond with a 12% open culet. You can also use any cut and camera in the sidebar.</p>
+<p class="study-sub" id="map-budget" aria-live="polite"></p>
+</div>
+<div id="measurement-controls">
+<div class="study-controls">
+<label>Camera<select id="study-camera"><option value="face">Face-up · 89.9°</option><option value="current">Current view</option></select></label>
+<label>Sampling<select id="study-quality"><option value="quick">48 px · 32 spp</option><option value="standard" selected>96 px · 64 spp</option><option value="fine">160 px · 192 spp</option><option value="reference">256 px · 512 spp</option><option value="comparison">Study · 80 px · 192 spp</option></select></label>
+<label>Probe wavelength<select id="probe-nm"><option value="450">450 nm</option><option value="550" selected>550 nm</option><option value="650">650 nm</option></select></label>
+<label id="measure-grid-field">Probe rays per pixel<select id="measure-grid"><option value="2">4 · 2 × 2</option><option value="4">16 · 4 × 4</option><option value="8">64 · 8 × 8</option></select></label>
+<label>View tilt · °<input type="number" id="tilt" value="8" min="0.1" max="60" step="any"></label>
+<label>Light rotation Δ · °<input type="number" id="turn" value="10" min="0" max="180" step="any"></label>
+</div>
+<div class="study-head"><h3>Views &amp; lighting</h3><span class="micro" id="pane-count"></span></div>
+<div class="study-controls">
+<label>Rocking views<select id="frames"><option value="1">Fixed view</option><option value="3">3 frames</option><option value="5">5 frames</option><option value="7">7 frames</option><option value="9">9 frames</option><option value="11">11 frames</option><option value="13">13 frames</option><option value="15">15 frames</option><option value="17">17 frames</option><option value="19">19 frames</option><option value="21">21 frames</option><option value="23">23 frames</option><option value="25">25 frames</option></select></label>
+<label>Direction<select id="axes"><option value="1">Along yaw</option><option value="2">Yaw and yaw + 90°</option></select></label>
+<label>Lighting series<select id="lights"><option value="">Current light</option><option value="studio,soft-window,stripboxes">Studio · window · strips</option><option value="daylight,office,warm">Daylight · office · warm</option><option value="light-tent,dark-field,studio">Tent · dark field · studio</option></select></label>
+</div>
+<p class="hint" id="arc-help" hidden>Each arc runs from negative to positive view tilt through face-up. Every light and frame counts equally. Set light rotation Δ to zero to skip the separate scintillation pass.</p>
+<div id="tolerance-controls">
+<div class="action-row">
+<button id="rock-oec-view" class="secondary" type="button">Load refined OEC</button>
+<button id="rock-round-view" class="secondary" type="button">Load refined brilliant</button>
+</div>
+<details><summary>Manufacturing sensitivity</summary>
+<div class="study-controls">
+<label>Angles ± °<input id="tolerance-angle" type="number" min="0" max="5" value="0" step="any"></label>
+<label>Ratios ± fraction<input id="tolerance-ratio" type="number" min="0" max=".1" value="0" step="any"></label>
+</div>
+<p class="hint">Change one dimension at a time. Try 0.2° and 0.005 (half a percentage point). Both together add up to 12 full measurements. Zero skips a group.</p></details></div>
+<div id="search-controls" hidden>
+<div class="study-controls" id="risk-controls" hidden>
+<label>Worst-case weight · %<input id="risk" type="number" min="0" max="100" value="25" step="any"></label>
+<label>Enforce limits on<select id="limit-scope"><option value="mean">Mean across views</option><option value="worst">Every view</option></select></label>
+</div>
+<p id="risk-hint" class="hint" hidden>Blend the mean with the least favourable fire, motion, brightness, return and extinction. Windowing always uses the worst view. The return, extinction and contrast loss limits follow the selected scope.</p>
+<div class="action-row">
+<button id="rock-oec" type="button" class="secondary">Rocking OEC</button>
+<button id="rock-round" type="button" class="secondary">Rocking brilliant</button>
+<button id="rock-oec-local" type="button" class="secondary">Refine rocking OEC</button>
+<button id="rock-round-local" type="button" class="secondary">Refine rocking brilliant</button>
+</div>
+<p class="hint">Matched searches use 243 cuts each, three lights, two arcs and a 15° observer. Require 70% mean return, at most 8% mean extinction and 1% worst window. Refine uses 27 nearby cuts around the recorded winner with culet and lower halves locked.</p>
+<div class="study-head"><h3>Search around the current cut</h3><span class="micro" id="grid-size"></span></div>
+<div class="study-head">
+<button id="oec-fire" type="button" class="secondary">Load OEC fire experiment</button>
+<button id="oec-refine" type="button" class="secondary">Load finer OEC grid</button>
+<button id="oec-finalist" type="button" class="secondary">Inspect OEC finalist</button>
+<button id="oec-open" type="button" class="secondary">Inspect 6% culet</button>
+</div>
+<p class="hint">The two single-view OEC grids use studio lighting, ≥75% return, ≤2% extinction and ≤1% windowing. Inspect either design in Measure at 512 spp.</p>
+<p class="hint">Enter a span on either side of each starting value. Zero locks that axis. A culet span of 0.04 varies the culet by ±4 percentage points.</p>
+<div class="study-controls">
+<label>Table ± ratio<input type="number" step="any" id="table-span" min="0" max="0.65" value="0.03"></label>
+<label>Crown ± °<input type="number" step="any" id="crown-span" min="0" max="40" value="2"></label>
+<label>Pavilion ± °<input type="number" step="any" id="pavilion-span" min="0" max="35" value="1.5"></label>
+<label>Culet ± ratio<input type="number" step="any" id="culet-span" min="0" max="0.25" value="0"></label>
+<label>Lower half ± ratio<input type="number" step="any" id="lower-half-span" min="0" max="0.65" value="0"></label>
+<label>Steps per axis<select id="steps"><option value="3">3</option><option value="5">5</option><option value="7">7</option></select></label>
+<label>Recheck top cuts<select id="confirm"><option value="0">Off</option><option value="1">1 + baseline</option><option value="3" selected>3 + baseline</option><option value="5">5 + baseline</option><option value="10">10 + baseline</option></select></label>
+<label>Min. mass · ct<input type="number" step="any" min="0" max="100000" value="0" id="min-carat"></label>
+<label>Max. depth · mm<input type="number" step="any" min="0" max="100" value="0" id="max-depth-mm"></label>
+<label>Min. light return · %<input type="number" step="any" min="0" max="100" value="0" id="min-return" aria-describedby="return-help"></label>
+<label>Max. extinction · %<input type="number" step="any" min="0" max="100" value="100" id="max-extinction" aria-describedby="cap-help"></label>
+<label>Max. window · %<input type="number" step="any" min="0" max="100" value="100" id="max-window" aria-describedby="cap-help"></label>
+<label>Max. contrast loss · pp<input type="number" step="any" min="0" max="100" value="100" id="max-contrast-loss" aria-describedby="contrast-help"></label>
+<label>Objective<select id="objective"><option value="balanced">Balanced</option><option value="motion">Maximum motion</option><option value="robust">Fire + motion</option><option value="return">Highest return</option><option value="window">Least windowing</option><option value="fire">Maximum fire</option><option value="glow">Maximum glow · ΔY</option><option value="lift">Shadow lift · ΔP10</option><option value="sparkle">Sparkle</option><option value="colour">Body colour</option><option value="custom">Custom weights</option></select></label>
+</div>
+<p class="hint" id="objective-info"></p>
+<div id="glow-note" class="study-note" hidden><div id="glow-hint" aria-live="polite"></div>
+<button id="enable-glow" class="secondary" type="button">Use mixed N3 light</button></div>
+<p class="hint" id="cap-help">Extinction counts interior pixels at or below 10% of mean luminance. The window limit applies to all panes and the tilt sweep. Enter 100 to disable either limit.</p>
+<p class="hint" id="contrast-help">Limit the drop in contrast from UV off to UV on. Enter 10 for ten percentage points, 0 for no loss or 100 to switch off the limit.</p>
+<p class="hint" id="return-help">Set a minimum percentage of internal light returned at the selected wavelength and camera angle. Surface glare is excluded. Enter 65 for a 65% minimum.</p>
+<p class="study-note" id="fire-warning" hidden>Dispersion is off. Turn on Spectral dispersion to get a fire signal.</p>
+<div class="study-controls" id="weight-controls" hidden>
+<label>Return<input type="number" id="w-return" value="30" min="0" max="100" step="any"></label>
+<label>Brightness<input type="number" id="w-brightness" value="15" min="0" max="100" step="any"></label>
+<label>Contrast<input type="number" id="w-contrast" value="10" min="0" max="100" step="any"></label>
+<label>Fire<input type="number" id="w-fire" value="10" min="0" max="100" step="any"></label>
+<label>Scintillation<input type="number" id="w-scintillation" value="10" min="0" max="100" step="any"></label>
+<label>Colour<input type="number" id="w-colour" value="0" min="0" max="100" step="any"></label>
+<label>Low dark area<input type="number" id="w-extinction" value="5" min="0" max="100" step="any"></label>
+<label>Low tilt window<input type="number" id="w-window" value="15" min="0" max="100" step="any"></label>
+<label>More volume<input type="number" id="w-volume" value="5" min="0" max="100" step="any"></label>
+<label>Added Y<input type="number" id="w-glow" value="0" min="0" max="100" step="any"></label>
+<label>Shadow lift<input type="number" id="w-lift" value="0" min="0" max="100" step="any"></label>
+<label>Motion<input type="number" id="w-motion" value="0" min="0" max="100" step="any"></label>
+<label>Less depth<input type="number" id="w-depth" value="0" min="0" max="100" step="any"></label>
+</div>
+<p class="hint">Zero disables the return, depth and mass limits. A failed recheck excludes that cut and opens its slot to the next contender. Rechecks use a fresh seed, four times the spectral samples and a 4 × 4 directional grid. Scores reflect the selected preferences. They have no grading scale.</p>
+</div>
+<p class="hint">Beauty mode uses your renderer, filters and optical model. Windowing and directional return use unpolarized CPU rays with a scalar index, including for crystals. Exposure affects only the displayed image.</p>
+</div>
+<div class="action-row">
+<button class="primary" id="study-run" type="button">Measure cut</button>
+<button class="secondary" id="study-stop" type="button" hidden>Stop</button>
+<span id="study-progress" role="status"></span>
+<a class="download" id="study-export" hidden download="GemTrace-study.json">Save JSON</a>
+</div>
+<div class="progress" id="study-bar" hidden><span id="study-fill"></span></div>
+<div class="error-box" id="study-error" role="alert"></div>
+<p id="study-stale" class="study-note" hidden>Controls changed. These results describe the previous settings.</p>
+</div>
+<div id="map-results" hidden>
+<div class="study-head">
+<label><span class="pride-chip" id="map-chip"></span>View<select id="map-layer"><option value="pride">Trans pride</option><option value="aset">ASET · angular light</option><option value="return">Light return</option><option value="window">Direct window</option></select></label>
+<a id="map-save" class="download" download="GemTrace-pride.png">Save PNG</a></div>
+<img id="map-image" alt="Rendered map">
+<p class="hint" id="map-legend"></p>
+<p class="study-sub" id="map-source"></p>
+<div id="aset-match" hidden>
+<h3>Compare a scope image</h3>
+<p class="hint" id="aset-budget"></p>
+<p class="hint">Use a tightly cropped face-up image on a black background. The coloured outline is fitted to the simulation. The file stays in this browser.</p>
+<input type="file" id="aset-file" accept="image/png,image/jpeg,image/webp" aria-label="Local scope image">
+<div id="aset-editor" hidden>
+<div class="study-controls">
+<label>Rotation · °<input id="aset-rotation" type="number" min="-360" max="360" step="any" value="0"></label>
+<label>Scale · %<input id="aset-scale" type="number" min="50" max="150" step="any" value="100"></label>
+<label>Horizontal · %<input id="aset-x" type="number" min="-50" max="50" step="any" value="0"></label>
+<label>Vertical · %<input id="aset-y" type="number" min="-50" max="50" step="any" value="0"></label>
+</div>
+<div class="action-row"><button type="button" class="secondary" id="aset-align">Find rotation</button>
+<button type="button" class="secondary" id="aset-reset">Reset fit</button></div>
+<div class="film-pair"><figure><canvas id="aset-photo" width="320" height="320"></canvas><figcaption>Fitted photograph</figcaption></figure>
+<figure><canvas id="aset-diff" width="320" height="320"></canvas><figcaption>Gold mismatch · grey match</figcaption></figure></div>
+</div><p id="aset-score" role="status" class="study-sub"></p>
+</div>
+</div>
+</div>
+<div id="search-results" hidden>
+<div class="study-head"><h3 id="search-title">Search results</h3><a id="csv-export" download="GemTrace-candidates.csv">Save CSV</a></div>
+<p class="study-sub" id="search-summary"></p>
+<p id="search-warning" class="study-note"></p>
+<div id="tradeoff" hidden>
+<div class="study-head"><h3 id="trade-title">Fire vs. internal return</h3>
+<label>Plot<select id="trade-pass"><option value="metrics">Grid</option><option value="confirmation">Recheck</option></select></label></div>
+<p id="trade-help" class="hint">Higher points have more fire (Δu′v′). Select a green dot to compare. Crosses mark excluded cuts. The ring marks the selection when present.</p>
+<svg id="trade-plot" role="group" aria-label="Fire against internal return for measured cuts"></svg>
+<p class="study-sub" id="trade-caption"></p>
+<dl class="metrics" id="trade-summary"></dl>
+</div>
+<div id="compare-wrap">
+<div class="study-head"><h3 id="comparison-title">Comparison</h3><span class="micro" id="comparison-pass"></span></div>
+<div class="study-head">
+<label>Compare<select id="compare-map"><option value="">Spectral render</option><option value="-uv-off" hidden>UV off</option><option value="-emission" hidden>Emission only</option><option value="-window">Direct window</option><option value="-return">Directional return</option></select></label>
+<span class="micro" id="map-key"></span>
+</div>
+<div class="comparison-maps">
+<figure><img id="base-preview" alt="Starting cut"><figcaption>Starting cut</figcaption></figure>
+<figure><img id="chosen-preview" alt="Selected cut"><figcaption id="chosen-caption">Selected cut</figcaption></figure>
+</div>
+<div class="scroller"><table aria-label="Cut comparison"><thead><tr><th>Metric</th><th>Starting cut</th><th>Selected cut</th><th>Change</th></tr></thead><tbody id="comparison-body"></tbody></table></div>
+<div class="action-row">
+<button class="primary" id="apply-cut" type="button">Apply &amp; render</button>
+<button class="secondary" id="measure-cut" type="button">Inspect in Measure</button>
+<button class="secondary" id="restore-cut" type="button">Restore starting cut</button>
+<button class="secondary" id="pick-winner" type="button">Select winner</button>
+</div>
+</div>
+<div class="study-head">
+<h3>Candidate cuts</h3>
+<label>Show<select id="show-cuts"><option value="all">All feasible</option><option value="front">Pareto frontier</option><option value="checked">Rechecked</option><option value="rejected">Excluded</option></select></label>
+</div>
+<p class="hint">Select a row to compare against the starting cut. Optical values show the latest pass for eligible cuts and the failing pass for exclusions. The Pareto frontier uses grid measurements of eligible cuts.</p>
+<div id="candidate-scroll" class="scroller">
+<table id="candidate-table"><thead><tr><th>Cut</th><th>Table</th><th>Crown</th><th>Pavilion</th><th>Culet</th><th>Lower half</th><th>Return</th><th>Fire</th><th id="col-motion" hidden>Motion</th><th>Dark area</th><th>Max window</th><th id="col-glow" hidden>ΔY</th><th id="col-lift" hidden>ΔP10</th><th id="col-loss" hidden>ΔContrast · pp</th><th>ct</th><th>mm</th><th>Score</th><th>Recheck</th></tr></thead><tbody id="candidate-body"></tbody></table>
+</div>
+</div>
+<div id="analysis-results" hidden>
+<p class="study-sub" id="analysis-source"></p>
+<div class="action-row" id="diagram-links">
+<a class="download" id="diagram-link" download="GemTrace-diagram.svg">Faceting diagram</a>
+<a class="download" id="facets-link" download="GemTrace-facets.csv">Planes CSV</a>
+<a class="download" id="obj-link" download="GemTrace-stone.obj">Mesh OBJ</a>
+</div>
+<div id="arc-panel" hidden>
+<div class="study-head"><h3>Rocking study</h3><a class="download" id="panes-link" download="GemTrace-panes.csv">Save panes CSV</a></div>
+<p id="arc-summary" class="study-sub"></p>
+<dl class="metrics" id="rock-metrics"></dl>
+<div class="study-controls">
+<label>Lighting<select id="rock-light"></select></label>
+<label>Arc<select id="rock-axis"></select></label>
+<label>Playback<select id="rock-speed"><option value="600">Slow · 600 ms</option><option value="300" selected>300 ms</option><option value="140">Fast · 140 ms</option></select></label>
+</div>
+<div class="film-pair"><figure><a id="pane-link" download="GemTrace-pane.png"><img id="rock-film" alt="Selected angle"></a><figcaption id="rock-frame"></figcaption></figure>
+<figure><a id="change-link" download="GemTrace-change.png"><img id="rock-heat" alt="Change in facet luminance"></a><figcaption>Gold brighter · blue dimmer</figcaption></figure></div>
+<input id="rock-position" type="range" min="0" max="2" value="1" step="1" aria-label="Viewing angle">
+<div class="action-row"><button type="button" class="secondary" id="rock-prev">Previous</button><button type="button" class="primary" id="rock-play">Play</button><button type="button" class="secondary" id="rock-next">Next</button></div>
+<p class="study-sub" id="rock-current"></p>
+<div class="action-row"><span class="micro">Jump to</span>
+<button class="secondary" id="rock-darkest" type="button">Most extinction</button>
+<button class="secondary" id="rock-minimum" type="button">Lowest return</button>
+<button class="secondary" id="rock-fire" type="button">Most fire</button>
+<button class="secondary" id="rock-flash" type="button">Largest flash</button></div>
+<p class="hint">Changes always compare with the preceding lower angle on this arc and light. The first pane has no predecessor. Motion measures relative facet luminance changes. Flash area counts shared facets changing at least twofold and by at least 0.10 Y. Sampling noise can affect both.</p>
+</div>
+<div id="sensitivity" hidden>
+<h3>Manufacturing sensitivity</h3>
+<p class="study-sub" id="sensitivity-note"></p>
+<div class="scroller"><table><thead><tr><th>Change</th><th>Return</th><th>Fire</th><th>Δ fire</th><th>Mean Y</th><th>Dark area</th><th>Worst window</th><th>Motion</th></tr></thead><tbody id="tolerance-body"></tbody></table></div>
+</div>
+<div id="uv-panel" hidden>
+<h3>Diamond fluorescence</h3>
+<p class="study-sub" id="uv-summary"></p>
+<div class="maps">
+<figure><a id="uv-off-link" download="GemTrace-uv-off.png"><img alt="Matched render without UV" id="uv-off-map"></a><figcaption>UV off</figcaption></figure>
+<figure><a id="combined-link" download="GemTrace-combined.png"><img alt="Render at the selected UV and visible settings" id="combined-map"></a><figcaption>Combined</figcaption></figure>
+<figure><a id="emission-link" download="GemTrace-emission.png"><img alt="Blue fluorescence contribution" id="emission-map"></a><figcaption>Emission only</figcaption></figure>
+</div>
+<dl class="metrics" id="uv-metrics"></dl>
+<p class="hint" id="uv-budget"></p>
+<p class="hint">All three images use the same exposure. Dark area counts pixels at or below 10% of each image’s mean luminance. The return probe excludes emission.</p>
+</div>
+<div class="maps">
+<figure><a id="beauty-link" download="GemTrace-beauty.png"><img alt="Spectral analysis view" id="beauty-map"></a><figcaption>Spectral render</figcaption></figure>
+<figure><a id="window-link" download="GemTrace-window.png"><img alt="Direct paths marked in cyan" id="window-map"></a><figcaption>Direct window · cyan</figcaption></figure>
+<figure><a id="return-link" download="GemTrace-return.png"><img alt="Green upper, red lower and blue surface reflection" id="return-map"></a><figcaption>Directional return</figcaption></figure>
+</div>
+<p class="hint">Select any image to save it. Green indicates upper exits, red lower exits and blue first reflections.</p>
+<h3>Spectral response</h3>
+<dl class="metrics" id="spectral-metrics"></dl>
+<p class="hint">Scintillation measures changes under a rotated light. Uniform and dark-field rigs are rotationally invariant. Fire compares chromaticity against the same cut with dispersion disabled.</p>
+<h3 id="direction-label">Directional response</h3>
+<dl class="metrics" id="direction-metrics"></dl>
+<p class="hint">Directional fractions include absorption and unresolved energy. Direct window is the projected area with a downward path before any internal reflection.</p>
+<h3>Windowing across viewing angles</h3>
+<div class="scroller"><table><thead><tr><th>View</th><th>Yaw</th><th>Whole stone</th><th>Table only</th></tr></thead><tbody id="sweep"></tbody></table></div>
+<p id="measurement-warning" class="study-note"></p>
+</div>
+</section>
+<div id="render-panel">
 <div class="stage" id="stage" tabindex="0" role="group" aria-label="Rendered gemstone. Drag to orbit, or use arrow keys to adjust the view."><div class="empty" id="empty"><svg viewBox="0 0 80 80" fill="none" aria-hidden="true"><path d="M21 12h38l16 23-35 40L5 35l16-23Z" stroke="currentColor"/><path d="M5 35h70M21 12l10 23 9 40 9-40 10-23M31 35l9-23 9 23" stroke="currentColor" stroke-width=".7"/></svg><strong>Tracing your first stone</strong><span>Real geometry. Wavelength by wavelength.</span></div><img id="rendered" alt="Gemstone render produced by GemTrace"><div class="image-label" id="image-label">PREVIEW</div><div class="overlay"><span class="pill"><b id="orbit-label">65° elevation</b><span class="mobile-hide"> · drag to orbit</span></span><span class="pill" id="render-quality">320 px · 64 samples/pixel</span></div></div>
 <div class="status-row"><div class="status" id="status" aria-live="polite"><span class="dot"></span><span id="status-text">Connecting to renderer</span></div><span class="time" id="elapsed"></span></div><div class="progress" id="progress"><span id="progress-fill"></span></div>
 <p class="hint" id="compute-status" aria-live="polite"></p>
 <div class="error-box" id="errors" role="alert"></div>
-<div class="action-row"><button class="primary" id="final-button">Render final</button><button class="secondary" id="preview-button">Preview</button><button class="secondary" id="cancel-button" hidden>Stop</button><a class="download disabled" id="download" href="/download.png" download="GemTrace-render.png">Save PNG ↗</a><a class="download disabled" id="settings-download" href="/metadata.json" download="GemTrace-render.json">Save settings ↗</a></div>
+<div class="action-row"><button class="primary" id="final-button">Render final</button><button class="secondary" id="preview-button">Preview</button><button class="secondary" type="button" id="restore-inline" hidden>Undo cut</button>
+<button class="secondary" id="cancel-button" hidden>Stop</button><a class="download disabled" id="download" href="/download.png" download="GemTrace-render.png">Save PNG ↗</a><a class="download disabled" id="settings-download" href="/metadata.json" download="GemTrace-render.json">Save settings ↗</a></div>
 <p class="stage-note" id="mode-note">Finite samples can produce coloured speckle. More samples reduce that noise; stable coloured flashes from spectral dispersion can remain.</p>
+</div>
 <div class="footnote"><div>Wavelength-dependent refraction &amp; absorption<br><span class="micro" id="transport-description">Ideal polished facets · polarized isotropic transport</span></div><div>Visible spectrum<div class="spectrum" aria-hidden="true"></div></div></div>
 </main>
 </div>
@@ -72,8 +454,9 @@
 const token="__GEMTRACE_TOKEN__";
 const $=id=>document.getElementById(id);
 let defaults={}, cutDefaults={}, uniaxialMaterials=new Set(), computeHint="", timer=null, requestSerial=0, lastImage=0, connected=true, latestJob=0, gpuAvailable=false;
-const numeric=["diameter","ratio","table","crown","pavilion","girdle","culet","corner","yaw","elevation","exposure","absorption-scale","temperature","threads","light-rotation","light-size","light-fill","optic-axis-yaw","optic-axis-elevation"];
-const enums=["material","cut","light","mode","background","illuminant","analyzer","source-polarizer","birefringence","backend","precision","device"];
+const uvKeys=["uv-power","visible-scale","quantum-yield","quenching","n3-absorption","uv-loss","visible-extinction"];
+const numeric=[...uvKeys,"observer","observer-opacity","seed","diameter","ratio","table","crown","pavilion","girdle","culet","lower-half","corner","yaw","elevation","exposure","absorption-scale","temperature","threads","light-rotation","light-size","light-fill","optic-axis-yaw","optic-axis-elevation"];
+const enums=["fluorescence","material","cut","light","mode","background","illuminant","analyzer","source-polarizer","birefringence","backend","precision","device"];
 const modeNotes={beauty:"Finite samples can produce coloured speckle. More samples reduce that noise; stable coloured flashes from spectral dispersion can remain.",normals:"Facet normals show surface orientation and make the cut geometry easier to inspect.",pathlength:"Absorption-weighted internal path length for paths that enter and escape, sampled at 550 nm.",leakage:"Directional proxy at 550 nm: red escapes downward, green upward, blue reflects without entering. This is not a cut grade.",dolp:"Degree of linear polarization at 550 nm, formed after averaging Stokes components. Black = 0; white = 1.",docp:"Magnitude of circular polarization at 550 nm, formed after averaging Stokes components. Handedness is not shown; black = 0, white = 1."};
 const lightDescriptions={
     "soft-window":"Broad window-style illumination with soft edges and ambient fill. Auto spectrum uses D65 daylight.",
@@ -90,6 +473,8 @@ function params(){
     const p={...defaults};
     for(const k of numeric)p[k]=Number($(k).value);
     for(const k of enums)p[k]=$(k).value;
+    if(!cutDefaults[p.cut]?.["lower-half"])delete p["lower-half"];
+    if(p.fluorescence==="off")for(const k of uvKeys)p[k]=defaults[k];
     if($("threads").disabled)p.threads=defaults.threads;
     p["light-softness"]=$("light-softness-mode").value==="auto"?"auto":Number($("light-softness").value);
     p["preview-spp"]=Number($("preview-spp").value);
@@ -103,16 +488,28 @@ function params(){
 }
 function describe(){
     const p=params();
+    const halves=p["lower-half"]!==undefined;
+    $("lower-half").disabled=$("lower-half-span").disabled=!halves;
+    $("half-help").hidden=!halves;
     $("ratio").disabled=["round","old-european","asscher"].includes(p.cut);
     $("corner").disabled=!["emerald","radiant","asscher","trillion"].includes(p.cut);
+    const glow=p.fluorescence==="n3";
+    $("uv-fields").hidden=!glow;
+    for(const key of uvKeys)$(key).disabled=!glow;
+    $("uv-help").textContent=glow?"Illustrative 365 nm UV source, independent of the visible light setup.":$("fluorescence").disabled?"Choose a diamond preset and Beauty view to enable blue emission.":"Add a separate 365 nm UV source.";
+    if(glow){
+        const yieldEff=p["quantum-yield"]*(1-p.quenching);
+        for(const key of ["quantum-yield","quenching"])$(key+"-out").textContent=Math.round(100*p[key])+"%";
+        $("uv-note").textContent=!p["uv-power"]?"UV is off. No excitation.":!p["n3-absorption"]?"No N3 absorption. No emission.":!yieldEff?"Emission extinguished. Absorbed UV is lost as heat.":"Effective photon yield · "+(100*yieldEff).toFixed(1)+"%";
+    }
     $("stone-title").textContent=$("material").selectedOptions[0].textContent;
     $("stone-details").textContent=$("cut").selectedOptions[0].textContent+" · "+p.diameter.toFixed(1)+" mm";
     $("exposure-out").textContent=(p.exposure>0?"+":"")+p.exposure.toFixed(1)+" EV";
     $("absorption-scale-out").textContent=p["absorption-scale"].toFixed(2)+"×";
-    $("table-out").textContent=Math.round(p.table*100)+"%";
+    $("table-out").textContent=Number((p.table*100).toFixed(3))+"%";
     $("orbit-label").textContent=Math.round(p.elevation)+"° elevation";
     $("transport-tag").textContent=$("dispersion").checked?"380–780 nm":"Dispersion disabled";
-    $("mode-note").textContent=modeNotes[p.mode];
+    $("mode-note").textContent=glow?"N3 blue fluorescence · "+p["uv-power"]+"× UV · "+p["visible-scale"]+"× visible light. Use Measure to compare brightness and dark facets.":modeNotes[p.mode];
     $("light-description").textContent=lightDescriptions[p.light];
     $("light-controls-note").textContent=p.light==="dark-field"?"Source size widens the annulus from a fixed 35° dark centre (65° outer edge at 1×). Auto softness is 25%. Rotation has no effect. Dark surround or zero fill makes the centre black; Light adds a very faint fill.":p.light==="uniform"?"Uniform field ignores source size, rotation, edge softness and Surround. Ambient fill scales the entire field.":"Source size changes the lit area. Ambient fill adjusts the surrounding light. Rotation turns the sources around the stone.";
     $("light-rotation").disabled=p.light==="dark-field"||p.light==="uniform";
@@ -148,6 +545,9 @@ function synchronizePhysics(changed){
     const crystal=$("birefringence").value==="uniaxial";
     if(crystal||(changed==="analyzer"&&$("analyzer").value!=="none"))$("mode").value="beauty";
     else if($("mode").value!=="beauty")$("analyzer").value="none";
+    const diamond=["diamond","yellow-diamond","blue-diamond"].includes($("material").value);
+    $("fluorescence").disabled=!diamond||$("mode").value!=="beauty";
+    if($("fluorescence").disabled)$("fluorescence").value="off";
     for(const option of $("mode").options)option.disabled=crystal&&option.value!=="beauty";
     if(crystal||$("source-polarizer").value!=="none"||$("analyzer").value!=="none"||["dolp","docp"].includes($("mode").value))$("polarization").checked=true;
 }
@@ -175,19 +575,986 @@ function synchronizeCompute(){
     $("threads").disabled=!crystal&&($("backend").value==="hip"||($("backend").value==="auto"&&gpuAvailable));
     $("compute-hint").textContent=crystal?"Experimental uniaxial transport runs on CPU in double precision, including Automatic selections. GPU device selection is unavailable in this mode.":computeHint;
 }
-async function render(phase="preview"){clearTimeout(timer);const serial=++requestSerial;synchronizePhysics();synchronizeCompute();describe();const fields=[...document.querySelectorAll("input[type=number]")].filter(x=>!x.disabled);if(fields.some(x=>!x.reportValidity()))return;$("errors").style.display="none";$("status-text").textContent=phase==="final"?"Starting final render":"Starting preview";$("status").className="status busy";$("progress").classList.add("indeterminate");$("cancel-button").hidden=false;try{const r=await post("/api/render",{phase,parameters:params()});if(serial===requestSerial)latestJob=r.id}catch(e){error(e.message)}}
-function schedule(event){synchronizePhysics(event&&event.target?event.target.id:undefined);synchronizeCompute();describe();clearTimeout(timer);timer=setTimeout(()=>render("preview"),350)}
+let workspace="render", studySerial=0, studyBusy=false, activeStudy=null;
+const studyReports={};
+const pct=x=>x==null?"—":(100*x).toFixed(2)+"%";
+const fixed=(x,n=3)=>x==null?"—":x.toFixed(n);
+function cell(tag,value){
+    const node=document.createElement(tag);
+    node.textContent=value;
+    return node;
+}
+function metricList(id,items){
+    const group=$(id);
+    group.replaceChildren();
+    for(const [label,value] of items){
+        const item=document.createElement("div");
+        item.append(cell("dt",label),cell("dd",value));
+        group.append(item);
+    }
+}
+const searchAxis=["table","crown","pavilion","culet","lower-half"];
+const oecPresets=["rock-oec","rock-round","rock-oec-view","rock-round-view","rock-oec-local","rock-round-local","oec-fire","oec-refine","oec-finalist","oec-open"];
+const searchFields=[...searchAxis.map(k=>k+"-span"),"steps","confirm","max-depth-mm","min-carat"];
+const weights=["return","brightness","contrast","fire","scintillation","colour","extinction","window","volume","depth","glow","lift","motion"];
+const objectives={
+    balanced:"Prioritizes return, lightness and low windowing while balancing contrast, fire, scintillation, extinction and volume.",
+    return:"Maximizes internal upper exits at the selected wavelength. Surface glare is excluded.",
+    window:"Minimizes the largest whole-stone direct window in the five-view tilt sweep.",
+    fire:"Maximizes the dispersion-induced colour change (Δu′v′) among cuts meeting every limit. Return acts only as a constraint.",
+    glow:"Maximizes added luminance ΔY, the mean Y with UV minus the same cut with UV off. Passive light return stays separate.",
+    lift:"Maximizes ΔP10, the increase in the 10th percentile of luminance. Use this to brighten dark facets while preserving contrast.",
+    motion:"Maximize changes in brightness across matched facets. Choose at least three frames.",
+    robust:"60% fire, 15% motion, 15% return and 10% brightness. Choose at least three frames.",
+    sparkle:"Prioritizes fire and scintillation with support from contrast, return and brightness.",
+    colour:"Prioritizes colour distance from the light source and low windowing. Inspect the hue before choosing a design.",
+    custom:"Use relative weights from 0 to 100. Zero removes a quantity from ranking and Pareto comparison."
+};
+function hasGlowGoal(study){
+    return ["glow","lift"].includes(study.objective)||study["max-contrast-loss"]<1||
+        Boolean(study.weights?.slice(10,12).some(w=>w>0));
+}
+function checkGlow(){
+    const {parameters:p,study}=studyRequest();
+    const required=hasGlowGoal(study);
+    const emitting=p.fluorescence==="n3"&&p["uv-power"]>0&&p["n3-absorption"]>0&&p["quantum-yield"]>0&&p.quenching<1;
+    $("glow-note").hidden=!required||emitting;
+    const diamond=["diamond","yellow-diamond","blue-diamond"].includes(p.material);
+    $("enable-glow").hidden=!diamond;
+    $("glow-hint").textContent=diamond?
+        "This search needs active N3 emission. Use mixed light to set Beauty mode, 0.30× UV, 0.45× visible, 0.4 mm⁻¹ uptake, 80% yield and zero quenching.":
+        "Choose a clear, yellow or blue diamond to use a fluorescence objective or a contrast loss limit.";
+    return !required||emitting;
+}
+$("enable-glow").addEventListener("click",()=>{
+    for(const [key,val] of Object.entries({mode:"beauty",fluorescence:"n3","uv-power":.3,"visible-scale":.45,
+        "n3-absorption":.4,"quantum-yield":.8,quenching:0}))$(key).value=val;
+    schedule();
+});
+function describeSearch(){
+    const custom=$("objective").value==="custom";
+    $("weight-controls").hidden=!custom;
+    const needsMotion=["motion","robust"].includes($("objective").value)||(custom&&Number($("w-motion").value)>0);
+    const needsFrames=needsMotion&&Number($("frames").value)<3;
+    const ready=checkGlow()&&!needsFrames;
+    $("study-run").disabled=studyBusy||!ready;
+    $("objective-info").textContent=objectives[$("objective").value]+(needsFrames?" Select rocking views to run this search.":"");
+    $("fire-warning").hidden=$("objective").value!=="fire"||$("dispersion").checked;
+    for(const k of weights)$("w-"+k).disabled=!custom;
+    const axes=searchAxis.filter(k=>!$(k).disabled&&Number($(k+"-span").value)>0).length;
+    const count=Number($("steps").value)**axes;
+    for(const k of oecPresets)$(k).disabled=studyBusy;
+    $("grid-size").textContent=axes?count.toLocaleString()+" cuts including baseline"+(count>1000?" · long run":""):"Choose at least one axis";
+}
+function selectedRow(){
+    const item=studyReports.optimize;
+    return item.report.optimization.candidates[item.selected];
+}
+function selectForComparison(id,scroll=false){
+    const item=studyReports.optimize;
+    if(!item?.report.optimization.candidates[id]?.eligible)return;
+    item.selected=id;
+    updateComparison();
+    showCandidates();
+    if(scroll)$("compare-wrap").scrollIntoView({block:"start"});
+}
+function renderTradeoff(){
+    const item=studyReports.optimize;
+    if(!item||workspace!=="optimize")return;
+    const opt=item.report.optimization;
+    const goal=opt.objective==="motion"?"motion":opt.weights.lift>0&&opt.weights.lift>=opt.weights.glow?"lift":opt.weights.glow>0?"glow":"fire";
+    const signal=m=>goal==="motion"?m.rocking.motion:goal==="lift"?m.fluorescence.delta_p10:goal==="glow"?m.fluorescence.delta_y:m.fire;
+    const metric=goal==="motion"?"Facet motion":goal==="lift"?"Shadow lift · ΔP10":goal==="glow"?"Added Y · ΔY":"Fire · Δu′v′";
+    const visible=opt.objective==="fire"||opt.min_return>0||goal!=="fire";
+    $("trade-title").textContent=metric+" vs. internal return";
+    $("trade-help").textContent="Higher points indicate a larger "+(goal==="motion"?"facet luminance change":goal==="glow"?"UV contribution to mean Y":goal==="lift"?"increase in P10":"dispersion colour shift")+". Select a dot to compare. Crosses mark exclusions and the ring marks your selection.";
+    $("trade-plot").setAttribute("aria-label",metric+" against internal return for measured cuts");
+    $("tradeoff").hidden=!visible;
+    if(!visible)return;
+    const pass=$("trade-pass").value;
+    const rows=opt.candidates.filter(r=>r[pass]);
+    const svg=$("trade-plot");
+    svg.replaceChildren();
+    if(!rows.length)return;
+    const width=Math.max(250,Math.round(svg.getBoundingClientRect().width));
+    const left=58,right=width-18,top=22,bottom=167;
+    const line="#404a39",muted="#b6bfaa",accent="#d5e6ad",gold="#efc78e";
+    svg.setAttribute("viewBox","0 0 "+width+" 210");
+    const draw=(tag,attrs,label)=>{
+        const e=document.createElementNS("http://www.w3.org/2000/svg",tag);
+        for(const [key,val] of Object.entries(attrs))e.setAttribute(key,val);
+        if(label!==undefined)e.textContent=label;
+        svg.append(e);
+        return e;
+    };
+    const label=(x,y,value,anchor="middle",fill=muted)=>draw("text",{"text-anchor":anchor,x,y,fill},value);
+    const returns=rows.map(r=>constrainedReturn(r[pass],opt));
+    if(opt.min_return>0)returns.push(opt.min_return);
+    const pad=Math.max(.01,(Math.max(...returns)-Math.min(...returns))*.08);
+    const lo=Math.max(0,Math.min(...returns)-pad),hi=Math.min(1,Math.max(...returns)+pad);
+    const values=rows.map(r=>signal(r[pass]));
+    const peak=Math.max(.00001,...values)*1.1;
+    const low=Math.min(0,...values)*1.1;
+    const x=v=>left+(v-lo)/(hi-lo)*(right-left);
+    const y=v=>bottom-((v-low)/(peak-low))*(bottom-top);
+    if(opt.min_return>0)draw("rect",{x:left,y:top,width:x(opt.min_return)-left,height:bottom-top,fill:"#422e23",opacity:.45});
+    for(let i=0;i<=3;++i){
+        const value=low+(peak-low)*i/3;
+        draw("line",{x1:left,x2:right,y1:y(value),y2:y(value),stroke:line});
+        label(left-7,y(value)+4,value===0?"0":value.toFixed(peak<.001?6:4),"end");
+    }
+    const ticks=width<420?2:4;
+    for(let i=0;i<=ticks;++i){
+        const value=lo+(hi-lo)*i/ticks;
+        label(x(value),bottom+17,(100*value).toFixed(1)+"%",i===ticks?"end":"middle");
+    }
+    label((right+left)/2,205,"Internal return");
+    if(opt.min_return>0){
+        const limit=x(opt.min_return);
+        draw("line",{id:"return-line",x1:limit,x2:limit,y1:top,y2:bottom,stroke:gold,"stroke-dasharray":"4 3"});
+        label(limit,13,"Min "+percentLabel(opt.min_return),limit>width/2?"end":"start",gold);
+    }
+    // Use the same pass for every point. The table and selection readout
+    // show the latest measurement, including any denser recheck.
+    rows.sort((a,b)=>Number(a.eligible)-Number(b.eligible));
+    for(const row of rows){
+        const m=row[pass],cx=x(constrainedReturn(m,opt)),cy=y(signal(m));
+        if(row.id===item.selected)draw("circle",{cx,cy,r:8,fill:"none",stroke:gold,"stroke-width":2});
+        const description="#"+row.id+" · "+pct(constrainedReturn(m,opt))+" return · "+fixed(signal(m),5)+" "+metric+
+            (row.rejection?" · "+row.rejection:"");
+        const point=row.eligible?draw("circle",{cx,cy,r:4.6,fill:accent,stroke:"#10120f",class:"choice",
+            tabindex:0,role:"button","aria-label":description,"aria-pressed":row.id===item.selected,"data-cut":row.id}):
+            draw("path",{d:"M"+(cx-3)+" "+(cy-3)+"l6 6m0 -6l-6 6",stroke:"#d7a58d","stroke-width":1.6,fill:"none",class:"excluded"});
+        const title=document.createElementNS(svg.namespaceURI,"title");
+        title.textContent=description;
+        point.append(title);
+        if(row.eligible){
+            point.addEventListener("click",()=>selectForComparison(row.id,true));
+            point.addEventListener("keydown",event=>{
+                if(event.key==="Enter"||event.key===" "){
+                    event.preventDefault();
+                    selectForComparison(row.id,true);
+                    $("compare-map").focus({preventScroll:true});
+                }
+            });
+        }
+    }
+    const selected=selectedRow();
+    const metrics=selected?.confirmation||selected?.metrics;
+    const readout=$("trade-summary");
+    if(metrics){
+        const margin=100*(constrainedReturn(metrics,opt)-opt.min_return);
+        metricList("trade-summary",[
+            [metric,fixed(signal(metrics),5)],
+            [opt.limit_scope==="worst"?"Lowest return":"Internal return",pct(constrainedReturn(metrics,opt))],
+            opt.min_return>0?["Above minimum","+"+fixed(margin,3)+" pp"]:["Minimum return","Off"]
+        ]);
+        $("trade-caption").textContent="Selected cut #"+selected.id+" · "+(selected.confirmation?"Rechecked":"Grid measurement");
+    }else{
+        readout.replaceChildren();
+        $("trade-caption").textContent="Highest plotted return · "+pct(Math.max(...rows.map(r=>constrainedReturn(r[pass],opt))));
+    }
+}
+const percentLabel=x=>Number((100*x).toFixed(6))+"%";
+$("trade-pass").addEventListener("change",renderTradeoff);
+if(typeof ResizeObserver!=="undefined"){
+    const resizePlot=new ResizeObserver(()=>renderTradeoff());
+    resizePlot.observe($("trade-plot"));
+}
+
+function comparisonMaps(){
+    const item=studyReports.optimize, selected=selectedRow();
+    if(!selected)return;
+    const suffix=$("compare-map").value;
+    const stage=selected.confirmation?"check":"grid";
+    const base="/study/"+item.id+"/"+stage+"-";
+    $("base-preview").src=base+"0"+suffix+".png";
+    $("chosen-preview").src=base+selected.id+suffix+".png";
+    $("chosen-caption").textContent="Selected cut · #"+selected.id;
+    $("map-key").textContent=suffix==="-return"?"Green return · Red leakage · Blue first reflection":
+        suffix==="-window"?"Cyan marks direct windowing":item.report.render.width+" px · matched exposure";
+}
+function updateComparison(){
+    const item=studyReports.optimize, opt=item.report.optimization;
+    renderTradeoff();
+    const a=opt.candidates[0], b=selectedRow();
+    $("compare-wrap").hidden=!b;
+    if(!b)return;
+    comparisonMaps();
+    const checked=Boolean(b.confirmation && a.confirmation);
+    const pass=checked?"confirmation":"metrics",score=checked?"confirmed_score":"score";
+    $("comparison-title").textContent="Starting cut vs #"+b.id+(b.id===opt.winner_id?" · winner":"");
+    $("comparison-pass").textContent=checked?"Rechecked · "+opt.confirmation_spp+" spp":"Grid · "+item.report.render.spp+" spp";
+    const body=$("comparison-body");
+    body.replaceChildren();
+    const add=(label,x,y,format,diff=format)=>{
+        const row=document.createElement("tr");
+        const delta=y-x;
+        for(const val of [label,format(x),format(y),(delta>0?"+":"")+diff(delta)])row.append(cell("td",val));
+        body.append(row);
+    };
+    const points=x=>fixed(100*x,2)+" pp";
+    add("Score",a[score],b[score],x=>fixed(x,5));
+    if(b[pass].fluorescence){
+        const fa=a[pass].fluorescence,fb=b[pass].fluorescence;
+        add("UV off · Y",fa.uv_off_brightness,fb.uv_off_brightness,x=>fixed(x,5));
+        add("Glow · ΔY",fa.delta_y,fb.delta_y,x=>fixed(x,6));
+        add("Shadow lift · ΔP10",fa.delta_p10,fb.delta_p10,x=>fixed(x,6));
+        add("Contrast change",fa.delta_contrast,fb.delta_contrast,points);
+        add("Dark area change",fa.delta_extinction,fb.delta_extinction,points);
+    }
+    add("Table",a.table,b.table,pct,points);
+    add("Crown",a.crown,b.crown,x=>fixed(x,3)+"°");
+    add("Pavilion",a.pavilion,b.pavilion,x=>fixed(x,3)+"°");
+    add("Culet",a.culet,b.culet,pct,points);
+    if(a.lower_half!=null)add("Lower half",a.lower_half,b.lower_half,pct,points);
+    add("Nominal ct",a.carats,b.carats,x=>fixed(x,4));
+    add("Depth · mm",a.depth_mm,b.depth_mm,x=>fixed(x,3));
+    add("Volume · mm³",a.volume_mm3,b.volume_mm3,x=>fixed(x,3));
+    for(const [key,label] of [["return","Return"],["leakage","Leakage"],["glare","First reflection"],["absorbed","Absorbed"],["window","Direct window"],["worst_window","Worst sweep"],["brightness","Mean Y"],["contrast","Contrast"],["extinction","Dark area"],["fire","Fire"],["scintillation","Scintillation"],["chroma","Colour"],["residual","Unresolved"]]){
+        const relative=!["brightness","fire","chroma"].includes(key);
+        const f=relative?pct:x=>fixed(x,5);
+        add(label,a[pass][key],b[pass][key],f,relative?points:f);
+    }
+    const u=a[pass].rocking,v=b[pass].rocking;
+    if(u&&v){
+        for(const [k,label] of [["min_return","Lowest return"],["max_extinction","Worst extinction"],["motion","Facet motion"],["flash_area","Flash area"]])
+            add(label,u[k],v[k],pct,points);
+        add("Lowest fire",u.min_fire,v.min_fire,x=>fixed(x,5));
+        add("Colour change",u.colour_change,v.colour_change,x=>fixed(x,5));
+    }
+    $("measure-cut").disabled=$("apply-cut").disabled=!canApply(item,b);
+    $("restore-cut").disabled=studyBusy||item.report.cut!==$("cut").value;
+}
+function showCandidates(){
+    const item=studyReports.optimize;
+    if(!item)return;
+    const opt=item.report.optimization,mode=$("show-cuts").value;
+    const moving=Boolean(item.report.performance.rocking?.transitions);
+    $("col-motion").hidden=!moving;
+    const paired=Boolean(item.report.performance.fluorescence);
+    for(const key of ["glow","lift","loss"])$("col-"+key).hidden=!paired;
+    const rows=opt.candidates.filter(r=>mode==="rejected"?!r.eligible:r.eligible&&(mode==="front"?r.pareto:mode==="checked"?r.confirmation:true));
+    rows.sort((a,b)=>a.rank-b.rank||a.id-b.id);
+    const body=$("candidate-body");
+    body.replaceChildren();
+    if(!rows.length){
+        const row=document.createElement("tr"),td=cell("td","No matching cuts");
+        td.colSpan=(paired?17:14)+Number(moving);row.append(td);body.append(row);
+    }
+    for(const r of rows){
+        const row=document.createElement("tr");
+        if(r.id===item.selected)row.className="chosen";
+        const first=cell("td","");
+        const pick=cell("button","#"+r.id+(r.id===opt.winner_id?" · winner":"")+(r.id===0?" · start":""));
+        pick.type="button";pick.disabled=!r.eligible;
+        pick.setAttribute("aria-pressed",String(item.selected===r.id));
+        if(r.eligible)row.addEventListener("click",()=>selectForComparison(r.id,true));
+        first.append(pick);row.append(first);
+        for(const val of [pct(r.table),fixed(r.crown,2)+"°",fixed(r.pavilion,2)+"°",pct(r.culet),pct(r.lower_half)])row.append(cell("td",val));
+        // A grid-excluded baseline can still have a recheck for comparison.
+        // Show the measurement that actually led to its exclusion.
+        const metrics=r.grid_rank&&r.confirmation?r.confirmation:r.metrics;
+        const floorValue=constrainedReturn(metrics,opt);
+        const value=cell("td",pct(floorValue));
+        if(floorValue<opt.min_return)value.className="under-limit";
+        row.append(value,cell("td",fixed(metrics?.fire,5)));
+        if(moving)row.append(cell("td",pct(metrics?.rocking?.motion)));
+        const maxWindow=metrics?Math.max(metrics.window,metrics.worst_window):null;
+        for(const [v,limit] of [[opt.limit_scope==="worst"?metrics?.rocking?.max_extinction:metrics?.extinction,opt.max_extinction],[maxWindow,opt.max_window]]){
+            const td=cell("td",pct(v));
+            if(v!=null&&v>limit)td.className="under-limit";
+            row.append(td);
+        }
+        if(paired){
+            const f=metrics?.fluorescence;
+            const contrast=cell("td",f?fixed(100*f.delta_contrast,2):"—");
+            if(f&&-f.delta_contrast>opt.max_contrast_loss)contrast.className="under-limit";
+            row.append(cell("td",fixed(f?.delta_y,5)),cell("td",fixed(f?.delta_p10,5)),contrast);
+        }
+        if(r.eligible){
+            for(const val of [fixed(r.carats),fixed(r.depth_mm),fixed(r.score,5),fixed(r.confirmed_score,5)])row.append(cell("td",val));
+        }else{
+            const td=cell("td",r.rejection);td.className="reason";td.colSpan=4;row.append(td);
+        }
+        body.append(row);
+    }
+}
+function showSearch(item){
+    const r=item.report,opt=r.optimization;
+    $("search-results").hidden=false;
+    for(const option of $("compare-map").options){
+        if(["-uv-off","-emission"].includes(option.value)){
+            option.hidden=option.disabled=!r.performance.fluorescence;
+            if(option.disabled&&option.selected)$("compare-map").value="";
+        }
+    }
+    $("csv-export").href="/study/"+item.id+"/candidates.csv";
+    $("search-title").textContent=opt.feasible+" of "+opt.candidates.length+" cuts feasible";
+    $("search-summary").textContent=r.cut+" · "+r.material+" · "+r.render.light+" · "+r.render.elevation+"° elevation · "+opt.objective+" · "+r.compute.backend.toUpperCase()+" "+r.compute.precision+" · "+opt.candidates.filter(c=>c.pareto).length+" on the Pareto frontier · "+opt.paths.toLocaleString()+" spectral paths";
+    $("trade-pass").options[1].disabled=!opt.candidates.some(c=>c.confirmation);
+    if(item.selected===undefined)$("trade-pass").value="metrics";
+    const notes=[];
+    if(r.performance.rocking){
+        const arc=r.performance.rocking;
+        notes.push(arc.panes.length+" panes per cut · "+pct(opt.risk)+" worst-case weight · "+
+            (opt.limit_scope==="worst"?"each pane must pass. Candidate return and dark area show the worst pane.":"limits on means.")+
+            " Images show the centre under the first light. Inspect in Measure to play the selected cut.");
+    }
+    if(opt.min_return>0){
+        notes.push("Minimum internal return "+percentLabel(opt.min_return)+" at "+r.probe.wavelength_nm+" nm.");
+    }
+    if(opt.max_extinction<1)notes.push("Maximum extinction "+percentLabel(opt.max_extinction)+".");
+    if(opt.max_window<1)notes.push("Maximum window "+percentLabel(opt.max_window)+" across all views.");
+    if(opt.max_contrast_loss<1)notes.push("Maximum UV-induced contrast loss "+fixed(opt.max_contrast_loss*100,2)+" pp.");
+    const failed=opt.grid_feasible-opt.feasible;
+    if(failed)notes.push(failed+(failed===1?" cut failed":" cuts failed")+" a limit on recheck.");
+    if(r.performance.fluorescence)notes.push("N3 · "+r.fluorescence.uv_power+"× UV. ΔY and ΔP10 compare each cut with its own UV-off reference.");
+    if(opt.objective==="fire"&&opt.candidates.every(c=>!c.metrics?.fire))notes.push("No measurable fire on the grid. Check dispersion and lighting.");
+    if(!opt.feasible)notes.push("No cut meets the constraints. Check excluded cuts or relax a limit.");
+    else if(!opt.candidates[0].eligible)notes.push("The starting cut violates the constraints and is shown for reference only.");
+    else if(opt.winner_id===0)notes.push("The starting cut led or tied in this search.");
+    if(!opt.confirm)notes.push("Rechecking is off.");
+    if(opt.depth_terminated)notes.push(opt.depth_terminated+" spectral paths reached the depth limit.");
+    if(opt.candidates.some(c=>c.metrics?.residual>.005||c.confirmation?.residual>.005))notes.push("Some cuts have more than 0.5% unresolved directional weight.");
+    notes.push("Close scores can change with sampling. Validate finalists at higher quality.");
+    $("search-warning").textContent=notes.join(" ");
+    if(item.selected===undefined) {
+        item.selected=opt.winner_id;
+        $("show-cuts").value=opt.feasible?"all":"rejected";
+    }
+    updateComparison();showCandidates();
+}
+function canApply(item,row){
+    if(studyBusy||!row?.eligible||item.report.cut!==$("cut").value)return false;
+    const request=studyRequest(),opt=item.report.optimization;
+    const guarded=item.report.performance.rocking||request.study.frames||request.study.lights||opt.min_return||request.study["min-return"]||opt.max_contrast_loss<1||
+        opt.max_extinction<1||opt.max_window<1||request.study["max-extinction"]<1||request.study["max-window"]<1||
+        opt.culet_span||opt.lower_half_span||request.study["culet-span"]||request.study["lower-half-span"]||
+        opt.weights.glow||opt.weights.lift||hasGlowGoal(request.study);
+    return !guarded||item.key===signature(request);
+}
+function applyDesign(original,inspect=false){
+    const item=studyReports.optimize;
+    if(studyBusy||!item||item.report.cut!==$("cut").value)return;
+    const row=original?item.report.optimization.candidates[0]:selectedRow();
+    if(!row||(!original&&!canApply(item,row)))return;
+    for(const k of searchAxis){
+        const value=row[k.replace("-","_")];
+        if(value!=null)$(k).value=value;
+    }
+    $("mode").value="beauty";
+    $("restore-inline").hidden=original;
+    $("restore-inline").textContent="Undo cut · #"+row.id;
+    synchronizePhysics();describe();
+    if(inspect){
+        $("study-quality").value="quick";
+        $("measure-grid").value="2";
+        if(Number($("frames").value)===3)$("frames").value=7;
+        $("tolerance-angle").value=$("tolerance-ratio").value=0;
+    }
+    showWorkspace(inspect?"analyze":"render");
+    $(inspect?"tab-analyze":"tab-render").scrollIntoView({block:"nearest"});
+}
+$("measure-cut").addEventListener("click",()=>applyDesign(false,true));
+$("show-cuts").addEventListener("change",showCandidates);
+$("compare-map").addEventListener("change",comparisonMaps);
+$("pick-winner").addEventListener("click",()=>{
+    const item=studyReports.optimize;
+    item.selected=item.report.optimization.winner_id;
+    updateComparison();showCandidates();
+});
+$("apply-cut").addEventListener("click",()=>applyDesign(false));
+$("restore-cut").addEventListener("click",()=>applyDesign(true));
+$("restore-inline").addEventListener("click",()=>applyDesign(true));
+const mapControls=["cut","material","diameter","ratio","table","crown","pavilion","girdle","culet","lower-half",
+    "corner","yaw","elevation","absorption-scale","dispersion-scale","threads","max-depth",
+    "fluorescence","visible-extinction"];
+function mapPreset(side){
+    const preset={...cutDefaults["old-european"],cut:"old-european",material:"diamond",mode:"beauty",
+        diameter:6.5,culet:.12,yaw:side?25:33,elevation:side?0:-22,fluorescence:"off","absorption-scale":1};
+    for(const [key,value] of Object.entries(preset))$(key).value=value;
+    $("dispersion").checked=true;
+    $("map-camera").value="current";$("map-fov").value="30";
+    $("map-nm").value="550";
+    $("restore-inline").hidden=true;
+    schedule();
+}
+$("map-side").addEventListener("click",()=>mapPreset(true));
+$("map-tilted").addEventListener("click",()=>mapPreset(false));
+function describeMaps(){
+    const side=Number($("map-size").value),grid=Number($("map-grid").value);
+    const count=(side*grid)**2;
+    $("transport-tag").textContent=$("map-nm").value+" nm · scalar probe";
+    $("map-budget").textContent=count.toLocaleString()+" primary rays · "+grid**2+" rays per pixel · shared by all four images"+
+        (count>=16000000?". High sampling can take several minutes.":"");
+}
+// Compare colour classes on a common inscribed disk. No file is posted to the server.
+let simulatedScope=null,photoScope=null,scopeJob=0,photoSerial=0;
+function scopeCanvas(n){
+    const canvas=document.createElement("canvas");canvas.width=canvas.height=n;
+    return canvas.getContext("2d",{willReadFrequently:true});
+}
+function scopeSource(image){
+    const w=image.naturalWidth||image.width,h=image.naturalHeight||image.height;
+    const scale=Math.min(1,1600/Math.max(w,h)),ctx=scopeCanvas(1);
+    const width=ctx.canvas.width=Math.round(w*scale),height=ctx.canvas.height=Math.round(h*scale);
+    ctx.drawImage(image,0,0,width,height);
+    const data=ctx.getImageData(0,0,width,height).data;
+    const xs=new Uint32Array(width),ys=new Uint32Array(height);
+    for(let y=0,i=0;y<height;y++)for(let x=0;x<width;x++,i+=4){
+        const r=data[i],g=data[i+1],b=data[i+2],max=Math.max(r,g,b);
+        if(data[i+3]>128&&max>32&&max-Math.min(r,g,b)>16){xs[x]++;ys[y]++}
+    }
+    const bounds=bins=>{
+        const threshold=Math.max(2,Math.max(...bins)*.01);
+        const lo=bins.findIndex(n=>n>=threshold);
+        let hi=bins.length-1;
+        while(hi>lo&&bins[hi]<threshold)hi--;
+        if(lo<0||hi-lo<12)throw Error("No usable coloured outline. Try a larger, tightly cropped image.");
+        return [(lo+hi+1)/2,hi-lo+1];
+    };
+    const [x,dx]=bounds(xs),[y,dy]=bounds(ys);
+    return {image:ctx.canvas,x,y,diameter:Math.max(dx,dy)};
+}
+function scopePixels(ctx,source,angle=0,zoom=100,x=0,y=0){
+    const n=ctx.canvas.width,scale=.94*n*zoom/100/source.diameter;
+    ctx.fillStyle="black";ctx.fillRect(0,0,n,n);
+    ctx.save();
+    ctx.translate((.5+x/100)*n,(.5+y/100)*n);ctx.rotate(angle*Math.PI/180);ctx.scale(scale,scale);
+    ctx.drawImage(source.image,-source.x,-source.y);
+    ctx.restore();
+    return ctx.getImageData(0,0,n,n).data;
+}
+function scopeBin(data,i){
+    const r=data[i],g=data[i+1],b=data[i+2],peak=Math.max(r,g,b);
+    if(peak<20)return 3;
+    if(peak-Math.min(r,g,b)<10)return -1;
+    return r>g&&r>b?0:g>r&&g>b?1:b>r&&b>g?2:-1;
+}
+function scopeStats(left,right,n,diff){
+    const model=[0,0,0,0],photo=[0,0,0,0];
+    let samples=0,matched=0,area=0;
+    for(let y=0,i=0;y<n;y++)for(let x=0;x<n;x++,i+=4){
+        if((x+.5-n/2)**2+(y+.5-n/2)**2>(.47*.95*n)**2)continue;
+        area++;
+        const a=scopeBin(left,i),b=scopeBin(right,i);
+        if(a<0||b<0)continue;
+        samples++;model[a]++;photo[b]++;
+        if(a===b)matched++;
+        if(diff)diff.data.set(a===b?[66,80,87,255]:[255,187,78,255],i);
+    }
+    const expected=model.reduce((sum,num,i)=>sum+num*photo[i],0)/(samples*samples||1);
+    const agreement=matched/(samples||1);
+    return {samples,matched,agreement,coverage:samples/area,model,photo,expected};
+}
+function scopeCompare(auto=false){
+    if(!simulatedScope||!photoScope)return;
+    const values=["aset-scale","aset-x","aset-y"].map(k=>Number($(k).value));
+    const input=$("aset-rotation");
+    if(auto){
+        const tiny=scopeCanvas(96),ref=scopePixels(tiny,simulatedScope);
+        let best=-1;
+        for(let angle=0;angle<360;angle+=2){
+            const raw=scopePixels(tiny,photoScope,angle,...values);
+            const score=scopeStats(ref,raw,96).matched;
+            if(score>best){best=score;input.value=angle}
+        }
+    }
+    const photo=$("aset-photo").getContext("2d",{willReadFrequently:true});
+    const diff=$("aset-diff").getContext("2d"),n=photo.canvas.width;
+    const pixels=scopePixels(photo,photoScope,Number(input.value),...values);
+    const mask=diff.createImageData(n,n);
+    const stats=scopeStats(scopePixels(scopeCanvas(n),simulatedScope),pixels,n,mask);
+    diff.putImageData(mask,0,0);
+    const shares=values=>values.map(n=>pct(n/stats.samples)).join(" / ");
+    $("aset-score").textContent=stats.samples?(
+        pct(stats.agreement)+" colour agreement · "+pct(stats.coverage)+" classified inside 95% radius · "+
+        pct(stats.expected)+" expected from colour shares. Red / green / blue / black in model "+
+        shares(stats.model)+" and photo "+shares(stats.photo)+". Fit depends on alignment, exposure and crop. This comparison is exploratory."):
+        "No comparable pixels. Check crop and contrast.";
+    return stats;
+}
+function resetScope(){
+    for(const k of ["rotation","x","y","scale"])$("aset-"+k).value=k==="scale"?100:0;
+    scopeCompare();
+}
+async function prepareScope(budget,id){
+    $("aset-budget").textContent="Ray energy · red "+pct(budget.red)+" · green "+pct(budget.green)+
+        " · blue "+pct(budget.blue)+" · below "+pct(budget.below)+" · absorbed or unresolved "+pct(budget.absorbed_residual);
+    scopeJob=id;simulatedScope=null;
+    const image=$("map-image");
+    try{
+        await image.decode();
+        if(scopeJob!==id||$("map-layer").value!=="aset")return;
+        simulatedScope=scopeSource(image);
+        scopeCompare();
+    }catch(error){
+        if(scopeJob===id&&$("map-layer").value==="aset")$("aset-score").textContent=error.message;
+    }
+}
+$("aset-file").addEventListener("change",async()=>{
+    const file=$("aset-file").files[0],serial=++photoSerial;
+    photoScope=null;$("aset-editor").hidden=true;$("aset-score").textContent="";
+    if(!file)return;
+    let bitmap;
+    try{
+        if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw Error("Select a PNG, JPEG or WebP file.");
+        bitmap=await createImageBitmap(file);
+        if(serial!==photoSerial)return;
+        photoScope=scopeSource(bitmap);
+        $("aset-editor").hidden=false;
+        resetScope();
+    }catch(error){if(serial===photoSerial)$("aset-score").textContent=error.message}
+    finally{bitmap?.close()}
+});
+$("aset-align").addEventListener("click",()=>scopeCompare(true));
+$("aset-reset").addEventListener("click",resetScope);
+for(const k of ["rotation","x","y","scale"])$("aset-"+k).addEventListener("input",()=>scopeCompare());
+
+
+function showMapLayer(){
+    const item=studyReports.maps;
+    if(!item)return;
+    const layer=$("map-layer").value, m=item.report.maps;
+    const captions={
+        aset:"Green 0–45° · red 45–75° · blue 75–90° · black below the horizon or unresolved. Angles are elevations relative to the viewer. Includes surface reflections.",
+        pride:"Artistic lighting · The five bands use projected height and the direction of each exiting ray. They never enter optical measurements.",
+        return:"Green shows internal return, red shows leakage and blue shows first reflection.",
+        window:"Cyan shows direct windowing. Pale grey marks the table and dark grey marks other facets."
+    };
+    $("map-image").src=$("map-save").href="/study/"+item.id+"/"+layer+".png";
+    $("map-save").download="GemTrace-"+layer+".png";
+    $("map-image").alt=$("map-layer").selectedOptions[0].textContent+" · "+item.report.cut;
+    $("map-chip").hidden=layer!=="pride";
+    $("map-legend").textContent=captions[layer];
+    $("aset-match").hidden=layer!=="aset";
+    if(layer==="aset")prepareScope(m.aset,item.id);
+    $("map-source").textContent=item.report.cut+" · "+item.report.material+" · "+m.yaw+"° yaw · "+m.elevation+
+        "° elevation · "+m.fov+"° field · "+m.width+" px · "+m.wavelength_nm+" nm · "+m.rays_per_pixel+" rays/pixel · "+
+        m.primary_rays.toLocaleString()+" primary rays · "+fixed(m.seconds,2)+" s";
+}
+$("map-layer").addEventListener("change",showMapLayer);
+function configureArc(){
+    const moving=Number($("frames").value)>1;
+    const count=Number($("frames").value)*(moving?Number($("axes").value):1)*$("lights").value.split(",").length;
+    $("axes").disabled=!moving;
+    $("study-camera").disabled=moving;
+    if(moving)$("study-camera").value="face";
+    $("risk-controls").hidden=$("risk-hint").hidden=workspace!=="optimize"||count===1;
+    $("tolerance-controls").hidden=workspace!=="analyze";
+    $("arc-help").hidden=count===1;
+    $("pane-count").textContent=count===1?"Single view":count+" panes per cut";
+    if(workspace==="optimize")$("study-quality").options[0].textContent=(moving?"20":"32")+" px · 16 spp";
+}
+let playTimer=null,stepDirection=1;
+function stopPlayback(){
+    if(playTimer!==null)clearInterval(playTimer);
+    playTimer=null;
+    $("rock-play").textContent="Play";
+}
+function pane(){
+    const item=studyReports.analyze;
+    const arc=item?.report.performance.rocking;
+    if(!arc)return;
+    const i=arc.panes.findIndex(p=>p.axis===Number($("rock-axis").value)&&
+        p.light===$("rock-light").value&&p.frame===Number($("rock-position").value));
+    const p=arc.panes[i];
+    if(!p)return;
+    const prefix="/study/"+item.id+"/pane-"+i;
+    $("pane-link").href=$("rock-film").src=prefix+".png";
+    $("change-link").href=$("rock-heat").src=prefix+"-change.png";
+    $("rock-frame").textContent=(p.tilt>0?"+":"")+fixed(p.tilt,2)+"° · "+p.light+" · "+(p.frame+1)+" / "+arc.frames;
+    $("rock-current").textContent="Return "+pct(p.return)+" · Y "+fixed(p.brightness)+" · fire "+fixed(p.fire,5)+
+        " · extinction "+pct(p.extinction)+" · window "+pct(p.window)+(p.frame?
+        " · motion "+pct(p.motion)+" · colour Δu′v′ "+fixed(p.colour_change,5)+" · flash "+pct(p.flash_area)+
+        " · "+p.matched_facets+" shared facets":" · first pane");
+    $("rock-prev").disabled=p.frame===0;
+    $("rock-next").disabled=p.frame===arc.frames-1;
+}
+function playArc(){
+    stopPlayback();
+    const slider=$("rock-position");
+    if(Number(slider.max)<1)return;
+    $("rock-play").textContent="Pause";
+    playTimer=setInterval(()=>{
+        if(Number(slider.value)>=Number(slider.max))stepDirection=-1;
+        if(Number(slider.value)<=0)stepDirection=1;
+        slider.value=Number(slider.value)+stepDirection;
+        pane();
+    },Number($("rock-speed").value));
+}
+$("rock-play").addEventListener("click",()=>playTimer===null?playArc():stopPlayback());
+$("rock-speed").addEventListener("change",()=>{if(playTimer!==null)playArc()});
+for(const [k,d] of [["rock-prev",-1],["rock-next",1]])$(k).addEventListener("click",()=>{
+    stopPlayback();$("rock-position").value=Number($("rock-position").value)+d;pane();
+});
+for(const k of ["rock-light","rock-axis","rock-position"])$(k).addEventListener("input",()=>{stopPlayback();pane()});
+for(const [key,metric,sign] of [["darkest","extinction",1],["minimum","return",-1],["fire","fire",1],["flash","flash_area",1]]){
+    $("rock-"+key).addEventListener("click",()=>{
+        const panes=studyReports.analyze.report.performance.rocking.panes;
+        const p=panes.filter(x=>x[metric]!=null).reduce((a,b)=>sign*b[metric]>sign*a[metric]?b:a);
+        stopPlayback();$("rock-light").value=p.light;$("rock-axis").value=p.axis;
+        $("rock-position").value=p.frame;pane();
+    });
+}
+function showArc(r,base){
+    stopPlayback();
+    for(const [id,name] of [["diagram","diagram.svg"],["facets","facets.csv"],["obj","stone.obj"],["panes","panes.csv"]])
+        $(id+"-link").href=base+name;
+    const arc=r.performance.rocking;
+    $("arc-panel").hidden=!arc;
+    if(arc){
+        const choices=(key,items)=>{
+            const select=$(key);select.replaceChildren();
+            for(const [id,label] of items){
+                const option=cell("option",label);option.value=id;select.append(option);
+            }
+        };
+        choices("rock-light",[...new Set(arc.panes.map(p=>p.light))].map(k=>[k,k]));
+        choices("rock-axis",Array.from({length:arc.axes},(_,i)=>[i,(r.render.yaw+i*90)+"° yaw"]));
+        const fixedView=arc.frames===1;
+        for(const k of ["rock-play","rock-speed","rock-position","rock-flash"])$(k).disabled=fixedView;
+        $("rock-position").max=arc.frames-1;
+        $("rock-position").value=Math.floor(arc.frames/2);
+        $("arc-summary").textContent=arc.panes.length+" panes · "+arc.transitions+" adjacent pairs · observer "+
+            r.render.observer_deg+"° at "+pct(r.render.observer_opacity)+" opacity. Spectral and return metrics below are means. Static images show the central view under the first light.";
+        metricList("rock-metrics",[
+            ["Mean motion",fixedView?"—":pct(arc.motion)],["Flash area",fixedView?"—":pct(arc.flash_area)],
+            ["Colour Δu′v′",fixedView?"—":fixed(arc.colour_change,5)],["Lowest return",pct(arc.min_return)],
+            ["Lowest fire",fixed(arc.min_fire,5)],["Peak extinction",pct(arc.max_extinction)]]);
+        pane();
+    }
+    $("sensitivity").hidden=!r.tolerance;
+    if(r.tolerance){
+        const t=r.tolerance,body=$("tolerance-body");body.replaceChildren();
+        $("sensitivity-note").textContent="One change at a time · "+t.extra_paths.toLocaleString()+" extra paths · ratios in percentage points";
+        for(const x of [{...r.performance,motion:arc?.motion},...t.cases]){
+            const row=document.createElement("tr"),angle=["crown","pavilion"].includes(x.parameter);
+            const label=x.parameter?x.parameter+" "+(x.delta>0?"+":"")+fixed(x.delta*(angle?1:100),3)+(angle?"°":" pp"):"Nominal";
+            row.append(cell("td",label));
+            if(x.invalid){const reason=cell("td",x.invalid);reason.colSpan=7;row.append(reason)}
+            else for(const v of [pct(x.return),fixed(x.fire,5),fixed(x.fire-r.performance.fire,5),fixed(x.brightness),
+                pct(x.extinction),pct(x.worst_window),pct(x.motion)])row.append(cell("td",v));
+            body.append(row);
+        }
+    }
+}
+function constrainedReturn(m,opt){
+    return opt.limit_scope==="worst"?m?.rocking?.min_return:m?.return;
+}
+
+
+function studyRequest(){
+    const p=params();
+    if(workspace==="maps"){
+        return {parameters:Object.fromEntries(mapControls.map(k=>[k,p[k]])),
+            study:{camera:$("map-camera").value,fov:Number($("map-fov").value),size:Number($("map-size").value),
+                "probe-grid":Number($("map-grid").value),"probe-nm":Number($("map-nm").value)}};
+    }
+    const study={quality:$("study-quality").value,camera:$("study-camera").value,
+        "probe-nm":Number($("probe-nm").value),turn:Number($("turn").value),tilt:Number($("tilt").value)};
+    const frames=Number($("frames").value);
+    if(frames>1)Object.assign(study,{frames,axes:Number($("axes").value),camera:"face"});
+    if($("lights").value)study.lights=$("lights").value;
+    if(workspace==="analyze"){
+        study["probe-grid"]=Number($("measure-grid").value);
+        for(const k of ["tolerance-angle","tolerance-ratio"])if(Number($(k).value))study[k]=Number($(k).value);
+    }
+    if(workspace==="optimize"){
+        if(study.lights||study.frames){
+            study.risk=Number($("risk").value)/100;
+            study["limit-scope"]=$("limit-scope").value;
+        }
+        study["max-contrast-loss"]=Number($("max-contrast-loss").value)/100;
+        for(const k of searchFields)study[k]=$(k).disabled?0:Number($(k).value);
+        for(const k of ["max-extinction","max-window"])study[k]=Number($(k).value)/100;
+        study["min-return"]=Number($("min-return").value)/100;
+        study.objective=$("objective").value;
+        if(study.objective==="custom")study.weights=weights.map(k=>Number($("w-"+k).value));
+    }
+    return {parameters:p,study};
+}
+function signature(request){
+    // The final render and preview sample counts are independent of the study.
+    const p={...request.parameters};
+    for(const k of ["spp","width","height","preview-spp","mode"])delete p[k];
+    if(request.study.camera==="face")delete p.elevation;
+    return JSON.stringify([p,request.study]);
+}
+function markStudy(){
+    if(workspace==="render")return;
+    if(workspace==="maps")describeMaps();else configureArc();
+    const item=studyReports[workspace];
+    const stale=item && item.key!==signature(studyRequest());
+    $("study-stale").hidden=!stale;
+    if(stale)$("study-stale").textContent=workspace==="optimize"&&!canApply(item,selectedRow())?
+        "Controls changed. Restore the search settings or run a new search to apply this cut.":
+        "Controls changed. These results describe the previous settings.";
+    if(workspace==="optimize"){
+        describeSearch();
+        if(item){
+            const mismatch=item.report.cut!==$("cut").value;
+            $("measure-cut").disabled=$("apply-cut").disabled=!canApply(item,selectedRow());
+            $("restore-cut").disabled=studyBusy||mismatch;
+        }
+    }
+}
+function showWorkspace(name){
+    if(studyBusy||!Object.keys(defaults).length)return;
+    clearTimeout(timer);
+    stopPlayback();workspace=name;
+    describe();
+    $("render-panel").hidden=name!=="render";
+    $("study").hidden=name==="render";
+    for(const k of ["render","analyze","optimize","maps"])$("tab-"+k).setAttribute("aria-pressed",String(name===k));
+    $("study-run").disabled=false;
+    if(name==="render"){render("preview");return}
+    const search=name==="optimize",maps=name==="maps";
+    $("map-controls").hidden=!maps;
+    $("measurement-controls").hidden=maps;
+    $("measure-grid-field").hidden=search;
+    $("search-controls").hidden=!search;
+    $("study-model").textContent=maps?"CPU · double precision":"380–780 nm · linear light";
+    $("study-title").textContent=maps?"High-resolution maps":search?"Cut optimization":"Optical performance";
+    $("study-intro").textContent=maps?
+        "Render light return, direct windowing, ASET and trans pride lighting together. A single-wavelength probe uses the ordinary index and passive absorption. UV emission, filters and spectral samples are excluded.":search?
+        "Compare candidate cuts under a fixed view or across a series of angles and lights. Applying a result sets the searched cut parameters and previews the result in beauty mode at your Render camera angle.":
+        "Measure the selected stone and lighting with matched spectral renders. The directional maps use a separate scalar probe.";
+    $("study-run").textContent=maps?"Render maps":search?"Optimize cut":"Measure cut";
+    for(const full of Array.from($("study-quality").options).slice(3)){
+        if(search&&full.selected)$("study-quality").value="standard";
+        full.hidden=full.disabled=search;
+    }
+    const levels=search?[[32,16],[40,32],[64,96]]:[[48,32],[96,64],[160,192]];
+    levels.forEach(([side,spp],i)=>$("study-quality").options[i].textContent=side+" px · "+spp+" spp");
+    $("study-error").style.display="none";
+    $("study-progress").textContent="";
+    showReport();
+}
+function showReport(){
+    const item=studyReports[workspace];
+    $("map-results").hidden=$("analysis-results").hidden=$("search-results").hidden=true;
+    $("study-export").hidden=!item;
+    markStudy();
+    if(!item)return;
+    const base="/study/"+item.id+"/";
+    $("study-export").href=base+"report.json";
+    $("study-export").download="GemTrace-"+workspace+".json";
+    if(workspace==="maps"){
+        $("map-results").hidden=false;
+        return showMapLayer();
+    }
+    if(workspace==="optimize")return showSearch(item);
+    const r=item.report,m=r.performance,g=r.geometry;
+    $("analysis-results").hidden=false;
+    showArc(r,base);
+    $("analysis-source").textContent=r.cut+" · "+r.material+" · "+r.render.light+" · "+r.render.elevation+"° elevation · "+r.render.width+" px · "+r.render.spp+" spp · "+r.compute.backend.toUpperCase()+" "+r.compute.precision+" · "+fixed(g.nominal_carat_estimate)+" ct · "+fixed(g.height_mm,2)+" mm deep";
+    for(const key of ["beauty","window","return"]){
+        $(key+"-link").href=$(key+"-map").src=base+key+".png";
+    }
+    $("uv-panel").hidden=!m.fluorescence;
+    if(m.fluorescence){
+        const f=m.fluorescence,s=r.fluorescence,b=s.pump_budget;
+        const pair=(a,b,format)=>format(a)+" → "+format(b);
+        const gain=f.uv_off_brightness>0 ? (f.delta_y>=0?"+":"")+pct(f.delta_y/f.uv_off_brightness) : "—";
+        for(const key of ["uv-off","combined","emission"]){
+            $(key+"-link").href=$(key+"-map").src=base+(key==="combined"?"beauty":key)+".png";
+        }
+        $("uv-summary").textContent="N3 blue · "+s.pump_nm+" nm · "+s.uv_power+"× UV · "+s.visible_scale+"× visible · "+pct(s.quenching)+" quenching";
+        metricList("uv-metrics",[
+            ["Mean luminance Y",pair(f.uv_off_brightness,m.brightness,x=>fixed(x,4))],
+            ["Contrast",pair(f.uv_off_contrast,m.contrast,pct)],
+            ["Dark area",pair(f.uv_off_extinction,m.extinction,pct)],
+            ["Brightness change",gain],["Dark facet lift · ΔP10",fixed(f.delta_p10,5)],["Colour shift · Δu′v′",fixed(f.delta_uv_prime,5)]]);
+        $("uv-budget").textContent=b.incident>0?"N3 absorbed "+pct(b.absorbed_n3/b.incident)+" of incoming UV. The stone generated blue light equivalent to "+pct(b.emitted/b.incident)+" of incoming UV power before escape losses.":"No incident UV. Both views use visible light only.";
+    }
+    metricList("spectral-metrics",[["Mean luminance Y",fixed(m.brightness)],["Percentile contrast",pct(m.contrast)],["Dark area",pct(m.extinction)],["Fire · Δu′v′",fixed(m.fire,5)],["Scintillation",pct(m.scintillation)],["Colour · Δu′v′",fixed(m.chroma,5)]]);
+    $("direction-label").textContent="Directional response · "+r.probe.wavelength_nm+" nm · "+r.probe.grid**2+" rays/pixel";
+    metricList("direction-metrics",[["Internal return",pct(m.return)],["Leakage",pct(m.leakage)],["First reflection",pct(m.glare)],["Absorption",pct(m.absorbed)],["Unresolved",pct(m.residual)],[m.rocking?"Central window":"Direct window",pct(m.window)]]);
+    $("sweep").replaceChildren();
+    [m.view,...m.tilt_sweep].forEach((v,i)=>{
+        const row=document.createElement("tr");
+        const label=i===0?"Measured":i===1?"Face-up":fixed(r.probe.tilt_deg,1)+"° tilt";
+        for(const val of [label,fixed(v.yaw_deg,1)+"°",pct(v.window),pct(v.table_window)])row.append(cell("td",val));
+        $("sweep").append(row);
+    });
+    $("measurement-warning").textContent=(m.rocking?"Worst window across views ":"Worst sweep window ")+pct(m.worst_window)+" · "+m.interior_pixels+" interior pixels · "+m.depth_terminated+" depth stops in "+m.paths.toLocaleString()+" spectral paths. Model estimates vary with sampling and lighting.";
+}
+function studyError(message){
+    $("study-error").style.display="block";
+    $("study-error").textContent=message;
+}
+function busyStudy(on){
+    studyBusy=on;
+    for(const k of oecPresets)$(k).disabled=on;
+    $("study-stop").hidden=$("study-bar").hidden=!on;
+    $("study-run").disabled=on;
+    markStudy();
+    for(const k of ["render","analyze","optimize","maps"])$("tab-"+k).disabled=on;
+}
+async function studyPoll(serial,phase,id,key){
+    if(serial!==studySerial)return;
+    try{
+        const response=await fetch("/api/status");
+        const state=await response.json();
+        if(serial!==studySerial)return;
+        if(state.id!==id)throw Error("Job replaced by another request.");
+        if(state.state==="rendering"){
+            $("study-fill").style.width=state.progress+"%";
+            $("study-progress").textContent=state.progress+"% · "+fixed(state.elapsed,1)+" s";
+            setTimeout(()=>studyPoll(serial,phase,id,key),260);
+            return;
+        }
+        if(state.state!=="ready")throw Error(state.log||state.message);
+        const result=await fetch("/study/"+id+"/report.json");
+        const report=await result.json();
+        if(serial!==studySerial)return;
+        if(!result.ok)throw Error(report.error);
+        studyReports[phase]={report,key,id};
+        if(phase==="optimize")$("restore-inline").hidden=true;
+        $("study-progress").textContent="Complete · "+fixed(state.elapsed,1)+" s";
+        showReport();
+    }catch(e){
+        if(serial!==studySerial)return;
+        $("study-progress").textContent="";
+        studyError(e.message);
+    }
+    busyStudy(false);
+}
+async function startStudy(){
+    if(studyBusy||workspace==="render")return;
+    if(workspace==="optimize"&&!checkGlow())return;
+    const fields=document.querySelectorAll("aside input[type=number], #study input[type=number]");
+    for(const field of fields){
+        if(field.disabled||field.closest("[hidden]"))continue;
+        field.required=true;
+        if(!field.reportValidity())return;
+    }
+    stopPlayback();
+    const phase=workspace, serial=++studySerial, request=studyRequest(), key=signature(request);
+    $("study-error").style.display="none";
+    $("study-progress").textContent="Starting…";
+    $("study-fill").style.width="0%";
+    busyStudy(true);
+    try{
+        activeStudy=post("/api/"+phase,request);
+        const job=await activeStudy;
+        if(serial===studySerial)await studyPoll(serial,phase,job.id,key);
+    }catch(e){
+        if(serial!==studySerial)return;
+        $("study-progress").textContent="";
+        busyStudy(false);
+        studyError(e.message);
+    }
+}
+async function stopStudy(){
+    ++studySerial;
+    try{
+        await activeStudy;
+        await post("/api/cancel",{});
+        $("study-progress").textContent="Stopped";
+    }catch(e){studyError(e.message)}
+    busyStudy(false);
+}
+for(const name of ["render","analyze","optimize","maps"])$("tab-"+name).addEventListener("click",()=>showWorkspace(name));
+$("study-run").addEventListener("click",startStudy);
+$("study-stop").addEventListener("click",stopStudy);
+$("study").addEventListener("input",markStudy);
+$("study").addEventListener("change",markStudy);
+async function render(phase="preview"){clearTimeout(timer);const serial=++requestSerial;synchronizePhysics();synchronizeCompute();describe();const fields=[...document.querySelectorAll("aside input[type=number]")].filter(x=>!x.disabled);if(fields.some(x=>!x.reportValidity()))return;$("errors").style.display="none";$("status-text").textContent=phase==="final"?"Starting final render":"Starting preview";$("status").className="status busy";$("progress").classList.add("indeterminate");$("cancel-button").hidden=false;try{const r=await post("/api/render",{phase,parameters:params()});if(serial===requestSerial)latestJob=r.id}catch(e){error(e.message)}}
+function schedule(event){synchronizePhysics(event&&event.target?event.target.id:undefined);synchronizeCompute();describe();clearTimeout(timer);if(workspace==="render")timer=setTimeout(()=>render("preview"),350);else markStudy()}
 function setImage(state){lastImage=state.image_id;$("rendered").src="/image.png?id="+lastImage;$("rendered").style.display="block";$("empty").hidden=true;$("download").classList.remove("disabled");$("settings-download").classList.remove("disabled");$("image-label").textContent=state.phase==="final"?"FINAL RENDER":"PREVIEW";const p=state.parameters||{};$("render-quality").textContent=(p.width||320)+" × "+(p.height||320)+" px · "+(p.spp||64)+" samples/pixel";$("rendered").alt=$("material").selectedOptions[0].textContent+" in the "+$("cut").selectedOptions[0].textContent.toLowerCase()+" style, rendered by GemTrace"}
-async function poll(){try{const response=await fetch("/api/status");if(!response.ok)throw Error("Viewer unavailable");const state=await response.json();connected=true;if(state.id<latestJob)return;const busy=state.state==="rendering";$("status").className="status"+(busy?" busy":state.state==="error"?" error":"");$("status-text").textContent=state.message||state.state;$("cancel-button").hidden=!busy;const compute=state.stats&&state.stats.compute;if(compute){$("compute-status").textContent=compute.backend.toUpperCase()+" · "+compute.precision+(compute.device_name?" · "+compute.device_name:"")+(compute.message?" · "+compute.message:"")}const transport=state.stats&&state.stats.statistics;const seconds=transport?transport.seconds:state.elapsed;$("elapsed").textContent=seconds?seconds.toFixed(1)+" s"+(transport?" · "+(transport.paths/1e6).toFixed(2)+" M paths":""):"";$("progress").classList.toggle("indeterminate",busy&&!state.progress);$("progress-fill").style.width=(state.progress||0)+"%";if(state.state==="ready"&&state.image_id!==lastImage)setImage(state);if(state.state==="error")error(state.log||state.message);if(!busy&&state.state!=="error")$("errors").style.display="none"}catch(e){if(connected){$("status-text").textContent="Viewer disconnected — check the terminal";$("status").className="status error";$("progress").classList.remove("indeterminate");connected=false}}finally{setTimeout(poll,500)}}
+async function poll(){try{if(workspace!=="render")return;const response=await fetch("/api/status");if(!response.ok)throw Error("Viewer unavailable");const state=await response.json();connected=true;if(state.id<latestJob||workspace!=="render"||!["preview","final"].includes(state.phase))return;const busy=state.state==="rendering";$("status").className="status"+(busy?" busy":state.state==="error"?" error":"");$("status-text").textContent=state.message||state.state;$("cancel-button").hidden=!busy;const compute=state.stats&&state.stats.compute;if(compute){$("compute-status").textContent=compute.backend.toUpperCase()+" · "+compute.precision+(compute.device_name?" · "+compute.device_name:"")+(compute.message?" · "+compute.message:"")}const transport=state.stats&&state.stats.statistics;const seconds=transport?transport.seconds:state.elapsed;$("elapsed").textContent=seconds?seconds.toFixed(1)+" s"+(transport?" · "+(transport.paths/1e6).toFixed(2)+" M paths":""):"";$("progress").classList.toggle("indeterminate",busy&&!state.progress);$("progress-fill").style.width=(state.progress||0)+"%";if(state.state==="ready"&&state.image_id!==lastImage)setImage(state);if(state.state==="error")error(state.log||state.message);if(!busy&&state.state!=="error")$("errors").style.display="none"}catch(e){if(connected){$("status-text").textContent="Viewer disconnected — check the terminal";$("status").className="status error";$("progress").classList.remove("indeterminate");connected=false}}finally{setTimeout(poll,500)}}
 for(const k of [...numeric,...enums,"dispersion","polarization","light-softness-mode","light-softness","preview-spp"]){$(k).addEventListener($(k).type==="range"?"input":"change",schedule)}
 for(const k of ["spp","resolution"])$(k).addEventListener("change",describe);
-$("cut").addEventListener("change",()=>{for(const [key,value] of Object.entries(cutDefaults[$("cut").value]||{}))$(key).value=value;schedule()});
+$("cut").addEventListener("change",()=>{$("restore-inline").hidden=true;for(const [key,value] of Object.entries(cutDefaults[$("cut").value]||{}))$(key).value=value;schedule()});
+for(const [key,uv,visible] of [["uv-cut",0,1],["uv-mixed",0.15,1],["uv-only",1,0]]){
+    $(key).addEventListener("click",()=>{
+        $("uv-power").value=uv;
+        $("visible-scale").value=visible;
+        schedule();
+    });
+}
 $("filters-parallel").addEventListener("click",()=>setFilterPair(false));
 $("filters-crossed").addEventListener("click",()=>setFilterPair(true));
 $("final-button").addEventListener("click",()=>render("final"));$("preview-button").addEventListener("click",()=>render("preview"));$("cancel-button").addEventListener("click",async()=>{clearTimeout(timer);try{await post("/api/cancel",{})}catch(e){error(e.message)}});
 for(const button of document.querySelectorAll("[data-view]"))button.addEventListener("click",()=>{const view=button.dataset.view;$("yaw").value=view==="top"?0:25;$("elevation").value=view==="top"?89:view==="side"?12:50;schedule()});
 let drag=null;const stage=$("stage");stage.addEventListener("pointerdown",event=>{if(event.button!==0)return;drag={x:event.clientX,y:event.clientY,yaw:Number($("yaw").value),elevation:Number($("elevation").value)};stage.setPointerCapture(event.pointerId);stage.classList.add("dragging")});stage.addEventListener("pointermove",event=>{if(!drag)return;$("yaw").value=((drag.yaw-(event.clientX-drag.x)*.35)%360).toFixed(1);$("elevation").value=Math.max(-89,Math.min(89,drag.elevation+(event.clientY-drag.y)*.3)).toFixed(1);describe()});function endDrag(){if(!drag)return;drag=null;stage.classList.remove("dragging");schedule()}stage.addEventListener("pointerup",endDrag);stage.addEventListener("pointercancel",endDrag);stage.addEventListener("keydown",event=>{const arrows={ArrowLeft:[-5,0],ArrowRight:[5,0],ArrowUp:[0,5],ArrowDown:[0,-5]};if(!arrows[event.key])return;event.preventDefault();const [dy,de]=arrows[event.key];$("yaw").value=(Number($("yaw").value)+dy)%360;$("elevation").value=Math.max(-89,Math.min(89,Number($("elevation").value)+de));schedule()});
-(async()=>{try{const response=await fetch("/api/config");const config=await response.json();defaults=config.defaults;cutDefaults=config.cut_defaults||{};uniaxialMaterials=new Set(config.uniaxial_materials||[]);for(const k of [...numeric,...enums])$(k).value=defaults[k];$("preview-spp").value=defaults["preview-spp"];$("spp").value=defaults.spp;$("resolution").value=defaults.width;$("light-softness-mode").value=defaults["light-softness"]==="auto"?"auto":"custom";if(defaults["light-softness"]!=="auto")$("light-softness").value=defaults["light-softness"];$("polarization").checked=defaults.polarization==="on";configureCompute(config.compute||{});synchronizePhysics();describe();await render("preview");poll()}catch(e){error(e.message)}})();
+function loadOecFire(preset){
+    if(studyBusy)return;
+    const settings={...cutDefaults["old-european"],cut:"old-european",diameter:6.5,
+        table:.465,crown:41,pavilion:40.5,culet:.06,"lower-half":.50,seed:42,
+        material:"diamond",mode:"beauty",fluorescence:"off",light:"studio",background:"dark",
+        yaw:25,elevation:89,exposure:0,"light-rotation":0,"light-size":1,"light-fill":1,
+        "light-softness-mode":"auto",illuminant:"auto","absorption-scale":1,
+        analyzer:"none","source-polarizer":"none",birefringence:"off",
+        "study-camera":"face","study-quality":"standard","probe-nm":550,tilt:8,turn:10,
+        objective:"fire",steps:3,confirm:10,"min-carat":0,"max-depth-mm":0,
+        "table-span":.065,"crown-span":3,"pavilion-span":1.5,"culet-span":.04,"lower-half-span":.10,
+        "min-return":75,"max-extinction":2,"max-window":1,"max-contrast-loss":100};
+    Object.assign(settings,{observer:0,"observer-opacity":1,frames:"1",axes:"1",lights:"",
+        "tolerance-angle":0,"tolerance-ratio":0,"limit-scope":"mean",risk:25});
+    if(preset.startsWith("rock-")){
+        Object.assign(settings,{observer:15,"observer-opacity":.75,frames:"3",axes:"2",turn:0,confirm:5,
+            lights:"studio,soft-window,stripboxes","study-quality":"quick","min-return":70,"max-extinction":8});
+        if(preset.startsWith("rock-round"))Object.assign(settings,{cut:"round",table:.56,crown:34.5,pavilion:40.8,
+            culet:.005,"lower-half":.80,"table-span":.02,"crown-span":1.5,"pavilion-span":.6,
+            "culet-span":.005,"lower-half-span":.05});
+        if(preset.endsWith("-local"))Object.assign(settings,{
+            seed:104,"study-quality":"standard","table-span":.01,"crown-span":.75,
+            "pavilion-span":.25,"culet-span":0,"lower-half-span":0},
+            preset==="rock-round-local"?{pavilion:40.2,culet:.01,"lower-half":.75}:{culet:.02,"lower-half":.40});
+    }
+    if(preset==="oec-refine")Object.assign(settings,{
+        table:.46,crown:38.75,pavilion:41.75,culet:.03,"lower-half":.46,seed:104,
+        "table-span":.015,"crown-span":.75,"pavilion-span":.25,"culet-span":.01,"lower-half-span":.06});
+    const replay=preset==="rock-oec-view"||preset==="rock-round-view";
+    const measure=replay||preset==="oec-finalist"||preset==="oec-open";
+    if(replay)Object.assign(settings,{seed:271,"study-quality":"comparison","measure-grid":"2",frames:"7"},
+        preset==="rock-oec-view"?{table:.475,crown:41,pavilion:40.25,culet:.02,"lower-half":.40}:
+            {table:.57,crown:35.25,pavilion:39.95,culet:.01,"lower-half":.75});
+    else if(measure)Object.assign(settings,{
+        pavilion:42,"study-quality":"reference","measure-grid":"4",
+        "table-span":.015,"crown-span":.75,"pavilion-span":.25,"culet-span":.01,"lower-half-span":.06},
+        preset==="oec-open"?{table:.53,crown:38,culet:.06,"lower-half":.50}:
+            {table:.475,crown:38.75,culet:.02,"lower-half":.40});
+    for(const [key,value] of Object.entries(settings))$(key).value=value;
+    $("dispersion").checked=$("polarization").checked=true;
+    $("restore-inline").hidden=true;
+    synchronizePhysics();synchronizeCompute();showWorkspace(measure?"analyze":"optimize");
+}
+for(const k of oecPresets)$(k).addEventListener("click",()=>loadOecFire(k));
+async function startView({preset,values,compare}={}){
+    if(oecPresets.includes(preset))return loadOecFire(preset);
+    if(preset==="pride"||preset==="pride-side"){
+        showWorkspace("maps");
+        mapPreset(preset==="pride-side");
+        $("map-size").value="512";
+        $("map-grid").value="2";
+        describeMaps();
+        return startStudy();
+    }
+    for(const [key,value] of Object.entries(values||{}))$(key).value=value;
+    synchronizePhysics();
+    synchronizeCompute();
+    describe();
+    if(preset==="glow"||preset==="lift"){
+        $("objective").value=preset;
+        $("min-return").value=65;
+        $("max-contrast-loss").value=10;
+        $("study-quality").value="quick";
+        showWorkspace("optimize");
+        return;
+    }
+    if(compare){
+        $("study-camera").value="current";
+        showWorkspace("analyze");
+        return startStudy();
+    }
+    await render("preview");
+}
+(async()=>{try{const response=await fetch("/api/config");const config=await response.json();defaults=config.defaults;cutDefaults=config.cut_defaults||{};uniaxialMaterials=new Set(config.uniaxial_materials||[]);for(const k of [...numeric,...enums])$(k).value=defaults[k];$("preview-spp").value=defaults["preview-spp"];$("spp").value=defaults.spp;$("resolution").value=defaults.width;$("light-softness-mode").value=defaults["light-softness"]==="auto"?"auto":"custom";if(defaults["light-softness"]!=="auto")$("light-softness").value=defaults["light-softness"];$("polarization").checked=defaults.polarization==="on";configureCompute(config.compute||{});await startView(config.startup);poll()}catch(e){error(e.message)}})();
 </script>
 </body>
 </html>

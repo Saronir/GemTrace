@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import csv
 from html.parser import HTMLParser
 import http.client
 import importlib.util
@@ -50,6 +51,24 @@ class RequestTests(unittest.TestCase):
         self.assertEqual(parameters["source-polarizer"], "none")
         self.assertEqual(parameters["birefringence"], "off")
         self.assertEqual((parameters["optic-axis-yaw"], parameters["optic-axis-elevation"]), (0, 90))
+
+    def test_diamond_fluorescence_controls_and_validation(self):
+        self.assertEqual(self.request()[1]["fluorescence"], "off")
+        for mat in ("diamond", "yellow-diamond", "blue-diamond"):
+            controls = {"material": mat, "fluorescence": "n3", "uv-power": .4,
+                        "visible-scale": 0, "quenching": .25, "quantum-yield": .9,
+                        "n3-absorption": .3, "uv-loss": .2, "visible-extinction": .01}
+            _, request = self.request(controls)
+            for phase in ("analyze", "optimize"):
+                _, study = viewer.validate_study(phase, {"parameters": controls})
+                for key, value in controls.items():
+                    self.assertEqual((request[key], study[key]), (value, value))
+        for bad in ({"fluorescence": "blue"}, {"material": "moissanite"}, {"mode": "leakage"},
+                    {"quenching": True}, {"quenching": 1.01}, {"quantum-yield": -.1},
+                    {"uv-power": float("nan")}, {"uv-power": 11}, {"uv-loss": -2},
+                    {"n3-absorption": 101}, {"visible-scale": 2}, {"visible-extinction": -1}):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.request({"fluorescence": "n3", **bad})
 
     def test_new_and_legacy_environments_are_selectable(self):
         for light in NEW_LIGHTS + ("studio", "daylight", "warm", "office", "uniform"):
@@ -243,7 +262,7 @@ class ApiTests(unittest.TestCase):
     def test_config_exposes_new_controls_and_preview_choices(self):
         status, report = self.call("GET", "/api/config")
         self.assertEqual(status, 200)
-        self.assertEqual(report["version"], "0.5.1")
+        self.assertEqual(report["version"], "0.9.0")
         self.assertEqual(report["defaults"]["preview-spp"], 64)
         self.assertEqual(report["options"]["preview-spp"], [24, 64, 128, 256])
         self.assertEqual(report["defaults"]["light-softness"], "auto")
@@ -252,6 +271,138 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(report["options"]["source-polarizer"], ["none", "0", "45", "90", "135"])
         self.assertEqual(report["cut_defaults"]["asscher"]["corner"], 0.30)
         self.assertEqual(set(report["uniaxial_materials"]), set(viewer.UNIAXIAL_MATERIALS))
+
+    def test_studies_override_render_sampling_and_keep_validated_physics(self):
+        params = {"cut": "emerald", "material": "sapphire", "birefringence": "uniaxial",
+                  "elevation": 39, "width": 1024, "preview-spp": 256, "analyzer": "45"}
+        for name, quality, camera, side, spp, elevation in (
+            ("analyze", "quick", "current", 48, 32, 39),
+            ("analyze", "fine", "face", 160, 192, 89.9),
+            ("optimize", "standard", "face", 40, 32, 89.9),
+            ("optimize", "fine", "current", 64, 96, 39),
+        ):
+            with self.subTest(name=name, quality=quality):
+                controls = {"quality": quality, "camera": camera, "turn": 12, "probe-nm": 450}
+                status, reply = self.call("POST", "/api/" + name, {"parameters": params, "study": controls})
+                self.assertEqual(status, 202, reply)
+                phase, actual = self.server.manager.calls[-1]
+                self.assertEqual(phase, name)
+                self.assertEqual((actual["width"], actual["height"], actual["spp"]), (side, side, spp))
+                self.assertEqual((actual["elevation"], actual["mode"]), (elevation, "beauty"))
+                self.assertGreaterEqual(actual["max-depth"], 192)
+                self.assertEqual((actual["birefringence"], actual["analyzer"]), ("uniaxial", "45"))
+                self.assertEqual((actual["table"], actual["probe-nm"], actual["turn"]), (.64, 450, 12))
+                self.assertFalse({"quality", "camera", "preview-spp"} & set(actual))
+
+    def test_study_map_api_and_dense_grids(self):
+        settings = {"size": 1024, "probe-grid": 8, "probe-nm": 450}
+        status, _ = self.call("POST", "/api/maps", {"parameters": {"spp": 512, "backend": "hip",
+                                "elevation": -22, "yaw": 33}, "study": settings})
+        self.assertEqual(status, 202)
+        name, opts = self.server.manager.calls[-1]
+        self.assertEqual((name, opts["width"], opts["height"], opts["elevation"]), ("maps", 1024, 1024, -22))
+        self.assertFalse(set(opts) & {"spp", "light", "seed", "backend", "analyzer"})
+        self.assertEqual(opts["probe-grid"], 8)
+        for name, study in (("maps", {"size": 2049}), ("maps", {"size": True}),
+                            ("maps", {"probe-grid": True}), ("maps", {"probe-grid": 3}),
+                            ("maps", {"probe-nm": 950}), ("maps", {"output": "test"}),
+                            ("optimize", {"probe-grid": 8, "confirm": 1}),
+                            ("analyze", {"probe-grid": 16})):
+            self.assertEqual(self.call("POST", "/api/"+name, {"study": study})[0], 400)
+
+    def test_shape_controls_and_constraint_api(self):
+        params = {"cut": "old-european", "culet": .06, "lower-half": .50}
+        _, params_ref = viewer.validate_study("analyze", {"study": {"quality": "reference"}})
+        self.assertEqual((params_ref["width"], params_ref["spp"]), (256, 512))
+        with self.assertRaises(ValueError):
+            viewer.validate_study("optimize", {"study": {"quality": "reference"}})
+        for phase in ("analyze", "maps", "optimize"):
+            study = {} if phase != "optimize" else {"culet-span": .04, "lower-half-span": .1,
+                                                     "max-extinction": .02, "max-window": .01}
+            _, p = viewer.validate_study(phase, {"parameters": params, "study": study})
+            self.assertEqual((p["culet"], p["lower-half"]), (.06, .5))
+            for key, value in study.items():
+                self.assertEqual(p[key], value)
+        for key, bad in [("max-window", 1.01), ("max-extinction", -1), ("max-window", True),
+                         ("culet-span", .07), ("lower-half-span", .3), ("lower-half-span", -1)]:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                viewer.validate_study("optimize", {"parameters": params, "study": {key: bad}})
+        for style in ("emerald", "baguette", "asscher", "trillion"):
+            with self.subTest(style=style):
+                _, opts = viewer.validate_study("maps", {"parameters": {"cut": style}})
+                self.assertNotIn("lower-half", opts)
+                with self.assertRaises(ValueError):
+                    viewer.validate_study("optimize", {"parameters": {"cut": style},
+                                                       "study": {"lower-half-span": .1}})
+                with self.assertRaises(ValueError):
+                    viewer.validate_request({"phase": "final", "parameters": {**params, "cut": style}})
+
+    def test_glow_objectives_and_presets(self):
+        for name in viewer.START_PRESETS:
+            self.assertEqual(viewer.starting_view(name)["preset"], name)
+        study = {"objective": "lift", "max-contrast-loss": .08}
+        emit = {"fluorescence": "n3", "uv-power": .4}
+        for invalid in ({"fluorescence": "off"}, {"uv-power": 0}, {"n3-absorption": 0},
+                        {"quenching": 1}, {"quantum-yield": 0}):
+            self.assertEqual(self.call("POST", "/api/optimize",
+                              {"parameters": {**emit, **invalid}, "study": study})[0], 400)
+        for opts in (study, {"objective": "glow"}, {"objective": "custom", "weights": [1]*12}):
+            self.assertEqual(self.call("POST", "/api/optimize", {"parameters": emit, "study": opts})[0], 202)
+        for loss in (-.01, 1.1, True):
+            with self.assertRaises(ValueError):
+                viewer.validate_study("optimize", {"parameters": emit, "study": {"max-contrast-loss": loss}})
+
+    def test_custom_weights_become_one_argument(self):
+        study = {"objective": "custom", "weights": list(range(10)), "steps": 5.0, "confirm": 1.0}
+        status, _ = self.call("POST", "/api/optimize", {"study": study})
+        self.assertEqual(status, 202)
+        name, params = self.server.manager.calls[-1]
+        command = viewer.study_command("gemtrace", name, params, "out.json")
+        self.assertEqual(command[command.index("--weights") + 1], "0,1,2,3,4,5,6,7,8,9")
+        self.assertEqual(command[command.index("--steps") + 1], "5")
+        self.assertEqual(command[command.index("--confirm") + 1], "1")
+        self.assertNotIn("--objective", command)
+
+    def test_return_constraint_and_objective_at_http_boundary(self):
+        for floor in (0, .65125, 1):
+            for objective in ("fire", "balanced", "custom"):
+                study = {"objective": objective, "min-return": floor}
+                if objective == "custom":
+                    study["weights"] = [1] * 10
+                status, body = self.call("POST", "/api/optimize", {"study": study})
+                self.assertEqual(status, 202, body)
+                phase, params = self.server.manager.calls[-1]
+                self.assertEqual(params["min-return"], floor)
+                command = viewer.study_command("gemtrace", phase, params, "search.json")
+                self.assertEqual(float(command[command.index("--min-return") + 1]), floor)
+                if objective != "custom":
+                    self.assertEqual(params["objective"], objective)
+        for value in (-.01, 65, 1.1, True, "0.5", None, [], float("nan"), float("inf")):
+            count = len(self.server.manager.calls)
+            status, _ = self.call("POST", "/api/optimize", {"study": {"min-return": value}})
+            self.assertEqual(status, 400, value)
+            self.assertEqual(len(self.server.manager.calls), count)
+        status, _ = self.call("POST", "/api/analyze", {"study": {"min-return": 0}})
+        self.assertEqual(status, 400)
+
+    def test_invalid_studies_do_not_start_jobs(self):
+        n = len(self.server.manager.calls)
+        for name, variants in [
+            ("analyze", ({"steps": 5}, {"camera": "side"}, {"quality": "huge"}, {"turn": -1},
+                         {"probe-nm": 0}, {"tilt": 90}, {"output": "elsewhere.json"}, [])),
+            ("optimize", ({"steps": 4}, {"confirm": 1.2}, {"table-span": .6}, {"crown-span": -1},
+                          {"min-carat": True}, {"objective": "typo"}, {"weights": [1] * 10},
+                          {"objective": "custom", "weights": [0] * 10},
+                          {"objective": "custom", "weights": [1] * 9 + [False]},
+                          {"objective": "custom", "weights": [1, 2]},
+                          {"table-span": 0, "crown-span": 0, "pavilion-span": 0})),
+        ]:
+            for study in variants:
+                with self.subTest(study=study):
+                    status, info = self.call("POST", "/api/" + name, {"study": study})
+                    self.assertEqual(status, 400)
+                    self.assertIn("error", info)
+        self.assertEqual(len(self.server.manager.calls), n)
 
     def test_preview_and_final_api_deliver_only_renderer_parameters(self):
         parameters = {"light": "stripboxes", "light-rotation": 30, "light-size": 1.4,
@@ -342,7 +493,7 @@ class UiTests(unittest.TestCase):
         cls.controls = ControlMarkup(cls.html).controls
 
     def test_html_catalog_matches_server_and_version(self):
-        self.assertIn("v0.5.1", self.html)
+        self.assertIn("v0.9.0", self.html)
         for name, values in viewer.ENUMS.items():
             if name == "polarization":
                 continue
@@ -391,6 +542,51 @@ console.log("Viewer JavaScript contract passed");
         result = subprocess.run([node, "-e", harness], input=json.dumps(payload), text=True,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=10, check=False)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_javascript_return_percent_and_stale_controls(self):
+        self.run_js(r"""
+workspace="optimize";
+$("objective").value="fire";
+$("min-return").value="65.25";
+describeSearch();
+assert.equal(studyRequest().study["min-return"],0.6525);
+assert.equal(studyRequest().study.objective,"fire");
+assert.equal($("fire-warning").hidden,true);
+const original=signature(studyRequest());
+$("min-return").value="0";
+assert.notEqual(signature(studyRequest()),original);
+$("dispersion").checked=false;
+describeSearch();
+assert.equal($("fire-warning").hidden,false);
+workspace="analyze";
+assert.equal("min-return" in studyRequest().study,false);
+""")
+
+    def test_javascript_fluorescence_state_and_presets(self):
+        self.run_js(r"""
+assert.equal($("uv-fields").hidden,true);
+change("fluorescence","n3");
+assert.equal($("uv-fields").hidden,false);
+$("uv-only").listeners.click[0]();
+assert.equal(params()["visible-scale"],0);
+assert.equal(params()["uv-power"],1);
+$("uv-cut").listeners.click[0]();
+assert.equal(params()["uv-power"],0);
+assert.equal(params()["visible-scale"],1);
+$("uv-mixed").listeners.click[0]();
+assert.equal(params()["uv-power"],.15);
+change("quenching","1");
+assert.match($("uv-note").textContent,/extinguished/);
+change("material","blue-diamond");
+assert.equal(studyRequest().parameters.fluorescence,"n3");
+change("material","zircon");
+assert.equal($("fluorescence").disabled,true);
+assert.equal(params().fluorescence,"off");
+assert.equal(params()["quenching"],0);
+change("material","diamond");change("fluorescence","n3");change("mode","normals");
+assert.equal(params().fluorescence,"off");
+assert.equal($("uv-power").disabled,true);
+""")
 
     def test_javascript_crystal_activation_and_polarization_shutdown(self):
         self.run_js(r'''
@@ -476,13 +672,401 @@ class CliTests(unittest.TestCase):
                           "--backend", "cpu", "--output", output, *arguments)
         return result, output.with_suffix(".json")
 
-    def test_version_help_and_device_report_are_050(self):
+    def study(self, name, *extra, output="result.json", spp=8):
+        path = self.directory / output
+        command = (name, "--width", 16, "--spp", spp, "--backend", "cpu", "--threads", 2,
+                   "--output", path, *extra)
+        result = self.cli(*command)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return json.loads(path.read_text())
+
+    def test_angular_study_contract(self):
+        values = {"parameters": {"observer": 15, "observer-opacity": .75},
+                  "study": {"frames": 5, "axes": 2, "quality": "quick", "risk": .25, "limit-scope": "worst",
+                            "lights": "studio,office", "objective": "custom", "weights": [0]*12+[1]}}
+        _, opts = viewer.validate_study("optimize", values)
+        self.assertEqual((opts["width"], opts["elevation"], opts["observer"]), (20, 89.9, 15))
+        self.assertEqual(opts["weights"].split(","), ["0"]*12+["1"])
+        for bad in ({"frames": 4}, {"frames": 27}, {"frames": True}, {"axes": 1.1}, {"axes": 3},
+                    {"tilt": .1}, {"lights": "studio,studio"}, {"lights": "studio,"}, {"lights": ["studio"]},
+                    {"camera": "current"}, {"risk": 2}, {"limit-scope": "maybe"}, {"tolerance-angle": .5}):
+            with self.assertRaises(ValueError):
+                viewer.validate_study("optimize", {**values, "study": {**values["study"], **bad}})
+        for bad in ({"fov": 4}, {"fov": 121}, {"fov": False}):
+            with self.assertRaises(ValueError):
+                viewer.validate_study("maps", {"study": bad})
+
+    def test_rocking_tolerance_and_diagram(self):
+        import math
+        from xml.etree import ElementTree
+        report = self.study("analyze", "--frames", 3, "--axes", 2, "--lights", "studio,soft-window",
+                            "--observer", 14, "--observer-opacity", .5, "--turn", 0, "--culet", 0,
+                            "--tolerance-angle", .2, "--tolerance-ratio", .005)
+        m = report["performance"]
+        r = m["rocking"]
+        self.assertEqual((len(r["panes"]), r["transitions"]), (12, 8))
+        self.assertAlmostEqual(sum(x["fire"] for x in r["panes"])/12, m["fire"])
+        self.assertEqual(sum("motion" in p for p in r["panes"]), 8)
+        self.assertEqual(len(list(self.directory.glob("result-pane-*.png"))), 24)
+        self.assertEqual(report["render"]["observer_opacity"], .5)
+        cases = report["tolerance"]["cases"]
+        self.assertEqual(len(cases), 12)
+        self.assertEqual([(c["parameter"], c["delta"]) for c in cases if "invalid" in c], [("culet", -.005)])
+        self.assertEqual(report["tolerance"]["extra_paths"], m["paths"]*11)
+        root = ElementTree.parse(self.directory / "result.svg").getroot()
+        self.assertTrue(root.findall(".//{http://www.w3.org/2000/svg}polygon"))
+        with (self.directory / "result-facets.csv").open() as f:
+            planes = list(csv.DictReader(f))
+        self.assertEqual(len(planes), report["geometry"]["facets"])
+        for plane in planes:
+            n = [float(plane["n"+k]) for k in "xyz"]
+            self.assertAlmostEqual(math.hypot(*n), 1)
+            xyz = list(map(float, plane["vertices_mm_x_y_z"].split()))
+            self.assertEqual(len(xyz) % 3, 0)
+            self.assertGreaterEqual(len(xyz), 9)
+            for j in range(0, len(xyz), 3):
+                self.assertAlmostEqual(sum(n[i]*xyz[j+i] for i in range(3)), float(plane["offset_mm"]))
+        obj = self.directory / "result.obj"
+        original = obj.read_bytes()
+        self.assertEqual(self.cli("export", "--mesh", obj, "--output", obj.with_suffix(".svg")).returncode, 0)
+        self.assertEqual(obj.read_bytes(), original)
+
+    def test_rocking_n3_and_custom_motion(self):
+        args = ("--frames", 3, "--lights", "studio,daylight", "--fluorescence", "n3",
+                "--uv-power", .2, "--observer", 15, "--turn", 0)
+        report = self.study("optimize", *args, "--table-span", 0, "--crown-span", 0,
+                            "--weights", "0,0,0,0,0,0,0,0,0,0,0,0,1", "--limit-scope", "worst",
+                            "--risk", .4, "--confirm", 1)
+        opt = report["optimization"]
+        self.assertEqual(len(opt["candidates"]), 3)
+        self.assertEqual(opt["weights"]["motion"], 1)
+        path = self.directory / "grid.csv"
+        viewer.write_candidates(path, opt)
+        with path.open() as f:
+            rows = list(csv.DictReader(f))
+        for candidate, row in zip(opt["candidates"], rows):
+            m = candidate["metrics"]
+            a = m["rocking"]
+            self.assertAlmostEqual(float(row["return_margin"]), a["min_return"])
+            self.assertAlmostEqual(candidate["score"], .6*a["motion"]+.4*a["min_motion"])
+            self.assertAlmostEqual(float(row["arc_motion"]), a["motion"])
+            self.assertGreater(m["fluorescence"]["delta_y"], 0)
+            self.assertGreaterEqual(a["max_contrast_loss"]+1e-10, -m["fluorescence"]["delta_contrast"])
+            if "confirmation" in candidate:
+                self.assertAlmostEqual(float(row["confirmed_arc_motion"]), candidate["confirmation"]["rocking"]["motion"])
+
+    def test_reject_invalid_angular_options(self):
+        for mode, extra in (("optimize", ["--objective", "motion"]), ("optimize", ["--risk", .4]),
+                            ("optimize", ["--limit-scope", "off"]), ("analyze", ["--frames", 4]),
+                            ("analyze", ["--lights", "studio,studio"]), ("analyze", ["--lights", "studio,"]),
+                            ("analyze", ["--observer", 61]), ("analyze", ["--observer-opacity", 2]),
+                            ("analyze", ["--tolerance-angle", 5.1]), ("analyze", ["--tolerance-ratio", -.1]),
+                            ("maps", ["--observer", 20])):
+            result = self.cli(mode, "--output", self.directory/"bad.json", "--width", 16, *extra)
+            self.assertNotEqual(result.returncode, 0, extra)
+            self.assertFalse(list(self.directory.glob("bad*")))
+
+
+    def test_five_axis_geometry_and_caps(self):
+        flags = ("--cut", "old-european", "--culet", .06, "--lower-half", .5,
+                 "--culet-span", .04, "--lower-half-span", .1, "--objective", "fire")
+        # A mass filter avoids tracing all 243 candidates in this enumeration check.
+        grid = self.study("optimize", *flags, "--min-carat", 90)["optimization"]
+        axes = ("table", "crown", "pavilion", "culet", "lower_half")
+        self.assertEqual(len({tuple(row[k] for k in axes) for row in grid["candidates"]}), 243)
+        self.assertIsNone(grid["winner_id"])
+        report = self.study("optimize", *flags, "--table-span", 0, "--crown-span", 0,
+                            "--pavilion-span", 0, "--max-extinction", .12, "--max-window", .03,
+                            "--confirm", 8)
+        opt = report["optimization"]
+        self.assertEqual((opt["culet_span"], opt["lower_half_span"]), (.04, .1))
+        self.assertEqual(len(opt["candidates"]), 9)
+        self.assertEqual(report["cut_parameters"]["lower_half_ratio"], .5)
+        self.assertTrue(0 < opt["feasible"] < 9)
+        best = opt["candidates"][opt["winner_id"]]
+        for r in opt["candidates"]:
+            for m in (r.get("metrics"), r.get("confirmation")):
+                if r["eligible"]:
+                    self.assertLessEqual(m["extinction"], .12)
+                    self.assertLessEqual(max(m["window"], m["worst_window"]), .03)
+                    self.assertLessEqual(r["confirmation"]["fire"], best["confirmation"]["fire"])
+        csv_path = self.directory / "shapes.csv"
+        viewer.write_candidates(csv_path, opt)
+        with csv_path.open() as f:
+            chosen, = [r for r in csv.DictReader(f) if r["selected"] == "True"]
+        for k in axes:
+            self.assertEqual(float(chosen[k]), best[k])
+        for k in ("max_window", "max_extinction"):
+            self.assertEqual(float(chosen[k]), opt[k])
+        recheck = self.study("analyze", "--cut", "old-european", "--culet", best["culet"],
+                             "--lower-half", best["lower_half"], "--seed", 43, "--probe-grid", 4, spp=32)
+        for metric in ("return", "extinction", "worst_window", "fire"):
+            self.assertEqual(recheck["performance"][metric], best["confirmation"][metric])
+        for bad in [("--culet-span", -1), ("--lower-half-span", -1), ("--max-window", -1),
+                    ("--max-extinction", 1.01), ("--lower-half", .1),
+                    ("--cut", "emerald", "--lower-half-span", .02)]:
+            self.assertNotEqual(self.cli("optimize", *bad).returncode, 0)
+
+    def test_maps_match_analysis_and_reject_irrelevant_options(self):
+        args = ("--cut", "old-european", "--culet", .12, "--yaw", 33, "--elevation", -22,
+                "--probe-grid", 8, "--probe-nm", 450, "--fluorescence", "n3", "--visible-extinction", .025)
+        ref = self.study("analyze", *args)
+        path = self.directory / "large.json"
+        result = self.cli("maps", "--width", 16, "--output", path, *args)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        info = json.loads(path.read_text())["maps"]
+        self.assertEqual(info["primary_rays"], 16*16*64)
+        self.assertEqual(info["hits"], ref["performance"]["view"]["hits"])
+        for layer in ("return", "window"):
+            self.assertEqual((self.directory / f"result-{layer}.png").read_bytes(),
+                             (self.directory / f"large-{layer}.png").read_bytes())
+        self.assertTrue((self.directory / "large-pride.png").is_file())
+        for bad in (("--spp", 1024), ("--backend", "hip"), ("--probe-grid", 3), ("--width", 4097),
+                    ("--visible-extinction", .01), ("--linear",), ("--uv-power", .5)):
+            target = self.directory / "invalid.json"
+            result = self.cli("maps", "--output", target, *bad)
+            self.assertNotEqual(result.returncode, 0, bad)
+            self.assertFalse(target.exists())
+
+    def test_glow_recheck_replacement_and_paired_exports(self):
+        # #4 has the largest added Y on the coarse grid but loses 3.845 pp
+        # on recheck. #6 is the next contender and loses only 3.535 pp.
+        args = ("--objective", "glow", "--fluorescence", "n3", "--uv-power", .3,
+                "--quantum-yield", .8, "--visible-scale", .45, "--steps", 7,
+                "--crown-span", 0, "--table-span", 0, "--confirm", 1)
+        opt = self.study("optimize", *args, "--max-contrast-loss", .037, "--previews", "on")["optimization"]
+        self.assertEqual((opt["grid_feasible"], opt["feasible"], opt["winner_id"]), (2, 1, 6))
+        self.assertIn("contrast loss on recheck", opt["candidates"][4]["rejection"])
+        self.assertFalse(opt["candidates"][4]["pareto"])
+        winner = opt["candidates"][6]
+        self.assertGreaterEqual(winner["confirmation"]["fluorescence"]["delta_contrast"], -.037)
+        for stem in ("grid-4", "grid-6", "check-0", "check-6"):
+            for layer in ("uv-off", "emission"):
+                self.assertTrue((self.directory / f"result-{stem}-{layer}.png").is_file())
+        csv_path = self.directory / "paired.csv"
+        viewer.write_candidates(csv_path, opt)
+        with csv_path.open() as file:
+            rows = list(csv.DictReader(file))
+        self.assertEqual(float(rows[6]["delta_y"]), winner["metrics"]["fluorescence"]["delta_y"])
+        self.assertEqual(float(rows[6]["confirmed_delta_p10"]), winner["confirmation"]["fluorescence"]["delta_p10"])
+        self.assertEqual(rows[6]["selected"], "True")
+        self.assertEqual(rows[1]["confirmed_delta_contrast"], "")
+        exhausted = self.study("optimize", *args, "--max-contrast-loss", .034)["optimization"]
+        self.assertIsNone(exhausted["winner_id"])
+
+    def test_no_emission_cannot_win_on_ties(self):
+        for bad in (("--objective", "glow"), ("--objective", "lift", "--fluorescence", "n3", "--uv-power", 0),
+                    ("--max-contrast-loss", 0), ("--weights", "0,0,0,0,0,0,0,0,0,0,1,0"),
+                    ("--weights", "1,0,0,0,0,0,0,0,0,0,1"), ("--max-contrast-loss", 2)):
+            result = self.cli("optimize", *bad, "--output", self.directory / "bad.json")
+            self.assertNotEqual(result.returncode, 0, bad)
+        lifted = self.study("optimize", "--fluorescence", "n3", "--visible-scale", 0,
+                            "--weights", "0,0,0,0,0,0,0,0,0,0,0,1",
+                            "--crown-span", 0, "--table-span", 0, "--confirm", 0)["optimization"]
+        p10 = [c["metrics"]["fluorescence"]["delta_p10"] for c in lifted["candidates"]]
+        self.assertEqual(max(p10), p10[lifted["winner_id"]])
+
+    def test_measure_files_and_matched_transport(self):
+        report = self.study("analyze", "--linear", "--material", "sapphire", "--cut", "emerald",
+                            "--birefringence", "uniaxial", "--probe-nm", 450, "--probe-grid", 4)
+        self.assertEqual(report["probe"]["wavelength_nm"], 450)
+        self.assertEqual(report["performance"]["probe_grid"], 4)
+        self.assertEqual(report["render"]["elevation"], 89.9)
+        self.assertEqual(len(report["performance"]["tilt_sweep"]), 5)
+        self.assertEqual(report["performance"]["paths"], 3 * 16 * 16 * 8)
+        self.assertTrue((self.directory / "result.pfm").is_file())
+        for suffix in ("", "-window", "-return"):
+            self.assertTrue((self.directory / ("result" + suffix + ".png")).read_bytes().startswith(b"\x89PNG"))
+        report = self.study("analyze", "--dispersion-scale", 0, "--turn", 0)
+        self.assertEqual(report["performance"]["paths"], 16 * 16 * 8)
+        self.assertEqual(report["performance"]["fire"] + report["performance"]["scintillation"], 0)
+
+    def test_fluorescent_outputs_and_passive_probe(self):
+        controls = ("--fluorescence", "n3", "--uv-power", .3, "--uv-loss", .1,
+                    "--quenching", .25, "--quantum-yield", .8)
+        lit = self.study("analyze", *controls)
+        fl = lit["fluorescence"]
+        self.assertEqual(fl["pump_nm"], 365)
+        self.assertAlmostEqual(fl["effective_yield"], .6)
+        b = fl["pump_budget"]
+        self.assertGreater(b["emitted"], 0)
+        self.assertLess(b["emitted"], b["absorbed_n3"] * .6)
+        self.assertAlmostEqual(sum(b[k] for k in ("absorbed_n3", "absorbed_other", "escaped",
+                                                  "reflected", "residual")) / b["incident"], 1)
+        for name in ("uv-off", "emission"):
+            self.assertTrue((self.directory / f"result-{name}.png").read_bytes().startswith(b"\x89PNG"))
+        passive = self.study("analyze", output="base.json")
+        self.assertEqual((self.directory / "base.png").read_bytes(),
+                         (self.directory / "result-uv-off.png").read_bytes())
+        self.assertEqual(lit["performance"]["return"], passive["performance"]["return"])
+        self.assertGreater(lit["performance"]["fluorescence"]["delta_y"], 0)
+        self.assertEqual(lit["performance"]["paths"], 4 * 16 * 16 * 8)
+        black = self.study("analyze", *controls, "--visible-scale", 0, output="dark.json")
+        self.assertIsNone(black["performance"]["fluorescence"]["delta_uv_prime"])
+        self.assertEqual((self.directory / "dark.png").read_bytes(),
+                         (self.directory / "dark-emission.png").read_bytes())
+        opt = self.study("optimize", *controls, "--table-span", 0, "--crown-span", 0,
+                         "--objective", "fire", "--min-return", .65, "--confirm", 1)["optimization"]
+        best = opt["candidates"][opt["winner_id"]]
+        for key in ("metrics", "confirmation"):
+            self.assertGreaterEqual(best[key]["return"], .65)
+            self.assertGreater(best[key]["fluorescence"]["delta_y"], 0)
+
+    def test_fluorescence_cli_validation(self):
+        for args in (("--material", "quartz"), ("--mode", "normals"), ("--quantum-yield", 2),
+                     ("--quenching", -1), ("--n3-absorption", -1), ("--uv-power", "nan"),
+                     ("--visible-scale", 2), ("--visible-extinction", -1), ("--uv-loss", 101)):
+            with self.subTest(args=args):
+                result, path = self.render("--fluorescence", "n3", *args)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertFalse(path.exists())
+        result, _ = self.render("--fluorescence", "other")
+        self.assertNotEqual(result.returncode, 0)
+
+    def test_search_recheck_matches_direct_measurement_and_exports_csv(self):
+        report = self.study("optimize", "--table-span", 0, "--crown-span", 0, "--seed", 17,
+                            "--weights", "1,0,0,0,0,0,0,0,0,0", "--confirm", 1, "--previews", "on")
+        result = report["optimization"]
+        self.assertEqual((result["feasible"], result["objective"]), (3, "custom"))
+        self.assertEqual((result["confirmation_seed"], result["confirmation_spp"]), (18, 32))
+        rows = result["candidates"]
+        self.assertEqual(sum("confirmation" in row for row in rows), 2)
+        winner = rows[result["winner_id"]]
+        self.assertEqual(winner["confirmed_score"], winner["confirmation"]["return"])
+        self.assertEqual(winner["confirmation"]["probe_grid"], 4)
+        check = self.study("analyze", "--pavilion", winner["pavilion"], "--seed", 18,
+                           "--probe-grid", 4, output="recheck.json", spp=32)
+        self.assertEqual(winner["confirmed_score"], check["performance"]["return"])
+        for metric in ("brightness", "contrast", "fire", "scintillation", "worst_window"):
+            self.assertEqual(winner["confirmation"][metric], check["performance"][metric])
+        for suffix in ("", "-window", "-return"):
+            preview = self.directory / f"result-check-{winner['id']}{suffix}.png"
+            self.assertEqual(preview.read_bytes(), (self.directory / ("recheck" + suffix + ".png")).read_bytes())
+        csv_path = self.directory / "results.csv"
+        viewer.write_candidates(csv_path, result)
+        with csv_path.open(newline="") as stream:
+            table = list(csv.DictReader(stream))
+        self.assertEqual(len(table), 3)
+        self.assertEqual(sum(x["selected"] == "True" for x in table), 1)
+        self.assertEqual(float(table[winner["id"]]["confirmed_return"]), winner["confirmed_score"])
+
+    def test_maximum_fire_matches_top_eligible_and_filters_csv(self):
+        opt = self.study("optimize", "--objective", "fire", "--confirm", 0, "--min-return", .75,
+                         "--steps", 5, "--table-span", 0, "--crown-span", 0)["optimization"]
+        self.assertEqual(opt["min_return"], .75)
+        self.assertEqual(opt["weights"]["fire"], sum(opt["weights"].values()))
+        rows = opt["candidates"]
+        valid = [c for c in rows if c["metrics"]["return"] >= .75]
+        self.assertEqual(opt["feasible"], len(valid))
+        self.assertEqual(opt["winner_id"], max(valid, key=lambda c: c["metrics"]["fire"])["id"])
+        self.assertTrue(0 < len(valid) < len(rows))
+        for c in rows:
+            self.assertEqual(c["eligible"], c in valid)
+            if c not in valid:
+                self.assertIn("minimum light return", c["rejection"])
+                self.assertEqual((c["rank"], c["pareto"]), (0, False))
+            self.assertNotIn("confirmation", c)
+        csv_path = self.directory / "fire.csv"
+        viewer.write_candidates(csv_path, opt)
+        with csv_path.open(newline="") as stream:
+            table = list(csv.DictReader(stream))
+        for c, record in zip(rows, table):
+            self.assertEqual(record["objective"], "fire")
+            self.assertEqual(float(record["min_return"]), .75)
+            self.assertEqual(float(record["return_margin"]), c["metrics"]["return"] - .75)
+            self.assertEqual(record["confirmed_return_margin"], "")
+
+    def test_recheck_excludes_and_replaces_failed_leader(self):
+        opt = self.study("optimize", "--objective", "fire", "--confirm", 1, "--min-return", .75,
+                         "--steps", 5, "--table-span", 0, "--crown-span", 0)["optimization"]
+        self.assertEqual((opt["grid_feasible"], opt["feasible"]), (3, 2))
+        failed = next(c for c in opt["candidates"] if c["grid_rank"] == 1)
+        self.assertGreaterEqual(failed["metrics"]["return"], .75)
+        self.assertLess(failed["confirmation"]["return"], .75)
+        self.assertFalse(failed["eligible"] or failed["rank"] or failed["pareto"])
+        self.assertIn("recheck", failed["rejection"])
+        finalists = [c for c in opt["candidates"] if c["eligible"] and c.get("confirmation")]
+        self.assertEqual(len(finalists), 2)
+        best = max(finalists, key=lambda c: c["confirmation"]["fire"])
+        self.assertEqual(opt["winner_id"], best["id"])
+        self.assertGreaterEqual(best["confirmation"]["return"], .75)
+        output = self.directory / "rechecked.csv"
+        viewer.write_candidates(output, opt)
+        with output.open(newline="") as stream:
+            table = list(csv.DictReader(stream))
+        self.assertLess(float(table[failed["id"]]["confirmed_return_margin"]), 0)
+        self.assertEqual([i for i, r in enumerate(table) if r["selected"] == "True"], [best["id"]])
+
+    def test_recheck_can_exhaust_the_entire_grid(self):
+        path = self.directory / "empty.json"
+        result = self.cli("optimize", "--width", 12, "--spp", 8, "--objective", "fire",
+                          "--table-span", 0, "--crown-span", 0, "--steps", 5, "--min-return", .763,
+                          "--confirm", 1, "--output", path)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        opt = json.loads(path.read_text())["optimization"]
+        self.assertEqual((opt["grid_feasible"], opt["feasible"], opt["winner_id"]), (2, 0, None))
+        self.assertTrue(all(not c["eligible"] and not c["rank"] for c in opt["candidates"]))
+        self.assertEqual(sum("confirmation" in c for c in opt["candidates"]), 2)
+        self.assertIn("no eligible design", result.stdout)
+
+    def test_return_floor_applies_with_custom_weights_and_geometry_limits(self):
+        opt = self.study("optimize", "--weights", "0,0,0,1,0,0,0,0,0,0", "--min-return", .74,
+                         "--max-depth-mm", 3.95, "--min-carat", 1, "--confirm", 0)["optimization"]
+        self.assertTrue(0 < opt["feasible"] < 27)
+        reasons = {c["rejection"] for c in opt["candidates"]}
+        self.assertIn("Exceeds depth limit", reasons)
+        self.assertIn("Below minimum carat weight", reasons)
+        for c in opt["candidates"]:
+            if c["eligible"]:
+                self.assertGreaterEqual(c["metrics"]["return"], .74)
+                self.assertLessEqual(c["depth_mm"], 3.95)
+                self.assertGreaterEqual(c["carats"], 1)
+
+    def test_invalid_and_disabled_return_limits(self):
+        for limit in ("-.1", "1.00001", "65", "nan", "inf", "12%"):
+            result = self.cli("optimize", "--min-return", limit, "--output", self.directory / "invalid.json")
+            self.assertNotEqual(result.returncode, 0, limit)
+        for mode in ("analyze", "render"):
+            self.assertNotEqual(self.cli(mode, "--min-return", 0).returncode, 0)
+        opt = self.study("optimize", "--objective", "fire", "--min-return", 1)["optimization"]
+        self.assertIsNone(opt["winner_id"])
+        self.assertTrue(all(c["metrics"]["return"] < 1 for c in opt["candidates"]))
+        opt = self.study("optimize", "--objective", "fire", "--dispersion-scale", 0,
+                         "--table-span", 0, "--crown-span", 0)["optimization"]
+        self.assertEqual(opt["min_return"], 0)
+        self.assertEqual(opt["winner_id"], 0)
+        self.assertTrue(all(c["score"] == 0 for c in opt["candidates"]))
+
+    def test_no_eligible_cut_has_no_winner_and_retains_baseline(self):
+        opt = self.study("optimize", "--min-carat", 100)["optimization"]
+        self.assertIsNone(opt["winner_id"])
+        self.assertEqual(opt["feasible"], 0)
+        self.assertTrue(all(not c["eligible"] and c["rejection"] for c in opt["candidates"]))
+        self.assertIn("metrics", opt["candidates"][0])
+        self.assertFalse(any("confirmation" in c for c in opt["candidates"]))
+        viewer.write_candidates(self.directory / "excluded.csv", opt)
+
+    def test_invalid_analysis_and_optimization_flags_fail_before_outputs(self):
+        out = self.directory / "bad.json"
+        for name, args in [
+            ("analyze", ("--probe-grid", 3)), ("analyze", ("--spp", 17)),
+            ("analyze", ("--mode", "normals")), ("analyze", ("--steps", 3)),
+            ("optimize", ("--linear",)), ("optimize", ("--steps", 8)),
+            ("optimize", ("--objective", "unknown")), ("optimize", ("--weights", "1,2")),
+            ("optimize", ("--weights", "0,0,0,0,0,0,0,0,0,0")),
+            ("optimize", ("--objective", "return", "--weights", "1,0,0,0,0,0,0,0,0,0")),
+        ]:
+            with self.subTest(args=args):
+                self.assertNotEqual(self.cli(name, "--output", out, *args).returncode, 0)
+                self.assertFalse(out.exists())
+
+    def test_version_help_and_device_report_match_release(self):
         version = self.cli("--version")
         self.assertEqual(version.returncode, 0, version.stderr)
-        self.assertEqual(version.stdout.strip(), "GemTrace 0.5.1")
+        self.assertEqual(version.stdout.strip(), "GemTrace 0.9.0")
         help_text = self.cli("--help")
         self.assertEqual(help_text.returncode, 0, help_text.stderr)
-        self.assertIn("GemTrace 0.5.1", help_text.stdout)
+        self.assertIn("GemTrace 0.9.0", help_text.stdout)
         for flag in ("--light-rotation", "--light-size", "--light-fill", "--light-softness",
                      "--source-polarizer", "--birefringence", "--optic-axis-yaw", "--optic-axis-elevation", "--corner"):
             self.assertIn(flag, help_text.stdout)
@@ -491,13 +1075,13 @@ class CliTests(unittest.TestCase):
         device_path = self.directory / "devices.json"
         devices = self.cli("devices", "--output", device_path)
         self.assertEqual(devices.returncode, 0, devices.stderr)
-        self.assertEqual(json.loads(device_path.read_text())["version"], "0.5.1")
+        self.assertEqual(json.loads(device_path.read_text())["version"], "0.9.0")
 
     def test_cli_default_preserves_classic_studio_and_requested_auto(self):
         result, path = self.render()
         self.assertEqual(result.returncode, 0, result.stderr)
         report = json.loads(path.read_text())
-        self.assertEqual(report["version"], "0.5.1")
+        self.assertEqual(report["version"], "0.9.0")
         settings = report["render"]
         self.assertEqual(settings["light"], "studio")
         self.assertEqual(settings["background"], "dark")
@@ -568,6 +1152,7 @@ class CliTests(unittest.TestCase):
                 report = json.loads(path.read_text())
                 self.assertTrue(report["geometry"]["watertight"])
                 self.assertTrue(report["geometry"]["convex"])
+                self.assertEqual(report["cut_parameters"].get("lower_half_ratio"), expected.get("lower-half"))
                 for key, field in keys.items():
                     self.assertAlmostEqual(report["cut_parameters"][field], expected[key], places=10)
 

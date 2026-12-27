@@ -1,4 +1,5 @@
 #include "gemtrace/hip_backend.hpp"
+#include "gemtrace/optimizer.hpp"
 #include <algorithm>
 #include <array>
 #include <bit>
@@ -338,6 +339,41 @@ int main(int argc,char** argv) {
         }
         const auto mesh=cube();const auto gem=make_cut("round",CutParams{});
         for(const auto precision:{"double","float"}) {
+            auto custom=default_cut_parameters("old-european");
+            custom.table_ratio=.465;custom.crown_angle_deg=38;custom.pavilion_angle_deg=42;
+            custom.culet_ratio=.02;custom.lower_half_ratio=.50;
+            RenderConfig face;
+            face.backend="hip";face.precision=precision;face.width=face.height=64;
+            face.spp=32;face.elevation_deg=89.9;face.max_depth=192;
+            face.observer_deg=15;face.observer_opacity=.75;
+            const auto adjusted=render(make_cut("old-european",custom),make_material("diamond"),face);
+            check(adjusted,face);
+            require(adjusted.stats.tir_events>0&&mean_y(adjusted)>0,"No signal from adjusted OEC");
+            // Explicit precision disables automatic replay. Exercise the
+            // side-on viewer camera with both the open culet and crossed filters.
+            for(const std::string cut:{"old-european","asscher"}) {
+                auto shape=default_cut_parameters(cut);
+                RenderConfig side;
+                side.backend="hip";side.precision=precision;side.width=side.height=320;
+                side.spp=64;side.elevation_deg=0;side.fluorescence.model="n3";
+                if(cut=="old-european") {
+                    shape.culet_ratio=.12;
+                    side.light="soft-window";side.light_fill=.05;side.light_size=1.1;side.light_rotation_deg=20;
+                    side.fluorescence.uv_power=.30;side.fluorescence.visible_scale=.24;
+                    side.fluorescence.quantum_yield=.8;
+                } else {
+                    side.yaw_deg=13;side.light_fill=.2;side.light_size=1.4;side.light_rotation_deg=32;
+                    side.source_polarizer_enabled=side.analyzer_enabled=true;side.analyzer_angle_deg=90;
+                    side.fluorescence.uv_power=.25;side.fluorescence.visible_scale=.60;
+                    side.fluorescence.quantum_yield=.75;
+                }
+                const auto result=render(make_cut(cut,shape),make_material("diamond"),side);
+                check(result,side);
+                require(result.stats.replayed_pixels==0 && result.stats.tir_events>0 &&
+                        result.pump.emitted>0 && mean_y(result)>0,"Invalid side-on HIP transport");
+                std::cout<<"PASS "<<precision<<" HIP "<<cut<<" at 0 degrees, "
+                         <<result.stats.paths<<" paths, zero medium errors\n";
+            }
             RenderConfig c;c.backend="hip";c.precision=precision;
             c.width=16;c.height=16;c.spp=2048;c.max_depth=192;c.light="uniform";
             const auto furnace=render(mesh,make_material("diamond"),c);check(furnace,c);
@@ -347,6 +383,73 @@ int main(int argc,char** argv) {
             require(std::abs(mean_y(furnace)-1)<.006,"GPU white furnace is outside tolerance");
             require(furnace.stats.depth_terminated==0,"GPU furnace hit its depth cap");
             std::cout<<"PASS "<<precision<<" GPU furnace Y="<<mean_y(furnace)<<" on "<<furnace.device_name<<'\n';
+
+            auto glow=c;
+            glow.spp=128;
+            glow.fluorescence.model="n3";
+            glow.fluorescence.visible_scale=0;
+            glow.fluorescence.visible_extinction=.07;
+            const auto uv=render(gem,make_material("diamond"),glow);
+            check(uv,glow);
+            require(uv.pump.emitted>0&&mean_y(uv)>0,"GPU UV-only render was dark");
+            glow.fluorescence.quenching=.5;
+            const auto half=render(gem,make_material("diamond"),glow);
+            check(half,glow);
+            require(same_trajectories(half,uv)&&std::abs(mean_y(half)/mean_y(uv)-.5)<1e-6,
+                    "GPU quenching or path pairing failed");
+            glow.fluorescence.quenching=1;
+            const auto dark=render(gem,make_material("diamond"),glow);
+            check(dark,glow);
+            require(mean_y(dark)==0&&dark.pump.absorbed_n3>0,"GPU full quenching failed");
+            std::cout<<"PASS "<<precision<<" GPU N3 emission and extinction\n";
+
+            // Run the new measurement and search paths on an actual device.
+            // The directional quadrature always uses the CPU reference.
+            auto study=c;
+            study.spp=32;study.light="soft-window";study.elevation_deg=89.9;
+            SearchSettings search;
+            search.table_span=search.crown_span=0;
+            search.confirm=1;
+            const auto result=optimize("round",CutParams{},make_material("diamond"),study,{},search);
+            check(result.base,study);
+            require(result.feasible==3&&result.winner>=0&&result.rows[result.winner].confirmation,
+                    "GPU optimization failed to recheck a feasible design");
+            const auto& first=result.rows.front();
+            require(first.metrics->paths==3*result.base.stats.paths&&first.confirmation->paths==4*first.metrics->paths,
+                    "GPU analysis sample counts differ");
+            const auto& m=*first.confirmation;
+            require(m.probe_grid==4&&std::abs(m.upper+m.lower+m.glare+m.absorbed+m.residual-1)<1e-9,
+                    "GPU analysis has an invalid directional reference");
+            search.weights=preset_weights("fire");
+            search.min_return=.74;
+            const auto constrained=optimize("round",CutParams{},make_material("diamond"),study,{},search);
+            check(constrained.base,study);
+            require(constrained.winner>=0&&constrained.feasible>0&&constrained.feasible<3,
+                    "GPU return constraint did not separate feasible and excluded designs");
+            const auto& chosen=constrained.rows[constrained.winner];
+            require(chosen.metrics&&chosen.confirmation&&chosen.metrics->upper>=search.min_return&&
+                    chosen.confirmation->upper>=search.min_return,"GPU winner below minimum return");
+            for(const auto& row:constrained.rows)if(row.confirmation&&row.rejection.empty())
+                require(row.confirmation->fire<=chosen.confirmation->fire,"Wrong GPU maximum-fire winner");
+            auto n3=study;
+            n3.fluorescence.model="n3";
+            n3.fluorescence.uv_power=.3;
+            n3.fluorescence.visible_scale=.45;
+            n3.fluorescence.quantum_yield=.8;
+            search.weights=preset_weights("glow");
+            const auto emission=optimize("round",CutParams{},make_material("diamond"),n3,{},search);
+            check(emission.base,n3);
+            require(emission.winner>=0&&emission.rows[emission.winner].confirmation.has_value(),
+                    "GPU glow recheck failed");
+            const auto& lit=*emission.rows[emission.winner].confirmation;
+            require(lit.fluorescence&&lit.fluorescence->delta_y>0&&lit.upper>=search.min_return,
+                    "GPU glow signal or return floor failed");
+            require(emission.rows.front().metrics->upper==first.metrics->upper,
+                    "Emitted light changed passive return");
+            for(const auto& row:emission.rows)if(row.confirmation&&row.rejection.empty())
+                require(row.confirmation->fluorescence->delta_y<=lit.fluorescence->delta_y,
+                        "Wrong GPU maximum-glow winner");
+            std::cout<<"PASS "<<precision<<" GPU optical measurements and cut optimization\n";
 
             Material matched;matched.index_model=IndexModel::Tabulated;matched.samples={{380,1,0},{780,1,0}};
             c.width=3;c.height=3;c.spp=4096;c.elevation_deg=0;c.yaw_deg=0;c.fov_deg=5;

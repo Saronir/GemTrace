@@ -202,6 +202,118 @@ template<class Real> void grazing_spawn_check() {
         "A grazing outside ray spawned inside the solid");
 }
 
+void critical_exit_checks() {
+    // Steps at 0 degrees elevation. These rounded vectors are from the ninth
+    // intersection of pixel 33874, packet 1, lane 2 in a 320 x 320 preview.
+    using V=gpu::Vec3<float>;
+    const V wi{-.855553388596f,-.360791504383f,.371291995049f};
+    const V n{.830681443214f,.556747972965f,-4.48614218673e-16f};
+    constexpr float index=0x1.37500ep+1f;
+    for(float eta:{index,index+.000006f}) {
+        V next;
+        gpu::DielectricAmplitudes<float> a;
+        require(gpu::resolve_critical(wi,n,-gpu::dot(wi,n),eta,1.f,a,next),
+                "Near-critical event skipped numerical refinement");
+        const Vec3 incident=normalize(Vec3{wi.x,wi.y,wi.z}),normal=normalize(Vec3{n.x,n.y,n.z});
+        const double st=eta*length(cross(incident,normal));
+        require(a.total_internal_reflection==(st>=1) && a.total_internal_reflection==(eta>index),
+                "Near-critical classification disagrees with normalized Snell angle");
+        const auto reflected=gpu::normalize(gpu::reflect(wi,n));
+        const auto r=gpu::interface_mueller(wi,reflected,n,eta,1.f,true,&a);
+        if(a.total_internal_reflection) {
+            require(a.ts==0 && a.tp==0 && std::abs(r(0,0)-1)<1e-6,"TIR leaked power");
+        } else {
+            require(std::abs(gpu::dot(next,n)+std::sqrt(1-st*st))<2e-7 &&
+                    std::abs(gpu::length(next)-1)<2e-7,"Transmitted direction disagrees with Snell angle");
+            const auto t=gpu::interface_mueller(wi,next,n,eta,1.f,false,&a);
+            require(t(0,0)>0 && std::abs(r(0,0)+t(0,0)-1)<1e-6,"Lost near-critical transmitted power");
+        }
+    }
+
+    RenderConfig c;
+    c.width=c.height=320;c.spp=64;c.yaw_deg=13;c.elevation_deg=0;
+    c.light_fill=.2;c.light_size=1.4;c.light_rotation_deg=32;
+    c.source_polarizer_enabled=c.analyzer_enabled=true;c.analyzer_angle_deg=90;
+    c.fluorescence.model="n3";c.fluorescence.uv_power=.25;
+    c.fluorescence.visible_scale=.6;c.fluorescence.quantum_yield=.75;
+    const gpu::HostScene<float> scene(make_cut("asscher",default_cut_parameters("asscher")),make_material("diamond"),c);
+    const auto view=scene.view();
+    const gpu::Ray<float> ray{view.camera.eye,{-0x1.2ffe54p-5f,0x1.6e7cd2p-4f,-0x1.fd97a6p-1f}};
+    auto spectral=view.spectrum.at(491.746);
+    spectral.n=index;
+    // The preview drew reflection. Select transmission on the same ray to
+    // exercise the old FMA failure without a multi-million-ray test.
+    gpu::Rng rng(259);
+    gpu::PathStats stats;
+    const auto p=gpu::trace(ray,view,spectral,rng,stats);
+    require(stats.surface_hits>=9 && stats.tir_events>=7 && !stats.medium_errors &&
+            stats.escaped+stats.roulette_terminated+stats.depth_terminated+stats.absorbed==1 &&
+            gpu::finite(p.stokes),"Side-on Asscher ray lost its medium");
+    std::cout<<"PASS side-on fluorescent Asscher and both sides of the critical angle\n";
+}
+
+void replay_checks() {
+    RenderConfig c;
+    c.width=8;c.height=6;c.spp=17;c.elevation_deg=0;
+    c.fluorescence.model="n3";
+    const auto mesh=make_cut("old-european",default_cut_parameters("old-european"));
+    const auto material=make_material("diamond");
+    const gpu::HostScene<float> first(mesh,material,c);
+    const gpu::HostScene<double> precise(mesh,material,c);
+    std::vector<gpu::PixelAccum> film(c.width*c.height);
+    for(std::size_t i=0;i<film.size();++i) gpu::accumulate_packets(first.view(),i,0,3,film[i]);
+    const auto initial=gpu::finish_host_result(first,film);
+    const auto reference=gpu::render_portable<double>(mesh,material,c);
+    const std::vector<std::uint32_t> bad{19,28};
+    int calls=0;
+    const auto replay=[&](const auto& indices) {
+        ++calls;
+        require(indices==bad,"Double replay selected the wrong pixels");
+        std::vector<gpu::PixelAccum> clean(indices.size());
+        for(std::size_t j=0;j<indices.size();++j)
+            for(int h=0;h<3;++h) gpu::accumulate_packets(precise.view(),indices[j],h,1,clean[j]);
+        return clean;
+    };
+    gpu::check_medium(first.settings,film,true,replay);
+    require(calls==0,"Clean film triggered a replay");
+    for(auto i:bad) {
+        auto& p=film[i];
+        p.sum={1e8,1e8,1e8};p.stats={};p.stats.paths=17;p.stats.medium_errors=2;
+        p.stats.escaped=15;p.first_medium_sample=7;
+    }
+    auto must_fail=[&](auto settings,bool automatic,auto callback) {
+        try { (void)gpu::check_medium(settings,film,automatic,callback); }
+        catch(const std::runtime_error&) { return; }
+        throw std::runtime_error("Invalid or strict-precision film was accepted");
+    };
+    must_fail(first.settings,false,replay);
+    must_fail(precise.settings,true,replay);
+    require(calls==0,"Explicit precision or a failed double pass triggered a retry");
+    for(int fault=0;fault<5;++fault) {
+        must_fail(first.settings,true,[&](const auto& indices) {
+            auto result=replay(indices);
+            auto& p=result.back();
+            if(fault==0) {p.stats={};p.stats.paths=p.stats.medium_errors=17;}
+            if(fault==1) --p.stats.paths;
+            if(fault==2) p.error=1;
+            if(fault==3) p.sum.x=std::numeric_limits<double>::quiet_NaN();
+            if(fault==4) result.pop_back();
+            return result;
+        });
+        require(film[bad.front()].sum.x==1e8,"Failed retry partially overwrote the original film");
+    }
+    const auto retry=gpu::check_medium(first.settings,film,true,replay);
+    require(retry.pixels==2 && retry.failed_paths==4,"Missing original medium error counts");
+    const auto repaired=gpu::finish_host_result(first,film);
+    check_paths(repaired,c.spp);
+    for(std::size_t i=0;i<film.size();++i) {
+        const auto& expected=i==bad[0]||i==bad[1] ? reference : initial;
+        require(length(repaired.linear_rgb[i]-expected.linear_rgb[i])==0,
+                "Replay changed an unaffected pixel or the original sample stream");
+    }
+    std::cout<<"PASS selective double replay, partial packet, strict modes and failed retry checks\n";
+}
+
 void round_girdle_packet_checks() {
     // These two primary packets exposed a nearest-hit ordering reversal in the
     // original float backend. Keep the user's full camera/RNG configuration,
@@ -330,6 +442,8 @@ int main() {
         grazing_spawn_check<float>();grazing_spawn_check<double>();
         std::cout<<"PASS grazing spawn origins remain in the post-interface medium\n";
         round_girdle_packet_checks();
+        critical_exit_checks();
+        replay_checks();
         RenderConfig config;
         config.backend="cpu";config.precision="double";config.threads=1;
         config.width=8;config.height=8;config.spp=129;config.max_depth=128;

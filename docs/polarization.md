@@ -11,8 +11,10 @@ Independent light paths are added incoherently. Enabling polarization alone
 does not enable crystal birefringence. The separate v0.5 CPU uniaxial mode,
 documented in [birefringence.md](birefringence.md), adds ordinary/extraordinary
 geometric paths. Neither mode simulates intermode bulk waveplate retardance,
-dichroism, thin-film interference, diffraction or fluorescence. Spectral Beer
-absorption is scalar.
+dichroism, thin-film interference or diffraction. Spectral Beer absorption is
+scalar. In the optional [diamond fluorescence model](fluorescence.md), the UV
+lamp operates independently of the visible source polarizer. Volume emission
+starts unpolarized. The interfaces and analyzer act on its Stokes vector.
 
 ## The convention is part of the API
 

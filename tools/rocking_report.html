@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GemTrace · Rocking study</title>
+<style>
+:root{color-scheme:dark;--bg:#101519;--panel:#182126;--line:#344148;--muted:#a6b6bc;--old:#efc083;--new:#81dbce}
+*{box-sizing:border-box}
+body{background:var(--bg);margin:0;font:15px/1.55 system-ui,sans-serif;color:#edf4f2;font-variant-numeric:tabular-nums}
+main{width:min(1010px,94%);margin:24px auto 64px}
+header,.row,.rail{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding-bottom:12px}
+small,.meta,label,figcaption{font-size:13px;color:var(--muted)}
+.brand{font-size:13px;font-weight:650;letter-spacing:.15em;color:var(--new)}
+h1,h2,p,figure{margin:0}
+h1{font:normal clamp(26px,4.5vw,44px)/1.12 Georgia,serif;letter-spacing:-.02em;margin:18px 0 8px}
+h2{font:normal 24px/1.3 Georgia,serif}
+strong{font-weight:600}
+#finding{color:#cad6d9;font-size:16px;margin-bottom:18px}
+.grid,.stones{display:grid;gap:12px}
+.grid{grid-template-columns:1.2fr repeat(3,1fr)}
+.stones{grid-template-columns:1fr 1fr;margin-top:14px}
+select,button{font:inherit;font-size:14px;border:1px solid #45545e;border-radius:7px;background:var(--panel);color:inherit;padding:9px 12px;cursor:pointer;max-width:100%}
+select{width:100%;display:block;color:#f2f6f6;margin-top:3px}
+button:hover,select:hover{border-color:var(--new)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--new);outline-offset:2px}
+button:disabled{opacity:.5}
+#play{font-weight:650;background:var(--new);color:#0c251f;min-width:92px}
+figure{background:var(--panel);border-radius:12px;border:1px solid var(--line);padding:14px 16px;min-width:0}
+figure:first-child strong,.oec{color:var(--old)}
+figure:nth-child(2) strong,.round{color:var(--new)}
+figure .row span{font-size:13px;color:var(--muted)}
+.film{background:#080b0e;border-radius:7px;overflow:hidden;margin:12px 0;text-align:center}
+img{display:block;margin:auto;width:min(100%,245px);aspect-ratio:1;object-fit:contain}
+.rail{padding:15px 0;flex-wrap:nowrap}
+input[type=range]{flex:1;min-width:36px;accent-color:var(--new)}
+output{font-weight:600;width:65px;text-align:right}
+.panel{padding:16px;border:1px solid var(--line);border-radius:12px;background:#141c21;margin-top:14px}
+#plot{width:100%;height:auto;display:block;margin:5px 0}
+#metric{width:auto}
+#hint{min-height:40px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:right;border-bottom:1px solid var(--line);padding:7px 6px}
+td:first-child,th:first-child{text-align:left;color:var(--muted)}
+th{font-weight:600}
+table tr:last-child td{border:0}
+section h2{margin-bottom:10px}
+section{margin-top:28px}
+.note{padding-left:13px;border-left:2px solid #657882;margin:16px 0;color:#bdcbd0;font-size:14px}
+footer{border-top:1px solid var(--line);color:var(--muted);margin-top:26px;padding-top:14px;font-size:13px}
+@media(max-width:690px){.grid{grid-template-columns:1fr 1fr}.stones{gap:6px}figure{padding:9px}figure .row{gap:0;display:block}strong{display:block}select,button{padding:8px 6px;font-size:13px}main{width:94%}.rail{gap:5px}#play{min-width:57px}output{width:57px}th,td{font-size:13px;padding:6px 3px}.panel{padding:10px}figcaption,.meta{font-size:12px}#plot{min-height:115px}h2{font-size:21px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand">GEMTRACE &nbsp; / &nbsp; 0.9.0</div><small>Optical study &nbsp; · &nbsp; 27 Dec 2026</small></header>
+<h1>Old European vs modern brilliant</h1>
+<p id="finding"></p>
+<div class="grid">
+<label>Comparison<select id="pair"></select></label>
+<label>Light<select id="light"></select></label>
+<label>Rocking direction<select id="axis"></select></label>
+<label>View<select id="mode"><option value="film">Spectral render</option><option value="heat">Facet changes</option><option id="scope" value="aset">Face-up ASET</option></select></label>
+</div>
+<div class="stones">
+<figure><div class="row"><strong>Old European</strong><span id="geo0"></span></div><div class="film"><img alt="Old European cut" id="film0"></div><figcaption id="stats0"></figcaption></figure>
+<figure><div class="row"><strong>Modern brilliant</strong><span id="geo1"></span></div><div class="film"><img alt="Round brilliant cut" id="film1"></div><figcaption id="stats1"></figcaption></figure>
+</div>
+<div class="rail"><button id="play">Play</button><button id="back" aria-label="Previous angle">−</button><input id="angle" type="range" min="0" max="6" step="1" value="3" aria-label="Viewing angle"><button id="next" aria-label="Next angle">+</button><output id="degrees" for="angle"></output></div>
+<div id="hint" class="meta"></div>
+<div class="panel">
+<div class="row"><h2>Along this arc</h2><select id="metric" aria-label="Plot metric"><option value="fire">Fire · Δu′v′</option><option value="return">Internal return</option><option value="motion">Facet motion</option><option value="flash_area">Flash area</option><option value="brightness">Luminance Y</option><option value="extinction">Extinction</option><option value="window">Direct window</option></select></div>
+<svg id="plot" viewBox="0 0 850 178" role="img" aria-label="Metric by tilt for the two cuts"></svg>
+<div class="row"><small class="oec" id="read0"></small><small class="round" id="read1"></small></div>
+</div>
+<section><h2 id="whole">Across the whole study</h2>
+<p id="setup" class="meta"></p>
+<table><thead><tr><th>Measure</th><th class="oec">Old European</th><th class="round">Brilliant</th></tr></thead><tbody id="summary"></tbody></table>
+<p class="note" id="limits"></p>
+</section>
+<section><h2>Proportions</h2>
+<table><thead><tr><th>Dimension</th><th class="oec">Old European</th><th class="round">Brilliant</th></tr></thead><tbody id="shape"></tbody></table>
+<p class="note" id="search"></p></section>
+<section id="sensitivity"><h2>Manufacturing sensitivity</h2>
+<p class="meta">Twelve one-at-a-time checks shift crown and pavilion by ±0.2° or table, culet, girdle and lower halves by ±0.5 percentage points. These coarser checks use 18 panes at 24 × 24 and 32 spp. Ranges cover perturbed designs only.</p>
+<table><thead><tr><th>Check</th><th class="oec">Old European</th><th class="round">Brilliant</th></tr></thead><tbody id="tolerances"></tbody></table>
+</section>
+<section><h2>Reading the measurements</h2>
+<p class="note">Fire is the luminance-weighted chromaticity change between dispersive and frozen-index renders. The scalar 550 nm return probe excludes first reflections. Extinction is the share of interior pixels at or below one tenth of each pane’s mean luminance.</p>
+<p class="note">Motion compares adjacent views of the same visible facets with the same light and rocking direction. The ratio is the sum of absolute luminance changes divided by the sum of both luminances, weighted by shared projected area. Flash area requires a twofold change and at least 0.10 Y. Smaller steps, low sample counts and hidden facets affect the values. Playback is a sequence of measured views. Its speed is arbitrary.</p>
+</section>
+<footer>GemTrace v0.9.0 · CPU double precision · 6.5 mm clear diamonds · 3% girdle · 15° observer cone at 75% opacity · no fluorescence. The model uses idealized geometry. These results apply to this study and are not a grading report.</footer>
+</main>
+<script type="application/json" id="data">__STUDIES__</script>
+<script>
+const studies=JSON.parse(document.getElementById("data").textContent),$=id=>document.getElementById(id);
+const f=(x,n=3)=>x==null?"—":x.toFixed(n),pct=x=>x==null?"—":f(100*x,2)+"%",angle=x=>f(x,2)+"°";
+const title={"studio":"Studio","soft-window":"Soft window","stripboxes":"Stripboxes"};
+const scope=()=>$("mode").value==="aset";
+function options(id,values){
+    $(id).replaceChildren(...values.map(([v,k])=>new Option(k,v)));
+}
+options("pair",Object.keys(studies).map(k=>[k,k]));
+let cuts,views,timer=null,dir=1;
+function stop(){clearInterval(timer);timer=null;$("play").textContent="Play"}
+function setFrame(i){
+    $("angle").value=i;draw();
+}
+$("play").onclick=()=>{
+    if(timer!==null){stop();return}
+    $("play").textContent="Pause";
+    timer=setInterval(()=>{
+        const index=Number($("angle").value);
+        if(index===+$("angle").max)dir=-1;
+        if(index===0)dir=1;
+        setFrame(index+dir);
+    },430);
+};
+for(const [name,d] of [["back",-1],["next",1]])$(name).onclick=()=>{stop();setFrame(+$("angle").value+d)};
+$("angle").oninput=()=>{stop();draw()};
+function table(id,rows){
+    $(id).replaceChildren(...rows.map(([label,fn])=>{
+        const tr=document.createElement("tr");
+        for(const v of [label,...cuts.map(fn)]){
+            const cell=document.createElement("td");cell.textContent=v;tr.append(cell);
+        }
+        return tr;
+    }));
+}
+const pass=m=>m.return>=.70&&m.extinction<=.08&&m.worst_window<=.01;
+function selectPair(){
+    stop();cuts=studies[$("pair").value];
+    const [a,b]=cuts.map(c=>c.m),r=a.rocking;
+    const rigs=[...new Set(r.panes.map(p=>p.light))];
+    options("light",rigs.map(k=>[k,title[k]||k]));
+    options("axis",Array.from({length:r.axes},(_,i)=>[i,angle(cuts[0].render.yaw+i*90)+" yaw"]));
+    $("angle").max=r.frames-1;$("angle").value=(r.frames-1)/2;
+    $("scope").disabled=!cuts[0].aset;
+    if(scope()&&!cuts[0].aset)$("mode").value="film";
+    const comparison=(x,y)=>f(100*Math.abs(x/y-1),1)+"% "+(x>y?"higher":"lower");
+    $("finding").textContent="Across "+r.panes.length+" panes the OEC has "+comparison(a.fire,b.fire)+
+        " mean fire and "+comparison(r.motion,b.rocking.motion)+" facet motion. Its mean return is "+
+        f(Math.abs(a.return-b.return)*100,2)+" percentage points "+(a.return>b.return?"higher.":"lower.");
+    const c=cuts[0].render;
+    $("setup").textContent=rigs.length+" lights × "+r.axes+" arcs × "+r.frames+" angles · "+r.transitions+
+        " transitions per cut · "+c.width+" × "+c.height+" px · "+c.spp+" spp · seed "+c.seed+" · yaw "+angle(c.yaw);
+    table("summary",[
+        ["Mean fire",c=>f(c.m.fire,6)],["Weakest fire",c=>f(c.m.rocking.min_fire,6)],
+        ["Internal return",c=>pct(c.m.return)],["Lowest return",c=>pct(c.m.rocking.min_return)],
+        ["Mean Y",c=>f(c.m.brightness,4)],["Mean extinction",c=>pct(c.m.extinction)],
+        ["Peak extinction",c=>pct(c.m.rocking.max_extinction)],["Worst window",c=>pct(c.m.worst_window)],
+        ["Facet motion",c=>pct(c.m.rocking.motion)],["Colour change",c=>f(c.m.rocking.colour_change,6)],
+        ["Flash area",c=>pct(c.m.rocking.flash_area)],["Shared limits",c=>pass(c.m)?"Pass":"Miss"]]);
+    $("limits").textContent="Limits require ≥70% mean return, ≤8% mean extinction and ≤1% worst direct window. "+
+        "Panes above 8% extinction · "+cuts.map(c=>c.m.rocking.panes.filter(p=>p.extinction>.08).length+" / "+r.panes.length).join(" and ")+
+        " respectively. Worst window includes the separate tilt sweep.";
+    table("shape",[
+        ["Table",c=>pct(c.p.table_ratio)],["Crown",c=>angle(c.p.crown_angle_deg)],["Pavilion",c=>angle(c.p.pavilion_angle_deg)],
+        ["Culet",c=>pct(c.p.culet_ratio)],["Lower halves",c=>pct(c.p.lower_half_ratio)],
+        ["Depth",c=>f(c.g.height_mm,3)+" mm"],["Nominal mass",c=>f(c.g.nominal_carat_estimate,3)+" ct"]]);
+    $("search").textContent=cuts[0].search?
+        "Grid passes · "+cuts.map(c=>c.search.grid_feasible+" / "+c.search.n+" (winner #"+c.search.winner_id+")").join(" and ")+
+        ". The score uses 75% mean fire and 25% lowest fire before scaling. The five leading feasible challengers are checked again with fresh samples. Values above come from a separate denser measurement.":
+        $("pair").value.includes("yaw")?"The same selected stones were measured with the starting yaw shifted by 11.25° and a new seed.":"These reference cuts were measured using the same angular sampling as the selected cuts.";
+    $("sensitivity").hidden=!cuts[0].tolerance;
+    if(cuts[0].tolerance){
+        function range(c,k,fmt){const xs=c.tolerance.cases.filter(x=>!x.invalid).map(x=>x[k]);return fmt(Math.min(...xs))+" – "+fmt(Math.max(...xs))}
+        table("tolerances",[
+            ["Return",c=>range(c,"return",pct)],["Fire",c=>range(c,"fire",x=>f(x,5))],
+            ["Worst window",c=>range(c,"worst_window",pct)],["Within limits",c=>c.tolerance.cases.filter(x=>!x.invalid&&pass(x)).length+" / 12"]]);
+    }
+    selectArc();
+}
+function selectArc(){
+    stop();views=cuts.map(c=>c.m.rocking.panes.filter(p=>p.light===$("light").value&&p.axis===+$("axis").value));draw();
+}
+function draw(){
+    const index=+$("angle").value,mode=$("mode").value;
+    for(const k of ["angle","play","light","axis"])$(k).disabled=scope();
+    $("back").disabled=scope()||index===0;$("next").disabled=scope()||index===+$("angle").max;
+    $("degrees").value=scope()?"Face-up":angle(views[0][index].tilt);
+    cuts.forEach((c,i)=>{
+        const p=views[i][index];
+        $("film"+i).src=scope()?c.aset:p[mode];
+        $("geo"+i).textContent=f(100*c.p.table_ratio,1)+"% table · "+f(c.p.crown_angle_deg,2)+"° crown";
+        $("stats"+i).textContent=scope()?"320 × 320 · 16 rays per pixel":mode==="heat"?
+            "Motion "+pct(p.motion)+"  ·  Flash area "+pct(p.flash_area):
+            "Fire "+f(p.fire,5)+"  ·  Return "+pct(p.return)+"  ·  Y "+f(p.brightness);
+    });
+    $("hint").textContent=scope()?"Static ASET simulation at 30° field of view. Green covers 0–45°, red 45–75° and blue 75–90° above the horizon. The plot retains the selected rocking arc.":
+        mode==="heat"?"Gold marks brighter facets and blue marks dimmer ones, always relative to the preceding lower angle. The first pane has no predecessor.":
+        "Play the sequence or drag the slider to compare the same angle in both cuts. Select facet changes to see which parts of each stone light up.";
+    chart(index);
+}
+function chart(index){
+    const key=$("metric").value;
+    const fmt=x=>key==="fire"?f(x,5):key==="brightness"?f(x):pct(x);
+    const vals=views.map(rows=>rows.map(p=>p[key]));
+    const max=Math.max(.000001,...vals.flat().filter(x=>x!=null))*1.12;
+    const x=i=>96+710*i/(views[0].length-1),y=v=>143-v/max*122;
+    const root=$("plot");root.replaceChildren();
+    function svg(tag,attrs,label){
+        const node=document.createElementNS("http://www.w3.org/2000/svg",tag);
+        for(const k in attrs)node.setAttribute(k,attrs[k]);
+        if(label!==undefined)node.textContent=label;
+        root.append(node);
+    }
+    const label=(x,y,text,anchor="end")=>svg("text",{x,y,"text-anchor":anchor,fill:"#a6b6bc","font-size":15},text);
+    for(const t of [0,.5,1]){
+        svg("line",{x1:96,x2:806,y1:y(t*max),y2:y(t*max),stroke:"#364148"});label(85,y(t*max)+5,fmt(max*t));
+    }
+    svg("line",{x1:x(index),x2:x(index),y1:12,y2:145,stroke:"#eeebe6","stroke-dasharray":"4 4"});
+    views[0].forEach((p,i)=>label(x(i),166,f(p.tilt,1)+"°","middle"));
+    vals.forEach((series,k)=>{
+        const colour=k?"#81dbce":"#efc083";
+        const pts=series.map((v,i)=>v==null?null:[x(i),y(v)]).filter(Boolean);
+        svg("polyline",{points:pts.map(p=>p.join(",")).join(" "),stroke:colour,fill:"none","stroke-width":3});
+        series.forEach((v,i)=>{if(v!=null)svg("circle",{cx:x(i),cy:y(v),r:i===index?6:3,fill:colour})});
+        $("read"+k).textContent=(k?"Brilliant  ·  ":"Old European  ·  ")+fmt(series[index]);
+    });
+}
+$("plot").onclick=e=>{
+    const x=(e.clientX-$("plot").getBoundingClientRect().left)*850/$("plot").getBoundingClientRect().width;
+    if(scope())$("mode").value="film";
+    stop();setFrame(Math.round((x-96)/710*(views[0].length-1)));
+};
+$("pair").onchange=selectPair;
+$("axis").onchange=$("light").onchange=$("mode").onchange=selectArc;
+$("metric").onchange=()=>chart(+$("angle").value);
+selectPair();
+</script>
+</body>
+</html>

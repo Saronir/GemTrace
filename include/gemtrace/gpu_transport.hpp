@@ -33,7 +33,7 @@ struct PathStats {
 
 template<class Real> struct SpectralPoint {
     Vec3<Real> xyz;
-    Real n=1, sigma=0, source=0;
+    Real n=1, sigma=0, source=0, emission=0;
 };
 
 // Original CSV abscissae deliberately remain double in float-path mode. A
@@ -70,7 +70,7 @@ template<class Real> struct SpectralView {
         const auto& a=points[i]; const auto& b=points[i+1];
         SpectralPoint<Real> result{a.xyz*(Real(1)-t)+b.xyz*t,
             a.n*(Real(1)-t)+b.n*t,a.sigma*(Real(1)-t)+b.sigma*t,
-            a.source*(Real(1)-t)+b.source*t};
+            a.source*(Real(1)-t)+b.source*t,a.emission*(Real(1)-t)+b.emission*t};
         if(material_count) {
             std::uint32_t low=0, high=material_count;
             while(low<high) {
@@ -170,6 +170,31 @@ GPU_HD Ray<Real> spawn_ray(const Hit<Real>& hit,Vec3<Real> next,bool inside,Real
     return {hit.position+hit.outward_normal*(side*epsilon),normalize(next)};
 }
 
+// A float dot product and the dot of the re-normalized vectors can straddle
+// the critical angle. Resolve that narrow band before drawing a branch. The
+// same discriminant supplies the sampling probability, Snell direction and
+// Mueller amplitudes. The band triggers refinement, never forced reflection.
+template<class Real>
+GPU_HD bool resolve_critical(Vec3<Real> incident,Vec3<Real> normal,Real cosine,
+                             Real eta_i,Real eta_t,DielectricAmplitudes<Real>& optics,
+                             Vec3<Real>& transmitted) {
+    if(!(eta_i>eta_t)) return false;
+    const Real relative=eta_t/eta_i;
+    if(abs((Real(1)-cosine*cosine)-relative*relative)>Real(16)*epsilon<Real>()) return false;
+
+    const auto wi=normalize(Vec3<double>{incident.x,incident.y,incident.z});
+    const auto n=normalize(Vec3<double>{normal.x,normal.y,normal.z});
+    const double ci=clamp(-dot(wi,n),0.,1.);
+    const auto a=dielectric_amplitudes(ci,double(eta_i),double(eta_t));
+    optics={{Real(a.rs.re),Real(a.rs.im)},{Real(a.rp.re),Real(a.rp.im)},
+            Real(a.ts),Real(a.tp),a.total_internal_reflection,Real(a.transmitted_cosine)};
+    if(!a.total_internal_reflection) {
+        const auto out=normalize((wi+n*ci)*(double(eta_i)/eta_t)-n*a.transmitted_cosine);
+        transmitted={Real(out.x),Real(out.y),Real(out.z)};
+    }
+    return true;
+}
+
 template<class Real>
 GPU_HD PathResult<Real> trace(Ray<Real> ray,const SceneView<Real>& scene,
                              const SpectralPoint<Real>& spectral,Rng& rng,PathStats& stats) {
@@ -199,6 +224,14 @@ GPU_HD PathResult<Real> trace(Ray<Real> ray,const SceneView<Real>& scene,
         if(hit.front_face==inside) { ++stats.medium_errors;return result; }
         if(inside) {
             result.path_mm+=hit.t;
+            // Same pre-attenuation segment integral as the CPU reference.
+            if(spectral.emission>Real(0)) {
+                const Real distance=spectral.sigma>Real(0) ?
+                    -::expm1(-spectral.sigma*hit.t)/spectral.sigma : hit.t;
+                const auto light=c.polarization ? unpolarized_column(response) : Stokes<Real>{1,0,0,0};
+                result.stokes+=light*(throughput*spectral.emission*distance);
+                result.radiance=result.stokes.i;
+            }
             throughput*=gpu::exp(-spectral.sigma*hit.t);
             if(throughput==Real(0)) { ++stats.absorbed; return result; }
         }
@@ -206,9 +239,13 @@ GPU_HD PathResult<Real> trace(Ray<Real> ray,const SceneView<Real>& scene,
         const Real eta_i=inside ? spectral.n : Real(1),eta_t=inside ? Real(1) : spectral.n;
         const Real cosine=gpu::clamp(-dot(ray.direction,normal),Real(0),Real(1));
         const Real eta=eta_i/eta_t;
-        const bool tir=eta_i!=eta_t && eta*eta*(Real(1)-cosine*cosine)>=Real(1);
-        const Real fresnel=fresnel_dielectric(cosine,eta_i,eta_t);
         Vec3<Real> next;
+        DielectricAmplitudes<Real> optics;
+        const bool refined=resolve_critical(ray.direction,normal,cosine,eta_i,eta_t,optics,next);
+        const bool tir=refined ? optics.total_internal_reflection :
+            eta_i!=eta_t && eta*eta*(Real(1)-cosine*cosine)>=Real(1);
+        const Real fresnel=refined ? clamp(Real(.5)*(norm(optics.rs)+norm(optics.rp)),Real(0),Real(1)) :
+            fresnel_dielectric(cosine,eta_i,eta_t);
         if(depth==0) {
             const auto reflected=normalize(reflect(ray.direction,normal));
             const auto reflected_response=c.polarization ?
@@ -231,12 +268,14 @@ GPU_HD PathResult<Real> trace(Ray<Real> ray,const SceneView<Real>& scene,
             next=reflect(ray.direction,normal);
             if(c.polarization) {
                 const Real pdf=tir ? Real(1) : fresnel;
-                response=(response*interface_mueller(ray.direction,next,normal,eta_i,eta_t,true))/pdf;
+                response=(response*interface_mueller(ray.direction,next,normal,eta_i,eta_t,true,
+                    refined ? &optics : nullptr))/pdf;
             }
             if(tir) ++stats.tir_events;
         } else {
-            if(!refract(ray.direction,normal,eta_i,eta_t,next)) { ++stats.medium_errors;return result; }
-            if(c.polarization) response=(response*interface_mueller(ray.direction,next,normal,eta_i,eta_t,false))/(Real(1)-fresnel);
+            if(!refined&&!refract(ray.direction,normal,eta_i,eta_t,next)) { ++stats.medium_errors;return result; }
+            if(c.polarization) response=(response*interface_mueller(ray.direction,next,normal,eta_i,eta_t,false,
+                refined ? &optics : nullptr))/(Real(1)-fresnel);
             throughput*=eta*eta;
             eta_scale/=eta*eta;
             inside=!inside;
@@ -262,6 +301,7 @@ struct PixelAccum {
     double path_sum=0,path_weight=0;
     PathStats stats;
     std::uint32_t error=0;
+    std::uint32_t first_medium_sample=0;
 };
 
 GPU_HD inline int packet_count(int spp,RenderMode mode) {
@@ -308,7 +348,10 @@ GPU_HD void accumulate_packets(const SceneView<Real>& scene,std::size_t pixel_in
                !gpu::finite(spectral.source) || spectral.source<Real(0)) {
                 accum.error=2; return;
             }
+            const auto previous_errors=accum.stats.medium_errors;
             const auto p=trace(ray,scene,spectral,path_rng,accum.stats);
+            if(!previous_errors && accum.stats.medium_errors)
+                accum.first_medium_sample=static_cast<std::uint32_t>(base+lane);
             if(!gpu::finite(p.stokes)) { accum.error=1;return; }
             const Stokes<double> light{static_cast<double>(p.stokes.i),static_cast<double>(p.stokes.q),
                                       static_cast<double>(p.stokes.u),static_cast<double>(p.stokes.v)};
@@ -371,6 +414,7 @@ template<class Real> struct HostScene {
     std::vector<MaterialKnot> material_knots;
     std::vector<SourceKnot> source_knots;
     Illuminant source;
+    PumpBudget pump;
     Camera<Real> camera;
     Environment<Real> environment;
     lighting::SourcePolarizer<Real> source_polarizer;
@@ -400,7 +444,9 @@ template<class Real> struct HostScene {
         source=illuminant_for_config(c);
         const double photopic=photopic_integral(source);
         if(!(photopic>0) || !std::isfinite(photopic)) throw std::invalid_argument("Illuminant must have positive finite photopic power");
-        spectrum.normalization=cie_y_integral()/photopic;
+        const auto glow=make_fluorescence(mesh,material,c.fluorescence);
+        pump=glow.budget;
+        spectrum.normalization=cie_y_integral()/photopic*c.fluorescence.visible();
         spectrum.n_reference=material.ior(550);
         spectrum.dispersion_scale=c.dispersion_scale;
         spectrum.absorption_scale=c.absorption_scale;
@@ -420,11 +466,12 @@ template<class Real> struct HostScene {
         for(int i=0;i<=400;++i) {
             const double wavelength=380.0+i;
             const double n=spectrum.n_reference+c.dispersion_scale*(material.ior(wavelength)-spectrum.n_reference);
-            const double sigma=material.absorption(wavelength)*c.absorption_scale;
+            const double sigma=material.absorption(wavelength)*c.absorption_scale+c.fluorescence.extinction();
             if(!std::isfinite(n) || n<1 || !std::isfinite(sigma) || sigma<0)
                 throw std::invalid_argument("Invalid GPU material index or absorption coefficient");
             points[static_cast<std::size_t>(i)]={convert<Real>(cie_xyz(wavelength)),checked_scalar(n,"Refractive index"),
-                checked_scalar(sigma,"Absorption"),checked_scalar(source.relative_power(wavelength)*spectrum.normalization,"Source power")};
+                checked_scalar(sigma,"Absorption"),checked_scalar(source.relative_power(wavelength)*spectrum.normalization,"Source power"),
+                checked_scalar(glow.emission[i],"Fluorescence")};
         }
         for(const auto& sample:material_knots) {
             if(sample.wavelength_nm<380 || sample.wavelength_nm>780) continue;
@@ -540,12 +587,63 @@ private:
     }
 };
 
+struct MediumReplay {
+    std::uint64_t pixels=0, failed_paths=0;
+};
+
+// Only Automatic precision may promote a failed pixel. Rebuild its complete
+// sample stream in order so a failed lane never leaves a partial contribution.
+// The production callback runs on the same HIP device as the initial pass.
+template<class Real,class Replay>
+inline MediumReplay check_medium(const TransportSettings<Real>& settings,
+                                 std::vector<PixelAccum>& film,bool automatic,Replay replay) {
+    std::vector<std::uint32_t> indices;
+    MediumReplay report;
+    const auto location=[&](std::size_t i,const PixelAccum& p) {
+        return "pixel ("+std::to_string(i%settings.width)+","+std::to_string(i/settings.width)+
+            "), sample "+std::to_string(p.first_medium_sample)+", seed "+std::to_string(settings.seed);
+    };
+    const auto complete=[&](const PixelAccum& p) {
+        const auto& s=p.stats;
+        return !p.error && s.paths==static_cast<std::uint64_t>(settings.spp) &&
+            s.escaped+s.absorbed+s.roulette_terminated+s.depth_terminated+s.medium_errors==s.paths &&
+            gpu::finite(finalize_pixel(settings,p));
+    };
+    for(std::size_t i=0;i<film.size();++i) {
+        const auto& p=film[i];
+        if(!p.stats.medium_errors) continue;
+        if(!complete(p)) throw std::runtime_error("Invalid GPU film at "+location(i,p));
+        report.failed_paths+=p.stats.medium_errors;
+        indices.push_back(static_cast<std::uint32_t>(i));
+    }
+    if(indices.empty()) return report;
+    const auto first=indices.front();
+    if(!automatic || !std::is_same_v<Real,float>) {
+        throw std::runtime_error("Geometry/medium consistency failure: "+std::to_string(report.failed_paths)+
+            " paths, first at "+location(first,film[first])+
+            (std::is_same_v<Real,float> ? ". Try --precision auto or double." : ". Double precision failed.")+
+            " No image saved.");
+    }
+    const auto replacements=replay(indices);
+    if(replacements.size()!=indices.size()) throw std::runtime_error("Incomplete HIP double replay");
+    for(std::size_t j=0;j<indices.size();++j) {
+        const auto& p=replacements[j];
+        if(p.stats.medium_errors || !complete(p))
+            throw std::runtime_error("Geometry/medium consistency failure after HIP double replay at "+
+                location(indices[j],p)+". No image saved.");
+    }
+    for(std::size_t j=0;j<indices.size();++j) film[indices[j]]=replacements[j];
+    report.pixels=indices.size();
+    return report;
+}
+
 template<class Real>
 inline RenderResult finish_host_result(const HostScene<Real>& scene,const std::vector<PixelAccum>& accum) {
     if(accum.size()!=static_cast<std::size_t>(scene.settings.width)*scene.settings.height)
         throw std::invalid_argument("GPU film dimensions do not match the prepared scene");
     RenderResult result;
     result.width=scene.settings.width;result.height=scene.settings.height;
+    result.pump=scene.pump;
     result.illuminant_name=scene.source.name;result.illuminant_description=scene.source.description;
     result.illuminant_white_xyz=source_white_xyz(scene.source);
     result.linear_rgb.resize(accum.size());

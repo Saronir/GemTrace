@@ -74,7 +74,16 @@ template<class Real> struct Environment {
     Real darkfield_outer_cosine=0, darkfield_inner_cosine=1;
     Real darkfield_intensity=0, darkfield_fill=0;
 
+    gpu::Vec3<Real> observer_axis;
+    Real observer_outer=1, observer_inner=1, observer_opacity=0;
+
     GPU_HD Real radiance(gpu::Vec3<Real> direction) const {
+        const Real value=unobstructed(direction);
+        if(observer_opacity==Real(0))return value;
+        const Real coverage=circular_coverage(gpu::dot(direction,observer_axis),observer_outer,observer_inner);
+        return value*(Real(1)-observer_opacity*coverage);
+    }
+    GPU_HD Real unobstructed(gpu::Vec3<Real> direction) const {
         if(mode==EnvironmentMode::Uniform) return fill;
         if(mode==EnvironmentMode::DarkField) {
             const Real weight=annular_coverage(gpu::dot(direction,darkfield_axis),
@@ -130,6 +139,10 @@ inline Environment<Real> convert(const Environment<Other>& source) {
         result.boxes[i]={vector(b.axis),vector(b.right),vector(b.up),
                         static_cast<Real>(b.half_w),static_cast<Real>(b.half_h),static_cast<Real>(b.intensity)};
     }
+    result.observer_axis=vector(source.observer_axis);
+    result.observer_outer=static_cast<Real>(source.observer_outer);
+    result.observer_inner=static_cast<Real>(source.observer_inner);
+    result.observer_opacity=static_cast<Real>(source.observer_opacity);
     result.fill=static_cast<Real>(source.fill);result.softness=static_cast<Real>(source.softness);
     result.lower_fill=static_cast<Real>(source.lower_fill);
     result.upper_fill=static_cast<Real>(source.upper_fill);

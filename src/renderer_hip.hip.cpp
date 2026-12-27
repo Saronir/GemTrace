@@ -67,13 +67,16 @@ private:
 template<class Real>
 __global__ __launch_bounds__(transport_block_size)
 void transport_kernel(gpu::SceneView<Real> scene,gpu::PixelAccum* accum,
-                                std::size_t pixel_count,int first_packet,int packets) {
+                      std::size_t pixel_count,int first_packet,int packets,
+                      const std::uint32_t* pixel_indices) {
     const auto index=static_cast<std::size_t>(blockIdx.x)*blockDim.x+threadIdx.x;
     if(index<pixel_count) {
         // Each thread owns one film record. Keep its current batch's sums and
         // counters private, then write the persistent GPU record only once.
         auto pixel=accum[index];
-        gpu::accumulate_packets(scene,index,first_packet,packets,pixel);
+        // A compact replay buffer still addresses the original camera and RNG.
+        const auto original=pixel_indices ? pixel_indices[index] : index;
+        gpu::accumulate_packets(scene,original,first_packet,packets,pixel);
         accum[index]=pixel;
     }
 }
@@ -96,12 +99,10 @@ HipDeviceInfo choose_device(const std::vector<HipDeviceInfo>& devices,int reques
 }
 
 template<class Real>
-RenderResult render_on_device(const Mesh& mesh,const Material& material,const RenderConfig& config,
-                              const HipDeviceInfo& device,const std::function<void(int)>& progress) {
-    const auto begin=std::chrono::steady_clock::now();
-    gpu::HostScene<Real> host(mesh,material,config);
-    const std::size_t pixels=static_cast<std::size_t>(config.width)*static_cast<std::size_t>(config.height);
-    DeviceScope scope(device.id);
+std::vector<gpu::PixelAccum> trace_pixels(const gpu::HostScene<Real>& host,const RenderConfig& config,
+                              const HipDeviceInfo& device,const std::function<void(int)>& progress,
+                              const std::vector<std::uint32_t>& indices={}) {
+    const std::size_t pixels=indices.empty() ? static_cast<std::size_t>(config.width)*config.height : indices.size();
     std::size_t needed=0;
     const auto include_bytes=[&](std::size_t bytes) {
         if(bytes>std::numeric_limits<std::size_t>::max()-needed) throw std::overflow_error("HIP scene size overflow");
@@ -112,6 +113,7 @@ RenderResult render_on_device(const Mesh& mesh,const Material& material,const Re
     include_bytes(byte_count<gpu::SpectralPoint<Real>>(host.points.size()));
     include_bytes(byte_count<gpu::MaterialKnot>(host.material_knots.size()));
     include_bytes(byte_count<gpu::SourceKnot>(host.source_knots.size()));
+    include_bytes(byte_count<std::uint32_t>(indices.size()));
     include_bytes(byte_count<gpu::PixelAccum>(pixels));
     std::size_t free_bytes=0,total_bytes=0;
     hip_check(hipMemGetInfo(&free_bytes,&total_bytes),"hipMemGetInfo");
@@ -126,6 +128,8 @@ RenderResult render_on_device(const Mesh& mesh,const Material& material,const Re
     DeviceBuffer<gpu::SpectralPoint<Real>> spectral(host.points.size());
     DeviceBuffer<gpu::MaterialKnot> material_knots(host.material_knots.size());
     DeviceBuffer<gpu::SourceKnot> source_knots(host.source_knots.size());
+    DeviceBuffer<std::uint32_t> index_map(indices.size());
+    index_map.upload(indices.data());
     DeviceBuffer<gpu::PixelAccum> film(pixels);
     nodes.upload(host.nodes.data());triangles.upload(host.triangles.data());spectral.upload(host.points.data());
     material_knots.upload(host.material_knots.data());source_knots.upload(host.source_knots.data());film.clear();
@@ -139,7 +143,7 @@ RenderResult render_on_device(const Mesh& mesh,const Material& material,const Re
     for(int first=0;first<total_packets;first+=packets_per_batch) {
         const int count=std::min(packets_per_batch,total_packets-first);
         hipLaunchKernelGGL(HIP_KERNEL_NAME(transport_kernel<Real>),dim3(blocks),dim3(transport_block_size),0,0,
-                          scene,film.get(),pixels,first,count);
+                          scene,film.get(),pixels,first,count,index_map.get());
         hip_check(hipGetLastError(),"HIP transport kernel launch");
         // Surface all asynchronous execution failures at the batch that caused
         // them; never reinterpret an error as successful fallback rendering.
@@ -153,7 +157,30 @@ RenderResult render_on_device(const Mesh& mesh,const Material& material,const Re
     }
     std::vector<gpu::PixelAccum> accum(pixels);
     film.download(accum.data());
+    return accum;
+}
+
+template<class Real>
+RenderResult render_on_device(const Mesh& mesh,const Material& material,const RenderConfig& config,
+                              const HipDeviceInfo& device,const std::function<void(int)>& progress) {
+    const auto begin=std::chrono::steady_clock::now();
+    gpu::HostScene<Real> host(mesh,material,config);
+    DeviceScope scope(device.id);
+    auto accum=trace_pixels(host,config,device,progress);
+    const auto retry=gpu::check_medium(host.settings,accum,config.precision=="auto",
+        [&](const std::vector<std::uint32_t>& indices) {
+            // The original device buffers have already been released. Rebuild
+            // from the source mesh, never from rounded float triangles.
+            const gpu::HostScene<double> precise(mesh,material,config);
+            return trace_pixels(precise,config,device,{},indices);
+        });
     auto result=gpu::finish_host_result(host,accum);
+    if(retry.pixels) {
+        result.stats.replayed_pixels=retry.pixels;
+        result.stats.float_medium_errors=retry.failed_paths;
+        result.backend_message="HIP double replay of "+std::to_string(retry.pixels)+
+            " pixels after "+std::to_string(retry.failed_paths)+" float path errors";
+    }
     result.backend="hip";result.precision=std::is_same_v<Real,float> ? "float" : "double";
     result.device_id=device.id;result.device_name=device.name;result.device_architecture=device.architecture;
     result.stats.threads=0; // CPU worker count is not a GPU occupancy measure.

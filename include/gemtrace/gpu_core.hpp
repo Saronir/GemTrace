@@ -298,6 +298,7 @@ template<class Real> struct DielectricAmplitudes {
     Complex<Real> rs{},rp{};
     Real ts=1,tp=1; // Positive flux-normalized transmission amplitudes.
     bool total_internal_reflection=false;
+    Real transmitted_cosine=0;
 };
 template<class Real> GPU_HD inline DielectricAmplitudes<Real> dielectric_amplitudes(Real cos_incident,Real eta_i,Real eta_t) {
     DielectricAmplitudes<Real> result;
@@ -306,13 +307,14 @@ template<class Real> GPU_HD inline DielectricAmplitudes<Real> dielectric_amplitu
         result.ts=result.tp=quiet_nan<Real>();
         return result;
     }
-    if (eta_i==eta_t) return result;
     const Real ci=clamp(abs(cos_incident),Real(0),Real(1));
+    if (eta_i==eta_t) { result.transmitted_cosine=ci; return result; }
     const Real index_scale=max(eta_i,eta_t),ni=eta_i/index_scale,nt=eta_t/index_scale;
     if (ci==Real(1)) {
         const Real r=(ni-nt)/(ni+nt);
         result.rs={r,0}; result.rp={-r,0};
         result.ts=result.tp=sqrt(max(Real(0),Real(1)-r*r));
+        result.transmitted_cosine=1;
         return result;
     }
     if (ci==Real(0)) {
@@ -332,6 +334,7 @@ template<class Real> GPU_HD inline DielectricAmplitudes<Real> dielectric_amplitu
     if (result.total_internal_reflection) {
         result.ts=result.tp=0;
     } else {
+        result.transmitted_cosine=nt_ct.re/nt;
         result.ts=sqrt(max(Real(0),Real(1)-norm(result.rs)));
         result.tp=sqrt(max(Real(0),Real(1)-norm(result.rp)));
     }
@@ -392,15 +395,17 @@ template<class Real> GPU_HD inline bool refract(Vec3<Real> incident,Vec3<Real> n
     return dot(transmitted,transmitted)>Real(0);
 }
 template<class Real> GPU_HD inline Mueller<Real> interface_mueller(Vec3<Real> backward_incident,Vec3<Real> backward_outgoing,
-        Vec3<Real> normal_facing_backward_incident,Real eta_i_backward,Real eta_t_backward,bool reflection) {
+        Vec3<Real> normal_facing_backward_incident,Real eta_i_backward,Real eta_t_backward,bool reflection,
+        const DielectricAmplitudes<Real>* resolved=nullptr) {
     const Vec3<Real> incident=normalize(backward_incident),outgoing=normalize(backward_outgoing);
     const Vec3<Real> normal=normalize(normal_facing_backward_incident);
     if (!(dot(incident,incident)>Real(0))||!(dot(outgoing,outgoing)>Real(0))||!(dot(normal,normal)>Real(0))) return {};
     const Real ci=-dot(incident,normal),out_cos=dot(outgoing,normal),tolerance=detail::interface_tolerance<Real>();
     if (ci < -tolerance || (reflection && out_cos < -tolerance) || (!reflection && out_cos>tolerance)) return {};
     const Vec3<Real> physical_in=-outgoing,physical_out=-incident,physical_normal=reflection ? normal : -normal;
-    const Mueller<Real> local=reflection ? reflection_mueller(ci,eta_i_backward,eta_t_backward)
-                                        : transmission_mueller(ci,eta_i_backward,eta_t_backward);
+    const auto a=resolved ? *resolved : dielectric_amplitudes(ci,eta_i_backward,eta_t_backward);
+    const Mueller<Real> local=reflection ? mueller_from_amplitudes(a.rs,a.rp)
+                                        : mueller_from_amplitudes(a.ts,a.tp);
     Vec3<Real> s=cross(physical_normal,physical_in);
     s=length(s)<tolerance ? stokes_basis(physical_in) : normalize(s);
     const Vec3<Real> s_in=detail::transverse_axis(physical_in,s),s_out=detail::transverse_axis(physical_out,s);

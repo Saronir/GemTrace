@@ -1,5 +1,68 @@
 # Changelog
 
+## 0.9.0 — 2026-12-27 · Multi-angle optimization and motion
+
+- Measure or optimize a common set of lighting rigs across one or two rocking arcs. Weight the weakest pane with `--risk`, enforce mean or per-pane limits with `--limit-scope` and track the worst window over the sweep and all panes. Fixed-view settings remain the default.
+- Match visible physical facets between adjacent angles. Report relative luminance change, chromaticity shift and flash area. Added `motion` and `robust` objectives, an optional thirteenth weight, pane PNGs, signed change maps, CSV export and synchronized playback controls in Measure.
+- Added a camera-following observer cone to visible lighting on CPU and HIP, adjustable by half-angle and opacity. The passive directional probe remains independent.
+- Run one-dimension manufacturing sensitivity tests with `--tolerance-angle` and `--tolerance-ratio`. Measure and `export --output stone.svg` produce orthographic diagrams, plane and vertex CSVs and procedural OBJ meshes.
+- Added ASET source-elevation maps, angular energy accounting and local photograph comparison with alignment controls. Maps now supports a selectable camera field of view.
+- Added six presets for matched Old European and modern brilliant searches and playback, plus a reproducible [experiment](docs/validation-v0.9.0.md) and [rocking guide](docs/rocking.md). See `tools/compare_cuts.py` and `tools/rocking_report.py`.
+- Expanded C++, CLI, viewer and browser tests. The gfx1201 build and host checks passed. Native GPU execution remains unverified on this host.
+
+## 0.8.1 — 2026-12-27 · Old European cut optimization
+
+- Added adjustable lower halves to round, Old European, cushion, radiant, oval, pear and marquise cuts. `--lower-half` moves the lower girdle facet junctions on the pavilion. The defaults preserve the previous geometry. Combinations that put the junction at or below the culet are rejected.
+- Search the culet and lower halves independently with `--culet-span` and `--lower-half-span`. Both start locked. With all five axes active, three steps per axis cover 243 designs.
+- Added `--max-extinction` and `--max-window` for every objective. The latter covers the current view and the five-view tilt sweep. Both limits apply on the grid and on recheck. The optimizer replaces failed challengers and reports no winner when no design qualifies.
+- Integrated the new controls into the viewer, cut comparisons, apply and undo, maps, JSON and CSV. **Measure** now offers 256 × 256 at 512 spp. Set the seed in the viewer for repeat measurements.
+- Added `oec-fire` and `oec-refine` to reproduce the two searches, plus `oec-finalist` and `oec-open` for the high-sampling comparisons. See the [experiment settings](docs/optimization.md#old-european-fire-experiment) and [results and validation](docs/validation-v0.8.1.md).
+
+## 0.8.0 — 2026-12-27 · Fluorescence optimization and high-resolution maps
+
+- **Maximum glow** ranks cuts by the added mean luminance from N3 emission. **Shadow lift** targets the change at the tenth percentile. Both compare each cut to its own UV-off reference. Use either objective with a minimum passive return and a maximum UV-induced contrast loss. Failed rechecks open a spot for the next challenger.
+- **Optimize** compares UV-off, combined and emission-only images, plots glow or lift against return and exports the paired values in CSV and JSON. Custom searches can append two fluorescence weights to the original ten.
+- **Maps** and `gemtrace maps` render light return, direct windowing and trans pride lighting in one threaded CPU pass. Choose up to 256 rays per pixel. The artistic lighting stays separate from optical metrics. **Measure** now exposes the directional sampling grid too.
+- Launch the viewer with `--preset glow`, `lift`, `pride` or `pride-side`. The six earlier glow experiments are also available through `--preset`.
+- Added [examples](docs/viewer.md#terminal-presets), [optimizer definitions](docs/optimization.md#fluorescence-objectives) and [release validation](docs/validation-v0.8.0.md).
+
+### Included HIP boundary fix
+
+- Resolved near-critical internal reflections in double precision before sampling the branch. The transmitted direction and polarization now use the same optical coefficients as the branch decision.
+- With **Automatic** precision, HIP retraces a pixel in double precision on the same device if any of its float paths lose the medium. It preserves the original sample sequence and reports the retry. Explicit Float and Double remain strict. Unresolved errors still prevent saving.
+- Added a side-on fluorescent Asscher regression, failed replay tests and 0° elevation Old European and Asscher scenes to `make gpu-check`. Use the built-in presets with the updated viewer.
+
+## 0.7.0 — 2026-12-26 · Diamond fluorescence
+
+- Added opt-in N3 blue fluorescence for colourless, yellow and blue diamonds in the CPU and HIP beauty renderers. A diffuse 365 nm lamp drives a volume-averaged source. The model accounts for UV reflection, competing absorption, photon yield, Stokes energy loss and visible reabsorption.
+- Added **UV cut**, **Mixed light** and **UV only** in the viewer. Quenching can extinguish emission while the stone keeps absorbing UV. Extra visible extinction attenuates light in the stone independently.
+- **Measure** now compares UV-off, combined and emission-only views at matched exposure and reports brightness, contrast, dark-area and colour changes. Render and study JSON record the lamp settings and power budget.
+- Integrated the model into cut search and rechecks. The directional light-return constraint excludes fluorescent emission. Existing renders keep fluorescence off by default.
+- Added analytic slab, energy balance, quenching, spectral, portable transport, native HIP, CLI and browser checks. See the [model guide](docs/fluorescence.md) and [release validation](docs/validation-v0.7.0.md) for assumptions and device coverage.
+
+## 0.6.2 — 2026-12-26 · Maximum fire with a minimum light return
+
+- Added **Maximum fire** in Optimize and `--objective fire` in the CLI. This preset scores fire alone. The existing Sparkle preset still combines fire, scintillation, contrast, return and brightness.
+- Added a minimum internal light return for every preset and custom weights. Enter a percentage in the viewer or a fraction with `--min-return` in the CLI. The default of zero preserves existing searches. Surface glare is excluded.
+- Applied the inclusive limit at full precision on the initial grid and the denser recheck. A cut that fails the recheck is excluded. The next eligible challenger takes its place until the shortlist fills or the search runs out of candidates. If no design qualifies, the result has no winner.
+- Added an interactive fire versus return plot, a return margin for the selection, per-cut fire and return values, exclusion details and a warning when dispersion is off. Changes to a return-limited search require fresh results before applying a design.
+- Added the minimum, grid counts and original ranks to the JSON report. CSV exports also include margins for both passes. See the [optimizer guide](docs/optimization.md) and [release validation](docs/validation-v0.6.2.md).
+
+## 0.6.1 — 2026-12-26 · Cut optimization
+
+- Added `optimize` and the Optimize workspace for all eleven procedural cut families. Search table ratio and crown and pavilion angles, lock individual axes, and constrain nominal carat weight and depth.
+- Added balanced, return, windowing, sparkle and body-colour presets, ten custom weights, stable ranking, a Pareto filter and specific exclusion reasons. The original cut stays available for comparison even if it violates a constraint.
+- Added an optional confirmation pass for the starting cut and leading challengers. It changes the seed, quadruples spectral samples and quadruples directional rays. The new `--probe-grid` flag also supports independent checks with `analyze`.
+- Added matched side-by-side spectral, window and return previews, metric differences, apply and undo, CSV export and complete JSON records. CLI users can request the PNGs with `--previews on`. The viewer checks renderer version at startup.
+- Increased study JSON precision for repeatable comparisons. Added grid, constraint, scoring, shortlist, HTTP, CLI, real-browser and HIP runtime checks. See [cut optimization](docs/optimization.md) and [validation](docs/validation-v0.6.1.md) for scope and limitations.
+
+## 0.6.0 — 2026-12-26 · Optical performance
+
+- Added the `analyze` command and Measure workspace with independent sampling, face-up or current camera, a wavelength probe, a five-view windowing sweep, progress, cancellation, stale-result warnings, downloadable maps and JSON.
+- Added masked linear-light brightness, percentile contrast, relative extinction, u′v′ colour, matched dispersion fire and light-rotation scintillation measurements. Spectral passes use the requested compute backend.
+- Added deterministic scalar Fresnel splitting with separate return, leakage, first reflection, absorption and residual fractions. The window diagnostic tests direct downward refraction through the projected stone and table.
+- Shared the CPU perspective camera with the probes and added analytic slab, conservation, control, mask, repeatability and all-cut tests in the Make and CMake builds. See [measurement definitions](docs/performance.md).
+
 ## 0.5.1 — Crystal boundary robustness
 
 - Reformulated extraordinary electric eigenvectors to avoid near-axis cancellation.

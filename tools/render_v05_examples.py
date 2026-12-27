@@ -97,7 +97,7 @@ Residual coloured speckle is finite sampling; stable coloured structure can also
 <p>The accompanying archive contains every PNG, raw linear PFM, settings JSON, execution log and this self-contained gallery.
 Render times identify these CPU runs only; they are not CPU/GPU benchmarks.
 The experimental crystal mode excludes coherent recombination, bulk interference, biaxial crystals, optical activity and pleochroism.</p></main></html>'''
-    (output / "GemTrace-v0.5.1-comparison.html").write_text(document, encoding="utf-8")
+    (output / "GemTrace-v0.9.0-comparison.html").write_text(document, encoding="utf-8")
 
 
 def main():
@@ -127,7 +127,7 @@ def main():
               "polarization": "on", "source-polarizer": "none", "analyzer": "none",
               "birefringence": "off", "optic-axis-yaw": 0, "optic-axis-elevation": 90,
               "dispersion-scale": 1, "absorption-scale": 1}
-    report = {"version": "0.5.1", "status": "running", "created_utc": stamp,
+    report = {"version": "0.9.0", "status": "running", "created_utc": stamp,
               "binary": str(binary), "binary_sha256": hashlib.sha256(binary.read_bytes()).hexdigest(),
               "common_settings": common, "renders": []}
     report_path = output / "comparison.json"
@@ -152,8 +152,8 @@ def main():
                 raise RuntimeError(render_failure_message(f"Renderer returned {result.returncode}", log))
             meta = json.loads(png.with_suffix(".json").read_text())
             stats, actual = meta["statistics"], meta["render"]
-            if meta["version"] != "0.5.1" or meta["compute"]["backend"] != "cpu" or meta["compute"]["precision"] != "double":
-                raise RuntimeError("This example suite requires actual v0.5.1 CPU double output.")
+            if meta["version"] != "0.9.0" or meta["compute"]["backend"] != "cpu" or meta["compute"]["precision"] != "double":
+                raise RuntimeError("This example suite requires actual v0.9.0 CPU double output.")
             for key in ("width", "height", "spp", "light", "birefringence", "background", "exposure", "seed"):
                 if actual[key] != settings[key]:
                     raise RuntimeError(f"Renderer did not use requested {key}.")
@@ -183,7 +183,7 @@ def main():
         report["status"] = "complete"
         report_path.write_text(json.dumps(report, indent=2) + "\n")
         gallery(output, report)
-        print(f"Gallery: {output / 'GemTrace-v0.5.1-comparison.html'}")
+        print(f"Gallery: {output / 'GemTrace-v0.9.0-comparison.html'}")
         return 0
     except KeyboardInterrupt:
         report["status"] = "interrupted"

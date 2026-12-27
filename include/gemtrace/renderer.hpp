@@ -1,5 +1,6 @@
 #pragma once
 #include "gemtrace/geometry.hpp"
+#include "gemtrace/fluorescence.hpp"
 #include "gemtrace/material.hpp"
 #include "gemtrace/illuminant.hpp"
 #include <cstdint>
@@ -28,11 +29,16 @@ struct RenderConfig {
     std::string illuminant="auto", illuminant_csv;
     std::string backend="cpu", precision="auto";
     int device=-1, gpu_batch_spp=64;
+    FluorescenceSettings fluorescence;
+    double observer_deg=0, observer_opacity=1; // angular radius of the observer around the lens
 };
 struct RenderStats {
     std::uint64_t paths=0, primary_hits=0, surface_hits=0, tir_events=0;
     std::uint64_t escaped=0, roulette_terminated=0, depth_terminated=0;
     std::uint64_t absorbed=0, medium_errors=0;
+    // HIP Automatic precision only. These describe the discarded first
+    // attempts and are never added to terminal counts for the final film.
+    std::uint64_t replayed_pixels=0, float_medium_errors=0;
     std::uint64_t crystal_ordinary_segments=0, crystal_extraordinary_segments=0;
     std::uint64_t crystal_mode_conversions=0;
     double seconds=0;
@@ -47,6 +53,7 @@ struct RenderResult {
     std::string backend="cpu", precision="double", device_name, device_architecture;
     std::string backend_message;
     int device_id=-1;
+    PumpBudget pump;
 };
 Illuminant illuminant_for_config(const RenderConfig&);
 void validate_render_config(const RenderConfig&);

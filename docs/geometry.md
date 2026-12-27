@@ -43,11 +43,20 @@ The round crown construction puts table vertices on a scaled eight-vertex ring a
 | `pavilion_angle_deg` | Pavilion-main angle for round cuts; short-axis slope reference for nonround cuts | 5° to 80° |
 | `girdle_ratio` | Vertical girdle thickness divided by full X width | 0.001 to 0.20 |
 | `culet_ratio` | Culet scale in the pavilion construction | 0 to 0.25, smaller than table ratio |
+| `lower_half_ratio` | Projected girdle-to-centre fraction on brilliant families | 0.25 to 0.90 |
 | `corner_ratio` | Corner clip distance divided by full X width, emerald and radiant only | 0.02 to 0.45 |
 
 Angles are not a claim that every facet in a nonround cut has the same angle. In the emerald model, the three crown slopes multiply the reference tangent by 0.55, 1.00 and 1.525. The pavilion factors are 0.65, 1.00 and 1.56. The tiers are parallel to the outline and are scaled about the centre.
 
 The constructor always honours the supplied parameters; it does not silently replace them with style defaults. Extremely large tables may not fit the selected brilliant facet construction. Such combinations produce a descriptive exception instead of an invalid mesh. All parameters must be finite.
+
+## Lower halves and culet
+
+Looking down the table, follow a ray from a girdle junction to the centre. A lower half of 0.60 puts the junction of two lower halves and the adjacent pavilion mains 60% of the way along that radius. The remaining radius is 40%. The junction lies on both main planes. The new lower facets pass through that junction and the adjacent girdle edges. Changing this value changes the actual mesh and all subsequent ray intersections.
+
+The culet plane independently truncates the pavilion tip. Use `--culet 0` for a point. If the culet reaches the lower-half junction, the constructor rejects the combination, and the optimizer records an exclusion. Neither control rescales the table or the width. These ratios are construction coordinates for an idealized model.
+
+Old European defaults to 0.54. Round, cushion, radiant, oval, pear and marquise default to 0.70. These reproduce the v0.8.0 facet planes. Emerald, Asscher, baguette and trillion use other pavilion constructions and reject an explicit lower half setting or active lower half span. Imported OBJ meshes retain their supplied geometry.
 
 ## OBJ import and export
 

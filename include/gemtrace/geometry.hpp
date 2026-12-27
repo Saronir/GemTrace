@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -16,6 +17,8 @@ struct CutParams {
     double girdle_ratio=.03;
     double culet_ratio=.015;
     double corner_ratio=.22;
+    // Projected fraction of the girdle-to-centre radius. Omitted uses the cut default.
+    std::optional<double> lower_half_ratio;
 };
 struct Mesh {
     std::vector<Vec3> vertices;
@@ -35,6 +38,7 @@ Mesh make_cut(const std::string& style, const CutParams& params={});
 std::vector<std::string> cut_names();
 CutParams default_cut_parameters(const std::string& style);
 Mesh load_obj(const std::string& path);
+void write_diagram(const Mesh&,const std::string& prefix);
 void save_obj(const Mesh& mesh, const std::string& path);
 Aabb bounds(const Mesh& mesh);
 MeshStats inspect_mesh(const Mesh& mesh);

@@ -2,7 +2,7 @@
 
 **A C++20 spectral path tracer for gemstone materials and faceted geometry.**
 
-Version **0.5.1** traces visible wavelengths through a polished gemstone,
+Version **0.9.0** traces visible wavelengths through a polished gemstone,
 including dispersion, full Stokes polarization, Fresnel reflection, total
 internal reflection with phase shifts, and distance-dependent absorption.
 Official CIE observer and D65/D50/A source tables support controlled colour
@@ -26,6 +26,72 @@ models, construction details, and validation results are documented separately.
 The figure is the retained **v0.2 CPU reference**; its provenance and source
 images are unchanged.
 
+## New in v0.9.0
+
+Rock one stone under several lights or optimize two cut families on the same viewing schedule. **Measure** plays the rendered panes, shows which facets brighten and dim, and exports a numbered diagram with facet planes. **Optimize** can rank changes between adjacent views, give the weakest angle more weight and enforce limits in every pane. **Maps** adds a simulated ASET view and a local comparison with a photographed stone.
+
+```bash
+python3 tools/viewer.py --port 0 --preset rock-oec
+python3 tools/viewer.py --port 0 --preset rock-round
+```
+
+For the final designs directly in **Measure**, pass `--preset rock-oec-view` or `--preset rock-round-view`. Choose **Optimize cut** in each search viewer. Select **Inspect in Measure**, then **Measure cut** to replay the selected design. For a smaller search, try `rock-oec-local` or `rock-round-local`. The [rocking guide](docs/rocking.md) covers motion metrics, observer shadow, tolerance tests and cutter exports. The [matched experiment](docs/validation-v0.9.0.md) records both grids, the reference cuts, a second yaw and validation results.
+
+## Single-view OEC presets
+
+Search five dimensions of a brilliant cut, including culet and lower half length. Limit dark area and direct windowing while maximizing fire. From the project folder, try one of these viewer presets.
+
+```bash
+python3 tools/viewer.py --port 0 --preset oec-fire
+python3 tools/viewer.py --port 0 --preset oec-refine
+python3 tools/viewer.py --port 0 --preset oec-finalist
+python3 tools/viewer.py --port 0 --preset oec-open
+```
+
+The first two open **Optimize** with 243 cuts each. Click **Optimize cut** to start. The other two open **Measure** with the refined candidate or the brighter 6% culet alternative at 256 × 256 and 512 spp. Click **Measure cut** for an independent measurement. See the [OEC experiment](docs/optimization.md#old-european-fire-experiment) and [validation results](docs/validation-v0.8.1.md).
+
+## Maps and fluorescence searches
+
+The **Maps** tab produces four full-resolution images from one set of CPU rays. Switch between internal return, direct windowing, ASET and artistic trans pride lighting. Try the original open-culet side view with `python3 tools/viewer.py --port 0 --preset pride-side`. Choose 1024 × 1024 and 64 rays per pixel to trace 67,108,864 primary rays. See the [map guide](docs/performance.md#single-view-maps).
+
+For a fluorescence-aware cut search, run `python3 tools/viewer.py --port 0 --preset glow` and choose **Optimize cut**. This preset maximizes added luminance with a minimum 65% passive light return and a maximum 10 percentage point loss of contrast. Try `--preset lift` to favour the darkest facets. See [fluorescence objectives](docs/optimization.md#fluorescence-objectives) and the [release tests](docs/validation-v0.8.0.md).
+
+## Diamond fluorescence
+
+Choose **Diamond fluorescence → N3 · blue emission** under **The stone**.
+Try **Mixed light** and **UV only**. Move **Quenching** to 100% to extinguish
+emission without removing UV absorption. **Measure cut** compares the same
+facets with the UV lamp off and on and isolates the blue light.
+
+```bash
+./build/gemtrace analyze --cut old-european --material diamond \
+    --fluorescence n3 --uv-power .25 --light soft-window --background dark \
+    --light-size 1.1 --light-rotation 20 --light-fill .25 --exposure .4 \
+    --width 160 --spp 192 --output renders/local/fluorescence.json
+```
+
+The optional [N3 model](docs/fluorescence.md) uses a diffuse 365 nm lamp,
+averages excitation over the volume and traces visible emission through
+the facets on CPU or HIP. The coefficients are illustrative. Fluorescence
+is off by default. The directional return constraint excludes generated light.
+
+## Optical performance and cut optimization
+
+Open **Measure** in the viewer or run `./build/gemtrace analyze --cut round --material diamond --output analysis.json`. Compare matched spectral renders, inspect directional return and window maps, and check five viewing angles. See [measures and limitations](docs/performance.md).
+
+Open **Optimize** to vary table ratio, crown and pavilion angles, culet ratio and lower half length. Compare scores, trade-offs and maps against the starting cut. Apply a design, undo it, or export the candidate table. A CLI search such as `./build/gemtrace optimize --cut emerald --material sapphire --objective window --output search.json` uses the same engine. See the [optimizer guide](docs/optimization.md).
+
+To maximize fire while preserving internal light return, choose **Maximum fire** and enter **65** under **Min. light return · %**. The CLI takes a fraction. For an Old European cut with a large open culet, try this search.
+
+```bash
+./build/gemtrace optimize --cut old-european --material diamond --culet .12 \
+    --light stripboxes --light-size .8 --light-fill .25 --light-rotation 20 \
+    --background dark --yaw 0 --exposure .7 --table-span .04 --crown-span 3 \
+    --pavilion-span 2 --objective fire --min-return .65 --output renders/local/fire.json
+```
+
+See the [upgrade guide](docs/installation.md#update-an-existing-v081-working-tree) to upgrade an existing v0.8.1 checkout. The full release includes the earlier HIP boundary fix.
+
 ## Build and launch
 
 ### Linux: the tested route
@@ -35,7 +101,7 @@ and viewer. Install the downloaded archive into **`~/projects/dev/GemTrace`**:
 
 ```bash
 gemtrace_stage="$(mktemp -d -t gemtrace-release-XXXXXX)"
-unzip ~/Downloads/GemTrace-v0.5.1.zip -d "$gemtrace_stage"
+unzip ~/Downloads/GemTrace-v0.9.0.zip -d "$gemtrace_stage"
 python3 "$gemtrace_stage/GemTrace/tools/install.py"
 
 cd ~/projects/dev/GemTrace
@@ -100,10 +166,10 @@ zero medium errors in the 16,777,216-path float scene. Their completed benchmark
 reported median render times of 4.114139 s for CPU double, 6.171702 s for HIP
 double and 2.240045 s for HIP float: a measured 1.837× CPU/HIP-float ratio on
 that workload. These are user-reported v0.3.1 measurements, not predictions for
-other scenes or the new lighting. The v0.5.0 release environment has no GPU;
-rebuild and run the expanded `make gpu-check` on the target machine to validate
-the new lighting, filter and geometry cases. See
-[validation.md](docs/validation.md), [gpu-backend.md](docs/gpu-backend.md),
+other scenes or the new lighting. The v0.9.0 build environment has no GPU.
+Run `make gpu-check` on the target machine to validate the device path,
+including optical measurements and search. See
+[release validation](docs/validation-v0.9.0.md), [gpu-backend.md](docs/gpu-backend.md),
 [gpu-numerics.md](docs/gpu-numerics.md), and
 [gpu-benchmark.md](docs/gpu-benchmark.md) for architecture and validation scope.
 
@@ -178,8 +244,8 @@ small bright light sources and complex internal paths need more samples.
 
 | CLI name | Construction | Selected defaults |
 | --- | --- | --- |
-| `round` | Eightfold brilliant, flat stars/mains/girdle facets | table 0.58; crown 34.5°; pavilion 40.75° |
-| `old-european` | Brilliant family with shorter lower-girdle facets | table 0.43; crown 40°; pavilion 41°; culet 0.07 |
+| `round` | Eightfold brilliant, flat stars/mains/girdle facets | table 0.58; crown 34.5°; pavilion 40.75°; lower half 0.70 |
+| `old-european` | Brilliant family with shorter lower-girdle facets | table 0.43; crown 40°; pavilion 41°; culet 0.07; lower half 0.54 |
 | `emerald` | Clipped rectangle, three crown and pavilion steps | table 0.64; crown reference 32°; pavilion reference 43° |
 | `cushion` | Rounded rectangular brilliant-style construction | table 0.55; length/width 1.35 |
 | `radiant` | Clipped, squarer brilliant-style construction | table 0.62; length/width 1.35 |
@@ -197,7 +263,7 @@ triangulated for intersection without changing its surface normal.
 
 Geometry is in **mm**, Y points toward the table, and X is width. `--diameter`
 sets X width; `--ratio` controls Z length divided by width for elongated cuts.
-Round and old-European cuts remain circular; Asscher remains square. `--table`, `--girdle`, `--culet`,
+Round and old-European cuts remain circular; Asscher remains square. `--table`, `--girdle`, `--culet`, `--lower-half` (brilliant families)
 and `--corner` are dimensionless construction ratios. A zero culet produces a
 point. For nonround cuts, crown/pavilion controls are reference slopes, not the
 angle of every facet. Extreme combinations may remove facets or be rejected.
@@ -509,6 +575,10 @@ selects a smaller study.
 | Crystal physics | `src/birefringence.cpp`, `src/renderer_crystal.cpp` | Maxwell boundaries and experimental uniaxial CPU transport |
 | Lighting | `src/lighting.cpp`, `include/gemtrace/lighting.hpp` | Host-built source frames and shared CPU/HIP directional radiance |
 | Transport | `src/renderer.cpp` | Camera, wavelength paths, workers, diagnostics |
+| Optical metrics | `src/performance.cpp`, `src/camera.hpp` | Matched spectral passes, directional maps and tilt sweep |
+| Single-view maps | `src/maps.cpp`, `src/probe.hpp` | Shared scalar rays for return, windowing and artistic lighting |
+| Diamond fluorescence | `src/fluorescence.cpp` | Diffuse UV absorption, quenching and spectral emission |
+| Cut optimization | `src/optimizer.cpp` | Grid construction, constraints, Pareto ranking and confirmation |
 | Backend dispatch | `src/backend.cpp` | Explicit CPU/HIP selection and disclosed automatic fallback |
 | GPU transport | `include/gemtrace/gpu_transport.hpp`, `src/renderer_hip.hip.cpp` | Flat scene buffers, shared float/double transport, real HIP dispatch |
 | GPU numerical core | `include/gemtrace/gpu_core.hpp` | Device-compatible optics, RNG and stackless BVH traversal |
@@ -529,22 +599,22 @@ comparison scripts use 192. The interactive default is 96.
 
 ## Validation and next development
 
-`make test` runs nine host suites: physics, geometry, transport, polarization,
-colorimetry, lighting, GPU numerical core, shared GPU transport, and backend dispatch.
+The sixteen `make test` host suites cover physics, geometry, transport, polarization,
+colorimetry, lighting, GPU numerical core, shared GPU transport, backend dispatch, materials, source polarization, birefringence, fluorescence, performance, maps and optimization.
 These include analytic
 slab transmission, a uniform-illumination energy check, geometry/BVH consistency,
 scale/absorption covariance, deterministic threading, independent complex-field
 checks, Brewster extinction, TIR retardance and standard source whites. See
-[validation.md](docs/validation.md) for this release's measured results.
+[release validation](docs/validation-v0.9.0.md) for results, sample comparisons and device limitations.
 `make test-hip` runs these host suites linked with the HIP backend;
 `make gpu-check` separately requires real device execution and fails when a
 GPU is unavailable. The latter is not replaced by portable host emulation.
 
 The current scene contains one homogeneous, perfectly polished convex solid in
-air. Further stages can add crystal-axis birefringence and dichroism, surface
+air. Further stages can add dichroism, surface
 roughness, inclusions, multiple materials,
 metal settings, and a caustic-capable integrator for a receiving surface. The
-renderer currently has no receiving floor, bezel, prongs, fluorescence or
+renderer currently has no receiving floor, bezel, prongs or
 volume scattering. The new HIP compute backend can later be extended with
 hardware ray traversal and more specialized scheduling after hardware profiling.
 

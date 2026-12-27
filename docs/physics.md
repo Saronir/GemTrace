@@ -33,8 +33,10 @@ Measured transmission may also contain surface reflection and scattering, which
 must be separated before interpreting it as bulk absorption.
 
 Material methods reject wavelength requests outside the simulated interval.
-The tabulated CIE observer returns zero outside that interval. Neither behaviour
-extends this model to ultraviolet, infrared, fluorescence or luminescence.
+The tabulated CIE observer returns zero outside that interval. The optional
+[diamond fluorescence model](fluorescence.md) uses a separate 365 nm energy
+budget and the 380 nm index as a proxy. Only the resulting visible emission
+enters the observer integral.
 
 ## Refractive-index models
 
@@ -280,7 +282,7 @@ This version assumes homogeneous bulk material and perfectly polished
 facets. Optional uniaxial geometric birefringence is available on CPU; its
 separated modes are incoherent. There is no bulk intermode interference,
 optical activity, biaxial solver, dichroic absorption, inclusions, volume
-scattering, fluorescence, thin films, diffraction or microscopic surface
+scattering, phosphorescence, thin films, diffraction or microscopic surface
 roughness. A render is an experiment under the chosen geometry and lighting,
 not a gemological certificate or a prediction of an individual stone's colour.
 

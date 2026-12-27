@@ -29,6 +29,8 @@ lighting::Softbox<double> make_box(Vec3 axis,double width,double height,double i
 } // namespace
 
 void validate_lighting_config(const RenderConfig& c) {
+    if(!(c.observer_deg>=0 && c.observer_deg<=60 && c.observer_opacity>=0 && c.observer_opacity<=1))
+        throw std::invalid_argument("Observer radius must be 0..60 degrees and opacity 0..1");
     if(c.light!="studio"&&c.light!="daylight"&&c.light!="warm"&&c.light!="office"&&c.light!="uniform"&&
        c.light!="soft-window"&&c.light!="light-tent"&&c.light!="stripboxes"&&c.light!="dark-field")
         throw std::invalid_argument("Unknown lighting rig");
@@ -74,6 +76,13 @@ lighting::Environment<double> make_lighting(const RenderConfig& c) {
     validate_lighting_config(c);
     using Mode=lighting::EnvironmentMode;
     lighting::Environment<double> result;
+    if(c.observer_deg>0) {
+        const double yaw=radians(c.yaw_deg),e=radians(c.elevation_deg);
+        result.observer_axis=vector({std::cos(e)*std::sin(yaw),std::sin(e),std::cos(e)*std::cos(yaw)});
+        result.observer_outer=std::cos(radians(c.observer_deg));
+        result.observer_inner=std::cos(radians(.9*c.observer_deg));
+        result.observer_opacity=c.observer_opacity;
+    }
     result.fill=c.light_fill;
     result.lower_fill=c.background=="light" ? .65 : .025;
     const auto add=[&](Vec3 axis,double width,double height,double intensity) {
