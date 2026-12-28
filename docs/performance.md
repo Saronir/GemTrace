@@ -1,5 +1,7 @@
 # Optical measurements
 
+For diffuse weighted return, the point-source fire reconstruction and primary virtual facets, see [literature methods](literature.md). These experiments use different illumination and normalization from the scene metrics below.
+
 With `--frames` or `--lights`, most metrics are equal-weight means across panes. The [rocking guide](rocking.md) defines adjacent-facet motion and explains the central view, extreme values, observer cone and sensitivity output. [Validation results](validation-v0.9.0.md) include a multi-angle OEC and modern brilliant comparison.
 
 Start the viewer, set the stone, light and filters, open **Measure**, then choose **Measure cut**. Measurements have their own quality control. The default camera uses 89.9° elevation and the selected yaw. Current view follows both orbit angles. Choose a map to save its PNG or save the full JSON record. A change to the controls marks existing results as stale.

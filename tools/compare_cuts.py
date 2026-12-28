@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Replay the matched v0.9.0 diamond searches and their independent checks."""
+"""Replay the matched v0.16.0 diamond searches and their independent checks."""
 import argparse
 import csv
 import json
@@ -36,7 +36,7 @@ def verify_run(path, result, mode, options, yaw):
     geometry = (p["table_ratio"], p["crown_angle_deg"], p["pavilion_angle_deg"], p["culet_ratio"], p["lower_half_ratio"])
     expected = [float(flags["--" + k]) for k in KEYS]
     c = result["maps" if mode == "maps" else "render"]
-    ok = (result["version"] == "0.9.0" and result["cut"] == flags["--cut"]
+    ok = (result["version"] == "0.16.0" and result["cut"] == flags["--cut"]
           and result["material"] == "diamond" and p["diameter_mm"] == 6.5 and p["girdle_ratio"] == .03
           and all(math.isclose(a, b, abs_tol=1e-12) for a, b in zip(geometry, expected))
           and c["width"] == c["height"] == int(flags["--width"]) and c["yaw"] == yaw and c["elevation"] == 89.9)
@@ -52,10 +52,17 @@ def verify_run(path, result, mode, options, yaw):
               and result["probe"]["tilt_deg"] == 8 and result["probe"]["rotation_deg"] == 0)
         if mode == "optimize":
             search = result["optimization"]
-            ok = (ok and search["risk"] == .25 and search["objective"] == "fire"
+            ok = (ok and search["risk"] == .25 and search["objective"] == flags["--objective"]
                   and search["min_return"] == .70 and search["max_window"] == .01
                   and search["max_extinction"] == .08 and search["limit_scope"] == "mean"
                   and all(search[k.replace("-", "_") + "_span"] == float(flags["--"+k+"-span"]) for k in KEYS))
+            if flags["--objective"] == "multi":
+                ok = ok and (search["wlr_samples"] == int(flags["--wlr-samples"])
+                             and search["dispersion_width"] == int(flags["--dispersion-width"]))
+        if "--optics" in flags:
+            opt = result["performance"].get("optics", {})
+            ok = ok and opt.get("samples") == 524288 and opt.get("width") == 256 and len(opt.get("views", [])) == 14
+            ok = ok and opt.get("scale") == 113 and opt.get("spread_model") == "figure"
         if "--tolerance-angle" in flags:
             ok = ok and len(result.get("tolerance", {}).get("cases", [])) == 12
     if not ok:
@@ -70,8 +77,9 @@ def main():
     parser.add_argument("--jobs", type=int, choices=(1, 2), default=2)
     parser.add_argument("--backend", choices=("cpu", "hip"), default="cpu")
     parser.add_argument("--refine", action="store_true", help="Refine table, crown and pavilion around both winners")
+    parser.add_argument("--objective", choices=("multi", "fire"), default="multi")
     parser.add_argument("--repeat", action="store_true", help="Test both winners with a new seed and azimuth")
-    parser.add_argument("--resume", action="store_true", help="Reuse completed v0.9.0 JSON in this experiment directory")
+    parser.add_argument("--resume", action="store_true", help="Reuse completed v0.16.0 JSON in this experiment directory")
     args = parser.parse_args()
     root = args.output
     root.mkdir(parents=True, exist_ok=True)
@@ -99,10 +107,12 @@ def main():
             spans = (.01, .75, .25, 0, 0)
         else:
             cut, mid, spans = GRIDS[name]
+        optics = ["--wlr-samples", "65536" if local else "16384",
+                  "--dispersion-width", "96" if local else "64"] if args.objective == "multi" else []
         result = run("optimize", name, ["--cut", cut, *flags(mid), *flags(spans, "-span"), *study,
                                        "--width", "40" if local else "20", "--spp", "32" if local else "16",
                                        "--frames", "3", "--seed", "104" if local else "42",
-                                       "--objective", "fire", "--risk", ".25", "--min-return", ".70",
+                                       "--objective", args.objective, *optics, "--risk", ".25", "--min-return", ".70",
                                        "--max-window", ".01", "--max-extinction", ".08",
                                        "--steps", "3", "--confirm", "5"])
         opt = result["optimization"]
@@ -127,7 +137,8 @@ def main():
             cut, values = designs[name.removesuffix("-repeat")]
             stone = ["--cut", cut, *flags(values)]
             m = run("analyze", name if repeat else name + "-final", [*stone, *study, "--width", "80", "--spp", "192",
-                                                 "--frames", "7", "--seed", "991" if repeat else "271"],
+                                                 "--optics", "on", "--wlr-samples", "524288",
+                                                 "--dispersion-width", "256", "--frames", "7", "--seed", "991" if repeat else "271"],
                     yaw=36.25 if repeat else 25)["performance"]
             r = m["rocking"]
             print(name, "fire", m["fire"], "passed", passes(m), flush=True)
@@ -136,17 +147,18 @@ def main():
                 run("analyze", name + "-tolerance", [*stone, *study, "--width", "24", "--spp", "32",
                                                       "--frames", "3", "--seed", "307",
                                                       "--tolerance-angle", ".2", "--tolerance-ratio", ".005"])
-            return [name, cut, *values, *(m[k] for k in measures), *(r[k] for k in angular), passes(m), passes(m, True)]
+            return [name, cut, *values, *(m[k] for k in measures), *(r[k] for k in angular), *(m["optics"][k] for k in optical), passes(m), passes(m, True)]
 
         measures = ("fire", "return", "brightness", "extinction", "worst_window", "paths", "depth_terminated")
         angular = ("motion", "colour_change", "flash_area", "min_return", "min_fire", "max_extinction")
+        optical = ("wlr", "wlr_se", "forward", "min_forward", "index_forward", "spread_model", "scale")
         names = list(designs)
         if args.repeat:
             names += [k + "-repeat" for k in list(designs) if k not in CONTROLS]
         rows = list(pool.map(check, names))
         with (root / "summary.csv").open("w", newline="", encoding="utf-8") as stream:
             writer = csv.writer(stream)
-            writer.writerow(["name", "cut", *KEYS, *measures, *angular, "passes", "passes_original"])
+            writer.writerow(["name", "cut", *KEYS, *measures, *angular, *optical, "passes", "passes_original"])
             writer.writerows(rows)
 
 

@@ -101,7 +101,7 @@ void directional(const Mesh& mesh,const Material& material,const RenderConfig& c
 } // namespace
 Measurement detail::measure_view(const Mesh& mesh,const Material& material,const RenderConfig& c,
                     const ProbeSettings& settings,const std::function<void(int)>& progress,
-                    std::vector<bool>& mask,bool sweep,const Performance* cached) {
+                    std::vector<bool>& mask,bool sweep,const Performance* cached,RenderResult* frozen_out) {
     using Clock=std::chrono::steady_clock;
     const auto start=Clock::now();
     validate_render_config(c);
@@ -205,6 +205,7 @@ Measurement detail::measure_view(const Mesh& mesh,const Material& material,const
                   m.upper,m.lower,m.glare,m.absorbed,m.residual})
         if(!std::isfinite(x))throw std::runtime_error("Nonfinite optical metric");
     m.seconds=std::chrono::duration<double>(Clock::now()-start).count();
+    if(frozen_out) *frozen_out=std::move(reference);
     if(progress)progress(100);
     return out;
 }

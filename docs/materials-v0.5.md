@@ -1,6 +1,6 @@
-# Material catalogue and paired-index provenance — v0.5.0
+# Material catalogue and paired-index provenance — updated for v0.13.0
 
-GemTrace now has **20 presets**. Eleven expose an ordinary/extraordinary index
+GemTrace now has **21 presets**. Twelve expose an ordinary/extraordinary index
 pair for the optional CPU uniaxial renderer. The default remains isotropic
 transport so an existing command does not silently change its optical model.
 `gemtrace materials` prints the legacy scalar index, both crystal indices and
@@ -34,6 +34,7 @@ published fits, as explained below.
 | `citrine` | Same quartz pair | 1.545948 | 1.555108 | Yes | Illustrative yellow |
 | `smoky-quartz` | Same quartz pair | 1.545948 | 1.555108 | Yes | Illustrative brown/grey |
 | `calcite` | Ghosh calcite pair | 1.661275 | 1.487496 | Yes | Clear |
+| `moissanite-6h` | Powell 6H fit | 2.661743 | 2.705302 | Yes | Assumed clear |
 | `moissanite` | Illustrative Cauchy pair | 2.660083 | 2.702397 | Yes | Clear |
 | `emerald` | Illustrative beryl pair | 1.580545 | 1.574215 | Yes | Illustrative green |
 | `aquamarine` | Same illustrative beryl pair | 1.580545 | 1.574215 | Yes | Illustrative blue-green |
@@ -43,8 +44,7 @@ published fits, as explained below.
 
 The peridot preset does not model a biaxial dielectric tensor. Requesting
 uniaxial transport for it is an error, as it is for diamond, spinel, fused
-silica, garnet and an ordinary three-column custom material. The moissanite
-curve is not fitted to a specified SiC polytype. Garnet composition and zircon
+silica, garnet and an ordinary three-column custom material. The original `moissanite` curve has no specified SiC polytype. The optional `moissanite-6h` preset uses [measured 6H optical constants](validation-v0.13.0.md#prism-measurements). Garnet composition and zircon
 specimen condition are not fitted either.
 
 ## Quartz and calcite: Ghosh equations

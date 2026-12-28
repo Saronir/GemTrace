@@ -1,5 +1,7 @@
 # Gemstone geometry
 
+The [literature profiles](literature.md#geometry) add a separate 64-facet girdle and explicit projected star length to the paper benchmarks. The renderer, native literature profile and cut searches keep the construction below.
+
 GemTrace generates **idealized, parameterized cuts**. These are original construction models for optical experiments, not scanned stones, standardized cutting diagrams, or a guarantee of commercial cut quality. A specific stone requires its own measured geometry.
 
 ## Coordinate and size convention

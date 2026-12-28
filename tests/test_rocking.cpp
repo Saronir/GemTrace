@@ -56,6 +56,50 @@ int main() try {
     const auto mat=make_material("diamond");
     ProbeSettings s;
     s.frames=3;s.axes=2;s.rotation_deg=0;s.lights={"studio","stripboxes"};
+    {
+        auto probe=s;
+        probe.axes=1;
+        probe.lights.clear();
+        auto split=c;
+        split.wavelength_seed=123;
+        split.dispersion_scale=0;
+        std::vector<Signals> replay(3,Signals(mesh.triangles.size()+1));
+        probe.signal_writer=[&](int pane,std::size_t pixel,int facet,Vec3 a,Vec3 b) {
+            expect(pixel<256 && pane>=0 && pane<3 && finite(a),"Bad signal coordinates");
+            near(length(a-b),0);
+            auto& value=replay.at(pane).at(facet);
+            value.xyz+=a;
+            ++value.pixels;
+        };
+        const auto recorded=measure(mesh,mat,split,probe).metrics;
+        near(recorded.fire,0);
+        for(auto& frame:replay)for(auto& f:frame)if(f.pixels)f.xyz=f.xyz/double(f.pixels);
+        for(int i=1;i<3;++i)
+            near(compare_facets(replay[i-1],replay[i]).motion,
+                 recorded.rocking->panes[i].change->motion);
+        probe.frames=1;
+        reject([&]{measure(mesh,mat,split,probe);});
+    }
+    {
+        // Nested trajectories sample the same camera at every shared tilt.
+        auto probe=s;
+        probe.axes=1;probe.lights.clear();probe.tilt_deg=8;
+        auto split=c;
+        split.spp=8;split.wavelength_seed=19;
+        probe.frames=33;
+        const auto dense=measure(mesh,mat,split,probe).metrics;
+        expect(dense.rocking->panes.size()==33 && dense.rocking->transitions==32,"Dense arc size");
+        for(int i=0;i<33;++i)near(dense.rocking->panes[i].tilt,-8+i*.5);
+        probe.frames=5;
+        const auto coarse=measure(mesh,mat,split,probe).metrics;
+        for(int i=0;i<5;++i){
+            const auto& a=dense.rocking->panes[8*i];
+            const auto& b=coarse.rocking->panes[i];
+            near(a.brightness,b.brightness);near(a.fire,b.fire);near(a.extinction,b.extinction);
+        }
+        probe.frames=35;
+        reject([&]{measure(mesh,mat,split,probe);});
+    }
     const auto maps=render_maps(mesh,mat,c,s);
     near(maps.bands.x+maps.bands.y+maps.bands.z+maps.below+maps.unresolved,1);
     expect(maps.bands.x>0&&maps.bands.y>0&&maps.bands.z>0,"Empty angular band");

@@ -1,5 +1,71 @@
 # Changelog
 
+## 0.16.0 — 2026-12-28 · Spatial, angular and spectral convergence
+
+- Added the [resolution study](docs/refinement.md) with native and common detectors, nested angle grids, independently jittered wavelengths, linear-field pooling, equal camera path allocations and paired bootstrap intervals. Reproduce it with `python3 -m tools.research.refinement --profile study --output results/refinement` and `python3 -m tools.research.refine_analysis --data results/refinement`.
+- Added **Resolution** to the viewer. Use `--preset refinement` for two-cut overlays, threshold checks, face-up sampling previews, rocking playback, CSV exports and fresh CPU pairs. The self-contained HTML supports disconnected analysis. The older **Convergence** and **Research** studies remain available.
+- Extended native rocking analysis, optimization and their viewer controls through 33 odd views. The study compares both consecutive views and a fixed nominal 8° separation. Existing objective functions and literature limits are unchanged.
+- Ran 540 fresh arcs for an old European cut and a modern brilliant under three lights, totalling 1,530,814,464 camera paths. At 24 × 24 and 128 paths per pixel, 17 versus 33 views passed 24 of 24 pointwise checks. At 32 paths per pixel, native 96 versus 192 pixels passed 15 of 24. At 24 × 24, 512 versus 2,048 paths passed every luminance check and no fire check.
+- Rescored 16 archived 8,192-path runs with the new angle weights. Mean fire fell by another 8.4–11.9% from the 2,048-path comparison. The [results and limitations](docs/validation-v0.16.0.md) distinguish finite references from empirical measurements.
+- Passed 18 native suites under Make and CTest, 107 Python tests and five browser workflows. Reconstructed native scores from XYZ, audited 1,044 curve rows, replayed the archived v0.15 analysis and checked the CPU release patch. Native HIP execution was unavailable.
+
+## 0.15.0 — 2026-12-27 · Spectral sampling uncertainty and nonlinear optical performance estimators
+
+- Added an optional independent wavelength seed for CPU double analysis and per-pixel linear XYZ export with facet labels. Existing stream selection remains the default.
+- Added a [fixed-scene convergence study](docs/convergence.md) with 8–512 paths per pixel, paired wavelength draws, separate pools at 2,048 and 8,192 paths per pixel, stationary motion and null fire controls, and comparisons of averaging before and after scoring.
+- Added paired, independently restarted grid, random and constrained NSGA-II comparisons with a locked design per method, fresh scenes and two spectral budgets at the same spatial resolution.
+- Added **Convergence** to the viewer with interactive error margins, fitted rates, reference sensitivity, live three-exposure CPU tests, raw Y downloads, CSV export and an offline report.
+- Completed the [numerical study and CPU validation](docs/validation-v0.15.0.md). The study evaluates numerical error at fixed resolution. No new physical measurements or native HIP tests were performed. Retained independent replay of the v0.14.0 study.
+
+## 0.14.0 — 2026-12-27 · Robust multi-objective optical design
+
+- Added a [fixed-budget research workflow](docs/research.md) for grid, random and constrained NSGA-II searches, tolerance and lighting draws, independent selection, lock and joint reliability testing.
+- Added per-scene and per-view exports, raw report verification, paired inference, fixed-scene repeats, lighting stress, threshold sensitivity and an independent four-level decision comparison.
+- Added the research viewer and offline reader with adjustable weights, joint limits, failure counts, paired contrasts and CSV export. Launch with `--preset research`.
+- Added linear camera registration and comparison from arrays or GemTrace PFM predictions, including a synthetic dark and flat recovery case.
+- Completed the [two-family numerical study](docs/validation-v0.14.0.md) and reran the published optical benchmarks. The working study covers 15,164 distinct renderer inputs, without new physical measurements or native HIP validation.
+- Added an [annotated reading list](docs/reading.md) and [BibTeX](docs/references.bib).
+
+## 0.13.0 — 2026-12-27 · Experimental optical validation
+
+- Added **Experiments** to the viewer. Start with `--preset experiments` for measured and simulated radial brightness, registered dome spots, prism measurements and aperture photographs. The local version traces custom proportions. Both the live and offline versions support private in-browser photo alignment, recombining four light bands and CSV export.
+- Added `literature --method camera`, with polarized face-up transport, a four-zone angular basis, a per-pixel energy check, explicit residuals, a preview and a CSV. The default literature study and all optimizer objectives retain their prior definitions.
+- Added the opt-in `moissanite-6h` material, exact decimal wavelengths for `spectrum`, and `--preset tungsten-6h`. The 6H fit reduces mean absolute phase-index error from 0.003802 to 0.000707 on 20 comparison measurements. The original moissanite model remains available. The equations extrapolate beyond 435.8–650.9 nm.
+- Compared 28 GIA Fig. 17 diamonds, fitting common illumination on ten. Mean profile error fell 6.4% against a pooled profile on the other 18. Whole-disk rank correlation remained weak at 0.218. The dome test matched 24 of 68 outer photo peaks within eight pixels. At f/20 and f/30 the scaled aperture model missed mean saturation by 6.05 percentage points, versus 1.47 for linear interpolation.
+- Regenerated the GIA and Sasián comparisons and added six experimental and control pages. The [validation report](docs/validation-v0.13.0.md) distinguishes optical constants, printed photographs and numerical targets. Added reproducible extraction, registration, controls, baseline comparisons and sensitivity checks.
+- The viewer now skips stale auto-detected binaries, preserving preference for a compatible HIP build and explicit `--binary` choices. Added a maximum bounce control.
+- Verified 18 C++ tests in both build systems, 67 CLI/viewer checks, seven experimental tests, four existing browser scenarios, new desktop and mobile browser workflows, sanitizer runs, fixed-seed regressions and gfx1201 HIP compilation and host tests. Native GPU execution skipped with code 77 because the validation host had no HIP device.
+
+## 0.12.0 — 2026-12-27 · Dispersion, streak visibility and real photographs
+
+- Reworked forward and reverse dispersion using 519/521 nm rays through the same finite facets, with displacement at the eye plane and on the source sphere. The optimizer uses the Fig. 19 scale of 113. Added an independent diamond-index scale and retained the v0.11 endpoint method for comparison. Unpaired paths remain visible in the accounting.
+- Replaced unit-width streaks with flux-dependent width and a common reference exposure for the DCLR proxy. Kept the legacy value and integral alongside it. Added optional 2920 K flare positions on a 203 mm dome and an f/10–40 spectral pinhole series.
+- Added all 28 GIA Table 2 geometries, ten photo measurements, dispersion and lower-half conventions, aperture controls and downloads to **Literature**. Start with `paper-rd01` or `paper-aperture`. Expanded the viewer crown range down to 10° to accommodate RD27. Updated grid and refined cut presets. The offline report rescales stored candidates and compares rankings with photographed stones.
+- Reran seven GIA traces, angular maps, the two 390-cell fire grids and the 28-stone calculation. Forward class agreement on Fig. 19 rises from 58.1% to 85.4% after calibration. Independent index scaling gives 63.7%. Wider-grid area errors and the reverse upper-bin error remain. Mean absolute Table 2 DCLR error falls from 0.478 to 0.118 on one reference scale.
+- Investigated the large-culet discrepancy. The published centre definition still gives 8.07 percentage points of mean error. Measuring to the culet vertex changes the effective lower halves as the culet opens and reduces that figure to 0.60 points. This exploratory convention is opt-in. The native mesh and default definition are unchanged.
+- Compared actual photos from GIA Fig. 1 and Sasián Figs. 48 and 50. The aperture simulation captures the direction of the effect and overpredicts saturation. Revised DCLR follows GIA’s calculated values better than v0.11 but ranks these ten spot photographs less closely. See [methods and residuals](docs/figures.md).
+- Repeated the [OEC and brilliant study](docs/validation-v0.12.0.md) across 540 grid evaluations and 462 high-sample panes. The OEC leads under equal weights at both yaws, including when forward spread is removed. The brilliant leads on WLR. Negative culet perturbations are flagged separately from optical failures.
+- Passed 18 C++ host tests with Make, CTest and a gfx1201 HIP build, 67 CLI and viewer tests, four Chromium flows, offline report checks and sanitizer smoke tests. The HIP runtime test skipped on a host without a GPU.
+
+## 0.11.0 — 2026-12-27 · Four-objective cut search
+
+- Added `--objective multi` for diffuse WLR, forward dispersion above 6.4 mm, scene fire and facet motion. Added individual `wlr` and `dispersion` presets, 15-component weights, independent WLR and spread floors, and separate Pareto flags for surviving grid cuts and confirmed cuts. The earlier weight formats remain available.
+- Added `analyze --optics on`, per-angle spread measurements and WLR sampling errors. Search confirmations quadruple WLR paths and double map width. Reference optics run on the CPU in double precision for both CPU and HIP scenes.
+- Added six viewer shortcuts for matched searches, refinements and final measurements. The viewer plots either WLR or internal return against a selected metric, exposes the new limits and both frontiers, and exports the measurements with both sampling passes. The offline study can re-rank saved candidates and omit the forward objective.
+- Repeated [the OEC and brilliant comparison](docs/validation-v0.11.0.md) with 540 grid evaluations, 24 higher-sample checks, two starting yaws, three lights, two rocking axes and 48 one-variable perturbations. The OEC gains scene fire and forward spread at a cost in WLR.
+- Added [seven GIA curve comparisons and Sasián map checks](docs/figures.md), including the 315-view Fig. 37 matrix. The literature workflow supports up to 21 frames per axis. WLR agrees more closely at the reference proportions than at very shallow crowns. The point-source fire proxy and forward spread both show material discrepancies.
+- Extended C++ tests, command-line and viewer tests, browser automation and independent audits. Built the HIP executable for gfx1201 and tested the CPU fallback. No HIP device was available for native execution.
+
+## 0.10.0 — 2026-12-27 · Diamond optics benchmarks
+
+- Added `gemtrace literature` with GIA diffuse weighted light return, polarized Fresnel transport, eight independently shifted sample groups, sampling error and an energy budget.
+- Added an overhead D65 beam simulation, wavelength-resolved virtual-facet streaks, a view at infinity and a DCLR proxy. The [methods](docs/literature.md) document the estimated streak area and visibility curve. Results use a GemTrace-specific scale.
+- Added Sasián primary ASET, forward and reverse dispersion, radial and azimuthal scans, and one- or two-axis tilt series. Unpaired colour endpoints, unresolved primary paths and leakage are counted separately.
+- Added 64-facet reference girdles, explicit star length and paper lower halves up to 95%. The native profile uses the same mesh as the renderer and optimizer.
+- Added a **Literature** viewer tab with four presets, synchronized map playback, published reference values, CSV, JSON and PNG downloads. Both CPU and HIP builds run these studies on the CPU.
+- Repeated the two matched searches and compared their winners under the three protocols. Added ten controlled lower-half trials, convergence checks, 390 face-up maps per layer and 210 cutter-line views per layer. The [results](docs/validation-v0.10.0.md) include numerical discrepancies and hardware limits.
+- Added `tools/reproduce.py`, `tools/verify_papers.py` and optional `--papers` support in the offline study report. Updated Make and CMake tests, viewer integration tests and browser coverage.
+
 ## 0.9.0 — 2026-12-27 · Multi-angle optimization and motion
 
 - Measure or optimize a common set of lighting rigs across one or two rocking arcs. Weight the weakest pane with `--risk`, enforce mean or per-pane limits with `--limit-scope` and track the worst window over the sweep and all panes. Fixed-view settings remain the default.

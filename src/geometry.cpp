@@ -118,7 +118,7 @@ double lower_tip(const CutParams& p, double qmid, bool old_style=false) {
         throw std::invalid_argument("Lower halves reach the culet. Shorten them or reduce the culet");
     return scale;
 }
-void brilliant_planes(std::vector<Plane>& planes,const CutParams& p,double exponent,double elongation,bool old_style) {
+void brilliant_planes(std::vector<Plane>& planes,const CutParams& p,double exponent,double elongation,bool old_style,double star_fraction=0) {
     const double crown=std::tan(radians(p.crown_angle_deg));
     const double pavilion=std::tan(radians(p.pavilion_angle_deg));
     const double g=p.girdle_ratio;
@@ -138,6 +138,12 @@ void brilliant_planes(std::vector<Plane>& planes,const CutParams& p,double expon
     }
     std::vector<Vec3> girdle;
     for (int i=0;i<8;++i) { girdle.push_back(major[i]); girdle.push_back(mid[i]); }
+    // In the paper geometry, clipping the 16 upper and lower edges by
+    // a 64-sided belt produces scallops. Keep the original mains at y = ±g.
+    if(star_fraction>0) {
+        girdle.clear();
+        for(int i=0;i<64;++i) girdle.push_back({std::cos(i*pi/32),0,std::sin(i*pi/32)});
+    }
     for (std::size_t i=0;i<girdle.size();++i) {
         Vec3 a=girdle[i],b=girdle[(i+1)%girdle.size()];
         Vec3 n{b.z-a.z,0,a.x-b.x};
@@ -153,7 +159,9 @@ void brilliant_planes(std::vector<Plane>& planes,const CutParams& p,double expon
         const double qmid=dot(normals[i],mid[i]);
         double star_scale=std::max(p.table_ratio+(1-p.table_ratio)*.48,
                                   p.table_ratio/qmid+.035*(1-p.table_ratio));
-        if (!(star_scale<.999)) throw std::runtime_error("Table is too large for this brilliant facet arrangement");
+        // The measured span starts at the midpoint of a table edge.
+        if(star_fraction>0) star_scale=std::lerp(p.table_ratio*qmid,1.,star_fraction);
+        if (!(star_scale<.999) || star_scale*qmid<=p.table_ratio) throw std::runtime_error("Table is too large for this brilliant facet arrangement");
         Vec3 star=mid[i]*star_scale;
         star.y=g+crown*(1-star_scale*qmid);
         Vec3 ta=major[i]*p.table_ratio,tb=major[j]*p.table_ratio;
@@ -449,7 +457,7 @@ CutParams default_cut_parameters(const std::string& style) {
     if (style=="trillion") { p.length_ratio=.90;p.corner_ratio=.10; }
     return p;
 }
-Mesh make_cut(const std::string& style,const CutParams& p) {
+static Mesh build_cut(const std::string& style,const CutParams& p,double star) {
     for (double value:{p.diameter_mm,p.length_ratio,p.table_ratio,p.crown_angle_deg,
                       p.pavilion_angle_deg,p.girdle_ratio,p.culet_ratio,p.corner_ratio})
         if (!std::isfinite(value)) throw std::invalid_argument("Cut parameters must be finite");
@@ -463,13 +471,13 @@ Mesh make_cut(const std::string& style,const CutParams& p) {
         throw std::invalid_argument("Culet ratio must be between 0 and 0.25 and smaller than the table");
     if (p.lower_half_ratio) {
         if (!has_lower_halves(style)) throw std::invalid_argument("This cut has no adjustable lower halves");
-        if (!(*p.lower_half_ratio>=.25 && *p.lower_half_ratio<=.90))
-            throw std::invalid_argument("Lower half length must be between 0.25 and 0.90");
+        if (!(*p.lower_half_ratio>=.25 && *p.lower_half_ratio<=(star>0?.95:.90)))
+            throw std::invalid_argument(star>0?"Paper lower half length must be between 0.25 and 0.95":"Lower half length must be between 0.25 and 0.90");
     }
     if (!(p.corner_ratio>=.02 && p.corner_ratio<=.45)) throw std::invalid_argument("Corner ratio must be between 0.02 and 0.45");
     std::vector<Plane> planes;
-    if (style=="round" || style=="brilliant" || style=="round-brilliant") brilliant_planes(planes,p,2,1,false);
-    else if (style=="old-european") brilliant_planes(planes,p,2,1,true);
+    if (style=="round" || style=="brilliant" || style=="round-brilliant") brilliant_planes(planes,p,2,1,false,star);
+    else if (style=="old-european") brilliant_planes(planes,p,2,1,true,star);
     else if (style=="cushion") brilliant_planes(planes,p,3.5,p.length_ratio,false);
     else if (style=="radiant") {
         brilliant_planes(planes,p,6,p.length_ratio,false);
@@ -489,6 +497,15 @@ Mesh make_cut(const std::string& style,const CutParams& p) {
     for (auto& v:mesh.vertices) v=v*(p.diameter_mm*.5);
     validate_mesh(mesh);
     return mesh;
+}
+
+Mesh make_cut(const std::string& style,const CutParams& p) {
+    return build_cut(style,p,0);
+}
+
+Mesh make_paper_round(const CutParams& p,double star) {
+    if(!(star>=.2 && star<=.9)) throw std::invalid_argument("Star length must be in [0.20, 0.90]");
+    return build_cut("round",p,star);
 }
 
 MeshStats inspect_mesh(const Mesh& mesh) {

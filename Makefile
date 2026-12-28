@@ -9,8 +9,8 @@ HIPCC ?= hipcc
 GPU_ARCH ?= gfx1201
 HIPCXXFLAGS ?= -O3 -DNDEBUG -std=c++20 -Wall -Wextra
 HIP_ARCH_FLAGS := $(foreach arch,$(GPU_ARCH),--offload-arch=$(arch))
-CORE := fluorescence geometry diagram material spectrum illuminant polarization lighting birefringence renderer_crystal renderer backend image performance rocking maps optimizer
-TEST_NAMES := physics geometry renderer polarization colorimetry materials lighting source_polarization birefringence gpu_core gpu_transport backend performance maps optimizer fluorescence rocking
+CORE := fluorescence geometry diagram material spectrum illuminant polarization lighting birefringence renderer_crystal renderer backend image performance rocking maps literature paper_report optimizer
+TEST_NAMES := physics geometry renderer polarization colorimetry materials lighting source_polarization birefringence gpu_core gpu_transport backend performance maps optimizer fluorescence rocking literature
 ifeq ($(WITH_HIP),1)
 EXTRA_OBJECTS := $(BUILD_DIR)/renderer_hip.o
 LINKER := $(HIPCC)
@@ -57,6 +57,7 @@ test: $(TESTS)
 	./$(BUILD_DIR)/test_performance
 	./$(BUILD_DIR)/test_maps
 	./$(BUILD_DIR)/test_rocking
+	./$(BUILD_DIR)/test_literature
 	./$(BUILD_DIR)/test_optimizer
 	./$(BUILD_DIR)/test_fluorescence
 hip:

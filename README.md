@@ -2,11 +2,11 @@
 
 **A C++20 spectral path tracer for gemstone materials and faceted geometry.**
 
-Version **0.9.0** traces visible wavelengths through a polished gemstone,
+Version **0.16.0** traces visible wavelengths through a polished gemstone,
 including dispersion, full Stokes polarization, Fresnel reflection, total
 internal reflection with phase shifts, and distance-dependent absorption.
 Official CIE observer and D65/D50/A source tables support controlled colour
-comparisons. It includes eleven procedural cut families, twenty material presets,
+comparisons. It includes eleven procedural cut families, twenty-one material presets,
 convex OBJ import, a command-line renderer, a local browser viewer, and an
 optional AMD HIP compute backend targeting the RX 9070's `gfx1201` architecture.
 Lighting includes a soft window, a catalogue-style light tent, stripboxes and
@@ -26,7 +26,96 @@ models, construction details, and validation results are documented separately.
 The figure is the retained **v0.2 CPU reference**; its provenance and source
 images are unchanged.
 
-## New in v0.9.0
+## Spatial, angular and spectral convergence in v0.16.0
+
+Open **Resolution** to see how brightness, fire, extinction and facet motion change with pixel size, view spacing and spectral sampling. Compare both cuts under three lights, try equal ray budgets on a common detector, inspect wavelength-only jitter or replay a 33-view arc. The local viewer can trace a fresh pair on the CPU. The saved charts and previews work without NumPy.
+
+```bash
+make -j"$(nproc)"
+python3 tools/viewer.py --binary build/gemtrace --port 0 --preset refinement
+```
+
+The [study guide](docs/refinement.md) includes equations, data formats and reproduction commands. The [validation results](docs/validation-v0.16.0.md) cover 540 fresh arcs and a separate check against archived fields at 8,192 paths per pixel. See [installation](docs/installation.md) for patching an existing checkout or rebuilding the HIP executable.
+
+## Spectral sampling uncertainty in v0.15.0
+
+Open **Convergence** to compare sampling error, stationary controls, nonlinear estimator gaps, finite reference sensitivity and 12 independent optimization blocks. **Run stationary test** traces three fresh exposures of the selected stone on the CPU. All the other panels use saved data.
+
+```bash
+make -j4
+python3 tools/viewer.py --binary build/gemtrace --port 0 --preset convergence
+```
+
+[Study design, commands and mathematical definitions](docs/convergence.md) · [Results and validation](docs/validation-v0.15.0.md). The archived v0.14.0 design study remains available under **Research**.
+
+## Robust optical design in v0.14.0
+
+The [research tools](docs/research.md) compare a full factorial grid, random search and constrained NSGA-II on paired fabrication and lighting scenarios. [Study results](docs/validation-v0.14.0.md) cover two brilliant families, independent feasibility tests, numerical repeatability and sensitivity to resolution.
+
+```bash
+make -j4
+python3 tools/viewer.py --binary build/gemtrace --port 0 --preset research
+```
+
+The viewer reads the complete eight-design summary without scientific Python packages. Running a new study requires the CPU double renderer. For statistical analysis and linear camera comparisons install NumPy and SciPy. See the [annotated reading order](docs/reading.md).
+
+## Experimental optics in v0.13.0
+
+Start the viewer in **Experiments** or use the **Experiments ↗** link beside the renderer’s study controls.
+
+```bash
+make -j"$(nproc)"
+python3 tools/viewer.py --port 0 --preset experiments
+```
+
+Start with RD22. Its measured centre is much darker than the model predicts. Adjust the four illumination levels, trace a new wavelength or a different cut, and export the radial profile. Load a face-up photo to compare your own stone locally. The other panels compare reflected spot positions, refractive indices and colour at four apertures.
+
+On 18 test diamonds the four-zone model reduces mean profile error by 6.4% compared with the mean calibration profile. The rank correlation for whole-disk brightness is only 0.218. These observations are relative measurements of a printed photograph. Keep using the existing numerical objectives for cut searches.
+
+Try `python3 tools/viewer.py --port 0 --preset tungsten-6h` for a second experiment. Switch **Crystal birefringence** off and on to isolate ordinary and extraordinary transport. The optional 6H model lowers phase-index error by 81% on 20 published comparison values. The original moissanite preset is unchanged.
+
+Read the [experimental methods, data and limitations](docs/validation-v0.13.0.md) and the [paper comparison guide](docs/figures.md).
+
+## Literature and photographs
+
+Open the **Literature** workspace and click **Run benchmarks**.
+
+```bash
+make -j"$(nproc)"
+python3 tools/viewer.py --binary build/gemtrace --port 0 --preset paper-aperture
+```
+
+Compare f/10 through f/40 under a simulated pinhole dome. The predicted colour grows with f-number but exceeds the saturation in Sasián’s photographs. Use `--preset paper-rd01` for the 28 measured GIA proportion sets. Ten include image measurements from GIA Fig. 1. The printed WLR and DCLR targets are numerical calculations.
+
+The revised dispersion model traces a close wavelength pair through finite facets. **Spread model** switches between a scale calibrated on Fig. 19, the index ratio and v0.11. The revised streak estimator uses flux-dependent width. Try measuring lower halves to the culet vertex as a sensitivity check. The native cut and optimizer retain the centre definition. The [numerical and photographic checks](docs/figures.md) explain the improvement, the open-culet residual and the limits of the camera comparison.
+
+## Four objectives
+
+**Optimize** searches for a balance of diffuse weighted light return (WLR), forward dispersion above 6.4 mm, scene fire and facet motion. Use **Customize the four weights** to change priorities. Compare the grid and higher-sample Pareto frontiers, then **Inspect in Measure** to play the selected design through a finer arc.
+
+```bash
+make -j"$(nproc)"
+python3 tools/viewer.py --binary build/gemtrace --port 0 --preset multi-oec
+```
+
+Use `multi-round` for the modern brilliant. Skip the search with `multi-oec-view` or `multi-round-view` to measure a refined winner at 42 panes. The [optimization guide](docs/optimization.md) explains the score, floors and sampling. The [matched study](docs/validation-v0.12.0.md) reports fresh views, tolerance checks and sensitivity to dropping the forward objective.
+
+The [paper comparisons](docs/figures.md) include seven GIA curves and Sasián’s primary maps. The optimizer uses the Fig. 19 calibration. Check the index-only comparison before interpreting a small lead. All four objectives are numerical preferences. None supplies a laboratory cut grade.
+
+## Literature methods introduced in v0.10.0
+
+**Literature** runs three published optical experiments on a clear diamond. Compare GIA weighted light return, an explicitly approximate point-source DCLR calculation, and Sasián primary ASET, forward and reverse dispersion and source scans. Scrub the tilt series or export the JSON, CSV and map PNGs. The calculations use CPU double precision in either executable.
+
+```bash
+make -j"$(nproc)"
+python3 tools/viewer.py --binary build/gemtrace --port 0 --preset paper-oec
+```
+
+Click **Run benchmarks**. Switch between **Refined OEC**, **Refined brilliant**, **GIA reference** and **Sasián · Tolkowsky** in the same tab. The other start presets are `paper-round`, `paper-gia` and `paper-sasian`. For a numerical test without the viewer, run `./build/gemtrace literature --profile gia --samples 524288 --output results/gia.json`.
+
+The [methods](docs/literature.md) explain the different illuminations, geometry and limits. The [v0.10.0 results](docs/validation-v0.10.0.md) compare paper values, record mismatches and repeat the matched searches. Use `tools/reproduce.py` to run the paper tests and `tools/rocking_report.py --papers` to include the optical atlas in a portable report.
+
+## Multi-angle studies in v0.9.0
 
 Rock one stone under several lights or optimize two cut families on the same viewing schedule. **Measure** plays the rendered panes, shows which facets brighten and dim, and exports a numbered diagram with facet planes. **Optimize** can rank changes between adjacent views, give the weakest angle more weight and enforce limits in every pane. **Maps** adds a simulated ASET view and a local comparison with a photographed stone.
 
@@ -90,7 +179,7 @@ To maximize fire while preserving internal light return, choose **Maximum fire**
     --pavilion-span 2 --objective fire --min-return .65 --output renders/local/fire.json
 ```
 
-See the [upgrade guide](docs/installation.md#update-an-existing-v081-working-tree) to upgrade an existing v0.8.1 checkout. The full release includes the earlier HIP boundary fix.
+See the [upgrade guide](docs/installation.md#update-an-existing-v0150-working-tree) to upgrade an existing v0.15.0 checkout. The full release includes the earlier HIP boundary fix.
 
 ## Build and launch
 
@@ -101,7 +190,7 @@ and viewer. Install the downloaded archive into **`~/projects/dev/GemTrace`**:
 
 ```bash
 gemtrace_stage="$(mktemp -d -t gemtrace-release-XXXXXX)"
-unzip ~/Downloads/GemTrace-v0.9.0.zip -d "$gemtrace_stage"
+unzip ~/Downloads/GemTrace-v0.16.0.zip -d "$gemtrace_stage"
 python3 "$gemtrace_stage/GemTrace/tools/install.py"
 
 cd ~/projects/dev/GemTrace
@@ -166,10 +255,10 @@ zero medium errors in the 16,777,216-path float scene. Their completed benchmark
 reported median render times of 4.114139 s for CPU double, 6.171702 s for HIP
 double and 2.240045 s for HIP float: a measured 1.837× CPU/HIP-float ratio on
 that workload. These are user-reported v0.3.1 measurements, not predictions for
-other scenes or the new lighting. The v0.9.0 build environment has no GPU.
+other scenes or the new lighting. The v0.16.0 build environment has no GPU.
 Run `make gpu-check` on the target machine to validate the device path,
 including optical measurements and search. See
-[release validation](docs/validation-v0.9.0.md), [gpu-backend.md](docs/gpu-backend.md),
+[release validation](docs/validation-v0.16.0.md), [gpu-backend.md](docs/gpu-backend.md),
 [gpu-numerics.md](docs/gpu-numerics.md), and
 [gpu-benchmark.md](docs/gpu-benchmark.md) for architecture and validation scope.
 
@@ -294,6 +383,7 @@ See [geometry.md](docs/geometry.md) for importer details and
 | `fused-silica` | Malitson 1965 fused-silica Sellmeier relation | Clear reference material |
 | `quartz`, `amethyst`, `citrine`, `smoky-quartz` | Ghosh ordinary/extraordinary quartz pair | Clear or illustrative coloured bands |
 | `calcite` | Ghosh ordinary/extraordinary calcite pair | Clear birefringence reference |
+| `moissanite-6h` | Powell’s 6H prism equations, extrapolated beyond 435.8–650.9 nm | Clear |
 | `moissanite`, `zircon` | Illustrative Cauchy pairs | Clear |
 | `emerald`, `aquamarine` | Illustrative beryl Cauchy pair | Illustrative coloured bands |
 | `peridot`, `garnet` | Illustrative scalar Cauchy curves | Illustrative coloured bands |
@@ -599,13 +689,13 @@ comparison scripts use 192. The interactive default is 96.
 
 ## Validation and next development
 
-The sixteen `make test` host suites cover physics, geometry, transport, polarization,
-colorimetry, lighting, GPU numerical core, shared GPU transport, backend dispatch, materials, source polarization, birefringence, fluorescence, performance, maps and optimization.
+The eighteen `make test` host suites cover physics, geometry, transport, polarization,
+colorimetry, lighting, GPU numerical core, shared GPU transport, backend dispatch, materials, source polarization, birefringence, fluorescence, performance, maps, rocking, literature and optimization.
 These include analytic
 slab transmission, a uniform-illumination energy check, geometry/BVH consistency,
 scale/absorption covariance, deterministic threading, independent complex-field
 checks, Brewster extinction, TIR retardance and standard source whites. See
-[release validation](docs/validation-v0.9.0.md) for results, sample comparisons and device limitations.
+[release validation](docs/validation-v0.16.0.md) for results, sample comparisons and device limitations.
 `make test-hip` runs these host suites linked with the HIP backend;
 `make gpu-check` separately requires real device execution and fails when a
 GPU is unavailable. The latter is not replaced by portable host emulation.

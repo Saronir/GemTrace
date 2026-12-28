@@ -1,4 +1,5 @@
 #include "gemtrace/optimizer.hpp"
+#include "gemtrace/literature.hpp"
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -20,6 +21,12 @@ Objectives preset_weights(const std::string& name) {
         weights[name=="glow"?glow_index:lift_index]=100;
         return weights;
     }
+    if(name=="multi" || name=="wlr" || name=="dispersion") {
+        Objectives w{};
+        if(name=="multi") w[3]=w[12]=w[13]=w[14]=25;
+        else w[name=="wlr"?13:14]=100;
+        return w;
+    }
     if(name=="motion")return {0,0,0,0,0,0,0,0,0,0,0,0,100};
     if(name=="robust")return {15,10,0,60,0,0,0,0,0,0,0,0,15};
     if(name=="balanced")return {30,15,10,10,10,0,5,15,5,0};
@@ -30,6 +37,47 @@ Objectives preset_weights(const std::string& name) {
     if(name=="colour")return {10,10,5,0,0,45,5,20,5,0};
     throw std::invalid_argument("Unknown optimization objective: "+name);
 }
+void validate_optics(const std::string& cut,const Material& mat,const RenderConfig& c,
+                     const ProbeSettings& p,int samples,int width,bool confirm) {
+    if((cut!="round" && cut!="old-european") || mat.name!="diamond" ||
+       mat.index_model!=IndexModel::DiamondSellmeier || c.fluorescence.enabled() ||
+       c.dispersion_scale!=1 || c.birefringence!="off")
+        throw std::invalid_argument("Optical metrics require a clear round or Old European diamond, native dispersion and no fluorescence");
+    if(samples<256 || samples%8 || samples>(confirm?4194304:16777216))
+        throw std::invalid_argument("Use 256..16777216 WLR samples in multiples of 8 (up to 4194304 with confirmation)");
+    if(width<12 || width>(confirm?512:1024))
+        throw std::invalid_argument("Use a dispersion width of 12..1024 (up to 512 with confirmation)");
+    if(p.frames>1 && !(p.tilt_deg<=30))
+        throw std::invalid_argument("Forward dispersion supports up to 30 degrees of tilt");
+    if(c.elevation_deg!=89.9)
+        throw std::invalid_argument("Start at face-up elevation 89.9 for optical metrics");
+}
+
+OpticalMetrics optical_metrics(const Mesh& mesh,const RenderConfig& c,const ProbeSettings& probe,
+                               int samples,int width) {
+    PaperOptions opt;
+    opt.samples=samples; opt.width=width; opt.seed=c.seed; opt.threads=c.threads; opt.images=false;
+    const auto light=weighted_return(mesh,opt);
+    OpticalMetrics out;
+    out.wlr=light.wlr; out.wlr_se=light.standard_error;
+    out.samples=samples; out.width=width; out.seed=c.seed;
+    // Scene lights share one primary geometry. Count each tilt once per
+    // arc, including the centre in both arcs just like the rocking study.
+    for(int axis=0;axis<probe.axes;++axis) for(int i=0;i<probe.frames;++i) {
+        double tilt=probe.frames==1?0:probe.tilt_deg*(2.*i/(probe.frames-1)-1.);
+        double yaw=std::remainder(c.yaw_deg+90*axis,360.);
+        const auto v=primary_view(mesh,opt,tilt,yaw);
+        if(v.unresolved>0) throw std::runtime_error("Unresolved primary path during optical scoring");
+        out.views.push_back({tilt,yaw,v.forward[3],v.invalid_forward,v.leakage,v.hits,v.index_forward});
+        out.index_forward+=v.index_forward;
+        out.forward+=v.forward[3];
+        out.min_forward=std::min(out.min_forward,v.forward[3]);
+    }
+    if(out.views.empty()) throw std::invalid_argument("Missing optical views");
+    out.forward/=out.views.size();
+    out.index_forward/=out.views.size();
+    return out;
+}
 Objectives utilities(const Performance& m,double volume_ratio,double depth_ratio) {
     // Absolute differences stay defined under UV-only light. A signed,
     // monotone soft scale keeps the ordering even for tiny negative deltas.
@@ -38,7 +86,8 @@ Objectives utilities(const Performance& m,double volume_ratio,double depth_ratio
             m.scintillation,m.chroma/(.05+m.chroma),1-m.extinction,1-m.worst_window,
             volume_ratio/(1+volume_ratio),1/(1+depth_ratio),
             m.fluorescence?gain(m.fluorescence->delta_y):0,
-            m.fluorescence?gain(m.fluorescence->dark_lift):0,m.rocking?m.rocking->motion:0};
+            m.fluorescence?gain(m.fluorescence->dark_lift):0,m.rocking?m.rocking->motion:0,
+            m.optics?m.optics->wlr:0,m.optics?m.optics->forward:0};
 }
 double weighted_score(const Objectives& values,const Objectives& weights) {
     double sum=0;
@@ -125,6 +174,12 @@ SearchResult optimize(const std::string& cut,const CutParams& base,const Materia
     if(s.min_carat>0&&!(mat.density_g_cm3>0))
         throw std::invalid_argument("A minimum carat constraint requires known material density");
     weighted_score({},s.weights);
+    if(!(s.min_wlr>=0 && s.min_wlr<=1 && s.min_dispersion>=0 && s.min_dispersion<=1))
+        throw std::invalid_argument("WLR and forward dispersion limits are fractions in [0,1]");
+    if(s.optical()) {
+        validate_optics(cut,mat,c,probe,s.wlr_samples,s.dispersion_width,s.confirm!=0);
+        if(base.diameter_mm>25) throw std::invalid_argument("Optical measurements support diameters up to 25 mm");
+    }
     if(!(s.risk>=0 && s.risk<=1))throw std::invalid_argument("Risk must be a fraction in [0,1]");
     if((s.risk>0||s.worst_limits)&&!probe.ensemble())
         throw std::invalid_argument("Risk and worst-pane limits require multiple views or lights");
@@ -161,6 +216,15 @@ SearchResult optimize(const std::string& cut,const CutParams& base,const Materia
             v[6]=1-mix(m.extinction,r.max_extinction);
             v[12]=mix(r.motion,r.min_motion);
         }
+        // Fixed half-saturation values preserve comparable scores across
+        // families and confirmation passes. Do not rescale legacy searches.
+        if(s.weights[13]>0 || s.weights[14]>0) {
+            if(!m.optics) throw std::logic_error("Missing optical measurements");
+            v[14]+=s.risk*(m.optics->min_forward-v[14]);
+            v[12]=v[12]/(.10+v[12]);
+            v[13]=v[13]/(.25+v[13]);
+            v[14]=v[14]/(.15+v[14]);
+        }
         return v;
     };
     auto evaluate=[&](Candidate& row,const Mesh& mesh,bool second) {
@@ -176,6 +240,13 @@ SearchResult optimize(const std::string& cut,const CutParams& base,const Materia
         // Transport or consistency errors are fatal. Do not optimize by
         // dropping paths or by silently skipping numerical failures.
         auto result=measure(mesh,mat,rc,directional,advance);
+        if(s.optical()) {
+            result.metrics.optics=optical_metrics(mesh,rc,directional,
+                s.wlr_samples*(second?4:1),s.dispersion_width*(second?2:1));
+            const auto& m=*result.metrics.optics;
+            out.wlr_paths+=m.samples;
+            out.optical_pixels+=std::uint64_t(m.width)*m.width*m.views.size();
+        }
         if(previews)previews(row.id,second,result);
         auto& r=result.beauty;
         if(!row.id&&!second)out.base=std::move(r);
@@ -196,6 +267,11 @@ SearchResult optimize(const std::string& cut,const CutParams& base,const Materia
         if(row.rejection.empty()&&s.max_contrast_loss<1&&
            (limits?limits->max_contrast_loss:-m.fluorescence.value().delta_contrast)>s.max_contrast_loss)
             row.rejection=second?"Exceeds contrast loss on recheck":"Exceeds contrast loss";
+        if(row.rejection.empty() && m.optics && m.optics->wlr<s.min_wlr)
+            row.rejection=second?"Below minimum WLR on recheck":"Below minimum WLR";
+        if(row.rejection.empty() && m.optics &&
+           (s.worst_limits?m.optics->min_forward:m.optics->forward)<s.min_dispersion)
+            row.rejection=second?"Below minimum forward dispersion on recheck":"Below minimum forward dispersion";
         const double score=weighted_score(value(row,m),s.weights);
         if(second) {row.confirmation=m;row.confirmed_score=score;}
         else {row.metrics=m;row.score=score;}
@@ -256,6 +332,16 @@ SearchResult optimize(const std::string& cut,const CutParams& base,const Materia
             const auto& other=out.rows[j];
             if(dominates(value(other,*other.metrics),here,s.weights)) {row.pareto=false;break;}
         }
+    }
+    // Never compare low-sample values to confirmation measurements.
+    for(int i:ranking) {
+        auto& row=out.rows[i];
+        if(!row.confirmation) continue;
+        const auto here=value(row,*row.confirmation);
+        row.confirmed_pareto=std::none_of(ranking.begin(),ranking.end(),[&](int j) {
+            const auto& other=out.rows[j];
+            return other.confirmation && dominates(value(other,*other.confirmation),here,s.weights);
+        });
     }
     out.seconds=std::chrono::duration<double>(std::chrono::steady_clock::now()-start).count();
     if(progress)progress(100);

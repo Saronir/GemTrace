@@ -16,9 +16,9 @@ struct MaterialSample {
 };
 enum class IndexModel { DiamondSellmeier, SapphireSellmeier, SpinelCauchy,
                         SilicaSellmeier, QuartzGhosh, CalciteGhosh,
-                        IllustrativeCauchy, Tabulated };
+                        IllustrativeCauchy, SiC6H, Tabulated };
 enum class UniaxialModel { None, Sapphire1972, QuartzGhosh, CalciteGhosh,
-                          IllustrativeCauchy };
+                          IllustrativeCauchy, SiC6H };
 
 struct Material {
     std::string name = "diamond";

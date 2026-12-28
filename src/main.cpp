@@ -1,3 +1,4 @@
+#include "gemtrace/literature.hpp"
 #include "gemtrace/optimizer.hpp"
 #include "gemtrace/renderer.hpp"
 #include "gemtrace/spectrum.hpp"
@@ -33,6 +34,12 @@ struct Args {
     Args(int argc,char** argv,int first) {
         std::set<std::string> allowed={"cut","material","mesh","material-csv","output","width","height","spp","threads","max-depth","seed","yaw","elevation","fov","light","light-rotation","light-size","light-fill","light-softness","background","mode","exposure","absorption-scale","dispersion-scale","diameter","ratio","table","crown","pavilion","girdle","culet","lower-half","corner","polarization","analyzer","source-polarizer","birefringence","optic-axis-yaw","optic-axis-elevation","illuminant","illuminant-csv","temperature","backend","precision","device","gpu-batch-spp"};
         const std::string command=argv[1];
+        if(command=="literature") {
+            allowed={"cut","material","output","width","threads","seed","yaw","diameter","table","crown",
+                     "pavilion","girdle","culet","lower-half","star","samples","tilt","frames","axes",
+                     "profile","method","images","spread-model","spots","pupil-samples","lens-mm","lower-reference","camera-grid","camera-nm","hood"};
+        }
+        if(command=="spectrum") allowed.insert("wavelengths");
         if(command=="maps") {
             allowed={"cut","material","mesh","material-csv","output","width","height","threads",
                      "max-depth","yaw","elevation","fov","absorption-scale","dispersion-scale",
@@ -43,9 +50,9 @@ struct Args {
             allowed.insert({"observer","observer-opacity","fluorescence","uv-power","visible-scale","n3-absorption","uv-loss",
                             "visible-extinction","quantum-yield","quenching"});
         if(std::string(argv[1])=="optimize")
-            allowed.insert({"risk","limit-scope","previews","table-span","crown-span","pavilion-span","culet-span","lower-half-span","max-extinction","max-window","steps","confirm","objective","weights","min-carat","max-depth-mm","min-return","max-contrast-loss"});
-        if(std::string(argv[1])=="analyze"||std::string(argv[1])=="optimize") allowed.insert({"probe-nm","probe-grid","tilt","turn","frames","axes","lights"});
-        if(command=="analyze")allowed.insert({"tolerance-angle","tolerance-ratio"});
+            allowed.insert({"min-wlr","min-dispersion","risk","limit-scope","previews","table-span","crown-span","pavilion-span","culet-span","lower-half-span","max-extinction","max-window","steps","confirm","objective","weights","min-carat","max-depth-mm","min-return","max-contrast-loss"});
+        if(std::string(argv[1])=="analyze"||std::string(argv[1])=="optimize") allowed.insert({"wlr-samples","dispersion-width","probe-nm","probe-grid","tilt","turn","frames","axes","lights"});
+        if(command=="analyze")allowed.insert({"signals","wavelength-seed","optics","tolerance-angle","tolerance-ratio"});
         for(int i=first;i<argc;++i) {
             std::string flag=argv[i];
             if(flag=="--linear") {linear=true;continue;}
@@ -71,18 +78,24 @@ struct Args {
         if(v!=std::floor(v)||v<std::numeric_limits<int>::min()||v>std::numeric_limits<int>::max()) throw std::invalid_argument("Invalid integer for --"+k);
         return static_cast<int>(v);
     }
-    std::uint64_t seed() const {
-        if(!has("seed"))return 42;
-        const auto& s=values.at("seed");
+    std::uint64_t seed(const std::string& key="seed") const {
+        if(!has(key))return 42;
+        const auto& s=values.at(key);
         if(s.empty()||s.find_first_not_of("0123456789")!=std::string::npos) throw std::invalid_argument("Seed must be a nonnegative 64-bit integer");
         std::size_t n;const auto v=std::stoull(s,&n);
         if(n!=s.size()) throw std::invalid_argument("Invalid seed");
         return v;
     }
 };
-gt::CutParams cut_params(const Args& a) {
+gt::CutParams cut_params(const Args& a,const std::string& profile="native") {
     const auto cut=a.text("cut","round");
     gt::CutParams p=gt::default_cut_parameters(cut);
+    if(profile=="gia" || profile=="sasian") {
+        bool gia=profile=="gia";
+        p.table_ratio=gia?.56:.53; p.crown_angle_deg=gia?34.:34.5;
+        p.pavilion_angle_deg=gia?40.5:40.7;
+        p.lower_half_ratio=gia?.75:.80; p.culet_ratio=gia?.005:0.;
+    }
     p.diameter_mm=a.number("diameter",p.diameter_mm);p.length_ratio=a.number("ratio",p.length_ratio);
     p.table_ratio=a.number("table",p.table_ratio);p.crown_angle_deg=a.number("crown",p.crown_angle_deg);
     p.pavilion_angle_deg=a.number("pavilion",p.pavilion_angle_deg);p.girdle_ratio=a.number("girdle",p.girdle_ratio);
@@ -94,6 +107,7 @@ gt::RenderConfig render_config(const Args& a) {
     gt::RenderConfig c;
     c.width=a.integer("width",c.width);c.height=a.integer("height",c.height);c.spp=a.integer("spp",c.spp);
     c.threads=a.integer("threads",c.threads);c.max_depth=a.integer("max-depth",c.max_depth);c.seed=a.seed();
+    if(a.has("wavelength-seed"))c.wavelength_seed=a.seed("wavelength-seed");
     c.yaw_deg=a.number("yaw",c.yaw_deg);c.elevation_deg=a.number("elevation",c.elevation_deg);
     c.fov_deg=a.number("fov",c.fov_deg);c.exposure=a.number("exposure",c.exposure);
     if(std::abs(c.exposure)>32)throw std::invalid_argument("Exposure must be within +/-32 stops");
@@ -143,17 +157,31 @@ gt::RenderConfig render_config(const Args& a) {
     return c;
 }
 void help() {
-    std::cout<<R"(GemTrace 0.9.0 — polarized spectral gemstone path tracer (C++20 + optional HIP)
+    std::cout<<R"(GemTrace 0.16.0 — polarized spectral gemstone path tracer (C++20 + optional HIP)
 
 Usage:
   gemtrace render [options]        Render PNG plus a reproducibility JSON sidecar
   gemtrace analyze [options]       Measure spectral performance and angular return
   gemtrace maps [options]          Trace single-view return, window, ASET and trans pride maps
+  gemtrace literature [options]    Reconstruct GIA WLR, DCLR proxy and Sasian primary maps
+    --profile gia|sasian|native    Paper references (64 girdle facets) or current round/OEC
+    --method all|wlr|dclr|sasian|camera   Default all (original three protocols)
+    --camera-grid 2 --camera-nm 550 --hood 15   Face-up only, grid per axis, lens half-angle in degrees
+    --star 0.50 --samples 131072   Paper star fraction, WLR paths (multiple of 8)
+    --signals on                   Save per-pane interior XYZ pairs to -signals.csv
+    --wavelength-seed N            Isolate wavelength jitter on CPU double
+    --frames 7 --axes 1 --tilt 15  Signed tilt series (default 1 face-up view)
+    --lower-reference center|vertex     GIA or Sasian lower-half denominator (default center)
+    --spread-model figure|index|legacy   Fig. 19 fit, index ratio, or direct endpoints
+    --pupil-samples 4..256 --lens-mm 50   Optional face-up pinhole series, f/10..40, up to 144 px
+    --spots on|off          Save 2920 K peak flare positions on a 203 mm hemisphere (DCLR)
+    --width 144 --images on|off --output study.json
   gemtrace optimize [options]      Search a bounded cut grid and confirm finalists
   gemtrace inspect [options]       Inspect geometry and optical properties
   gemtrace export --output cut.svg   Facet diagram, plane CSV and OBJ in millimetres
   gemtrace export [options]        Write a watertight faceted OBJ
   gemtrace spectrum [options]      Write material n(lambda), absorption CSV
+    --wavelengths 435.8,589,650.9   Optional exact lines in nm
   gemtrace materials              List optical material presets
   gemtrace illuminants            List spectral sources and reference whites
   gemtrace illuminant [options]    Export the selected source spectrum as CSV
@@ -199,6 +227,7 @@ Maps (CPU double, no spectral passes or tilt sweep):
 Analysis:
   --probe-nm 550 --tilt 8 --turn 10   Probe nm, sweep tilt and light turn in degrees
   --probe-grid 2                      2/4/8 rays per pixel axis, 2/4 with rechecks
+  --optics on|off          Add WLR and forward spread to analyze (CPU, clear rounds only)
   --output analysis.json              JSON, centre PNGs, facet CSV, SVG and procedural OBJ
   Defaults: 96 square, 64 spp, elevation 89.9, beauty only. See docs/performance.md.
 
@@ -211,7 +240,10 @@ Cut optimization (analysis flags also apply, 40 square, 32 spp by default):
   --max-extinction 1      Maximum fraction of dark interior pixels (0..1, 1 disables)
   --max-window 1          Maximum direct window in current view and tilt sweep (0..1)
   --max-contrast-loss 1   Limit UV-off minus combined contrast (0..1, 1 disables)
-  --objective balanced|return|fire|window|sparkle|colour|glow|lift|motion|robust
+  --objective balanced|return|fire|window|sparkle|colour|glow|lift|motion|robust|multi|wlr|dispersion
+  --objective multi        WLR + forward spread above 6.4 mm + scene fire + motion
+  --min-wlr F --min-dispersion F   Independent optical floors in [0,1]
+  --wlr-samples N --dispersion-width W   Grid defaults 16384 and 64, confirmed at 4N and 2W
   --risk 0..1             Lean toward the worst pane (0 is the mean)
   --limit-scope mean|worst    Return, extinction and UV contrast limits across panes
 
@@ -221,11 +253,12 @@ Cut optimization (analysis flags also apply, 40 square, 32 spp by default):
   --weights A,B,C,D,E,F,G,H,I,J   Custom weights in this order:
       return, brightness, contrast, fire, scintillation, colour, low extinction,
       low worst window, volume, shallow depth. Append glow and lift, then optional motion.
+      For 15 weights, append WLR and forward dispersion after motion.
   --previews on|off        Save matched PNGs of each evaluated design (default off)
   --output search.json     All candidates, feasibility, Pareto flags and rechecks
 
 Rocking studies (analyze, optimize):
-  --frames 5 --axes 2 --tilt 8   Odd 3..25 views on 1 or 2 face-up arcs, default 1 view
+  --frames 5 --axes 2 --tilt 8   Odd 3..33 views on 1 or 2 face-up arcs, default 1 view
   --lights studio,soft-window,stripboxes   Equal weight per light, no duplicates
   --observer 15 --observer-opacity 1     Angular radius 0..60 deg, opacity 0..1 (also render)
   --tolerance-angle .2 --tolerance-ratio .005   One-at-a-time sensitivity (analyze)
@@ -306,6 +339,20 @@ void performance_json(std::ostream& out,const gt::Performance& m) {
            <<",\"delta_uv_prime\":";
         if(f.uv_off_brightness>0&&m.brightness>0) out<<f.color_shift; else out<<"null";
         out<<'}';
+    }
+    if(m.optics) {
+        const auto& q=*m.optics;
+        out<<",\"optics\":{\"wlr\":"<<q.wlr<<",\"wlr_se\":"<<q.wlr_se
+           <<",\"forward\":"<<q.forward<<",\"min_forward\":"<<q.min_forward
+           <<",\"samples\":"<<q.samples<<",\"width\":"<<q.width<<",\"seed\":"<<q.seed
+           <<",\"spread_model\":\"figure\",\"scale\":"<<gt::figure_scale<<",\"index_forward\":"<<q.index_forward
+           <<",\"threshold_mm\":6.4,\"views\":[";
+        for(std::size_t i=0;i<q.views.size();++i) {
+            const auto& v=q.views[i];
+            out<<(i?",":"")<<"{\"tilt\":"<<v.tilt<<",\"yaw\":"<<v.yaw<<",\"hits\":"<<v.hits
+               <<",\"forward\":"<<v.spread<<",\"index_forward\":"<<v.index_spread<<",\"leakage\":"<<v.leakage<<",\"unpaired\":"<<v.unpaired<<'}';
+        }
+        out<<"]}";
     }
     if(m.rocking) {
         const auto& r=*m.rocking;
@@ -432,6 +479,10 @@ gt::SearchSettings search_settings(const Args& a) {
     s.confirm=a.integer("confirm",s.confirm);
     s.min_carat=a.number("min-carat",0);
     s.min_return=a.number("min-return",0);
+    s.min_wlr=a.number("min-wlr",0);
+    s.min_dispersion=a.number("min-dispersion",0);
+    s.wlr_samples=a.integer("wlr-samples",s.wlr_samples);
+    s.dispersion_width=a.integer("dispersion-width",s.dispersion_width);
     s.max_contrast_loss=a.number("max-contrast-loss",1);
     s.max_depth_mm=a.number("max-depth-mm",0);
     if(a.has("weights")) {
@@ -442,15 +493,17 @@ gt::SearchSettings search_settings(const Args& a) {
         std::string token;
         std::size_t count=0;
         while(std::getline(input,token,',')) {
-            if(count>=s.weights.size())throw std::invalid_argument("Expected ten, twelve or thirteen weights");
+            if(count>=s.weights.size())throw std::invalid_argument("Expected ten, twelve, thirteen or fifteen weights");
             auto& weight=s.weights[count++];
             std::size_t n=0;
             try {weight=std::stod(token,&n);}catch(...){throw std::invalid_argument("Invalid weight");}
             if(n!=token.size())throw std::invalid_argument("Invalid weight");
         }
-        if((count!=10&&count!=12&&count!=13)||values.back()==',')
-            throw std::invalid_argument("Expected ten, twelve or thirteen comma-separated weights");
+        if((count!=10&&count!=12&&count!=13&&count!=15)||values.back()==',')
+            throw std::invalid_argument("Expected ten, twelve, thirteen or fifteen comma-separated weights");
     } else s.weights=gt::preset_weights(a.text("objective","balanced"));
+    if(!s.optical() && (a.has("wlr-samples") || a.has("dispersion-width")))
+        throw std::invalid_argument("Optical budgets require an active optical weight or floor");
     return s;
 }
 void search_fields(std::ostream& out,const gt::SearchSettings& s,const gt::SearchResult& result,
@@ -464,7 +517,15 @@ void search_fields(std::ostream& out,const gt::SearchSettings& s,const gt::Searc
        <<",\"objective\":"<<quote(args.has("weights")?"custom":args.text("objective","balanced"))
        <<",\"weights\":{";
     for(std::size_t i=0;i<s.weights.size();++i)out<<(i?",":"")<<quote(gt::objective_names[i])<<':'<<s.weights[i];
-    out<<"},\"confirm\":"<<s.confirm<<",\"confirmation_spp\":"<<(s.confirm?config.spp*4:0)
+    out<<'}';
+    if(s.optical()) {
+        out<<",\"min_wlr\":"<<s.min_wlr<<",\"min_dispersion\":"<<s.min_dispersion
+           <<",\"wlr_samples\":"<<s.wlr_samples<<",\"dispersion_width\":"<<s.dispersion_width
+           <<",\"wlr_paths\":"<<result.wlr_paths<<",\"optical_pixels\":"<<result.optical_pixels;
+        if(s.weights[13]>0 || s.weights[14]>0)
+            out<<",\"half_scales\":{\"wlr\":0.25,\"dispersion\":0.15,\"fire\":0.01,\"motion\":0.1}";
+    }
+    out<<",\"confirm\":"<<s.confirm<<",\"confirmation_spp\":"<<(s.confirm?config.spp*4:0)
        <<",\"confirmation_seed\":"<<config.seed+1<<",\"paths\":"<<result.paths
        <<",\"depth_terminated\":"<<result.depth_terminated<<",\"seconds\":"<<result.seconds
        <<",\"grid_feasible\":"<<result.grid_feasible<<",\"feasible\":"<<result.feasible<<",\"winner_id\":";
@@ -485,6 +546,7 @@ void search_fields(std::ostream& out,const gt::SearchSettings& s,const gt::Searc
             performance_json(out,*r.metrics);
         }
         if(r.confirmation) {
+            out<<",\"confirmed_pareto\":"<<r.confirmed_pareto;
             out<<",\"confirmed_score\":"<<r.confirmed_score<<",\"confirmation\":";
             performance_json(out,*r.confirmation);
         }
@@ -537,7 +599,7 @@ void save_maps(const Args& a,const gt::Mesh& mesh,const gt::Material& material,c
 
     std::ofstream out(output);
     out<<std::setprecision(std::numeric_limits<double>::max_digits10)<<std::boolalpha;
-    out<<"{\n  \"version\": \"0.9.0\",\n";
+    out<<"{\n  \"version\": \"0.16.0\",\n";
     stone_fields(out,a,mesh,material,p);
     out<<"  \"maps\": {\"width\":"<<c.width<<",\"height\":"<<c.height
        <<",\"yaw\":"<<c.yaw_deg<<",\"elevation\":"<<c.elevation_deg<<",\"fov\":"<<c.fov_deg
@@ -560,7 +622,7 @@ void report_json(const std::filesystem::path& path,const Args& a,const gt::Mesh&
                  const gt::RenderResult& r,const std::string& fields={}) {
     const auto& s=r.stats;
     parent(path);std::ofstream out(path);out<<std::setprecision(12)<<std::boolalpha;
-    out<<"{\n  \"version\": \"0.9.0\",\n  \"units\": \"mm, nm, mm^-1\",\n";
+    out<<"{\n  \"version\": \"0.16.0\",\n  \"units\": \"mm, nm, mm^-1\",\n";
     out<<fields;
     if(!fields.empty())out<<std::setprecision(std::numeric_limits<double>::max_digits10);
     stone_fields(out,a,mesh,m,p);
@@ -581,6 +643,7 @@ void report_json(const std::filesystem::path& path,const Args& a,const gt::Mesh&
     }
     out<<"},\n";
     out<<"  \"render\": {\"width\": "<<c.width<<", \"height\": "<<c.height<<", \"spp\": "<<c.spp<<", \"threads\": "<<s.threads<<", \"seed\": "<<c.seed
+       <<(c.wavelength_seed?", \"wavelength_seed\": "+std::to_string(*c.wavelength_seed):"")
        <<", \"max_depth\": "<<c.max_depth<<", \"yaw\": "<<c.yaw_deg<<", \"elevation\": "<<c.elevation_deg<<", \"fov\": "<<c.fov_deg<<", \"exposure\": "<<c.exposure
        <<", \"mode\": "<<quote(c.mode)<<", \"light\": "<<quote(c.light)<<", \"background\": "<<quote(c.background)
        <<", \"observer_deg\": "<<c.observer_deg<<", \"observer_opacity\": "<<c.observer_opacity
@@ -630,10 +693,46 @@ int main(int argc,char** argv) {
     try {
         if(argc<2||std::string(argv[1])=="--help"||std::string(argv[1])=="help") {help();return 0;}
         const std::string command=argv[1];
-        if(command=="--version") {std::cout<<"GemTrace 0.9.0\n";return 0;}
-        if(command!="maps"&&command!="optimize"&&command!="analyze"&&command!="render"&&command!="inspect"&&command!="export"&&command!="spectrum"&&command!="materials"&&command!="illuminant"&&command!="illuminants"&&command!="devices")throw std::invalid_argument("Unknown command: "+command);
+        if(command=="--version") {std::cout<<"GemTrace 0.16.0\n";return 0;}
+        if(command!="literature"&&command!="maps"&&command!="optimize"&&command!="analyze"&&command!="render"&&command!="inspect"&&command!="export"&&command!="spectrum"&&command!="materials"&&command!="illuminant"&&command!="illuminants"&&command!="devices")throw std::invalid_argument("Unknown command: "+command);
         if(argc==3&&std::string(argv[2])=="--help"){help();return 0;}
         const Args a(argc,argv,2);
+        if(command=="literature") {
+            gt::PaperOptions c;
+            if(a.has("camera-grid") || a.has("camera-nm") || a.has("hood")) {
+                if(a.text("method","all")!="camera") throw std::invalid_argument("Camera options require --method camera");
+                c.camera_grid=a.integer("camera-grid",2);
+                c.camera_nm=a.number("camera-nm",550);
+                c.hood=a.number("hood",15);
+            }
+            const auto spots=a.text("spots","off");
+            if(spots!="on" && spots!="off") throw std::invalid_argument("Choose --spots on or off");
+            c.spots=spots=="on";
+            c.pupil_samples=a.integer("pupil-samples",0);
+            c.lens_mm=a.number("lens-mm",50);
+            if(a.has("lens-mm") && !c.pupil_samples)
+                throw std::invalid_argument("--lens-mm requires a pupil sweep");
+            c.lower_reference=a.text("lower-reference","center");
+            c.spread_model=a.text("spread-model","figure");
+            if(a.has("spread-model") && a.text("method","all")!="all" && a.text("method","all")!="sasian")
+                throw std::invalid_argument("--spread-model requires a dispersion map");
+            const auto profile=a.text("profile","gia");
+            const auto images=a.text("images","on");
+            if((images!="on"&&images!="off")||a.linear || a.text("material","diamond")!="diamond")
+                throw std::invalid_argument("Literature uses clear diamond and --images on or off");
+            if(profile=="native" && a.has("star"))
+                throw std::invalid_argument("Native geometry determines its own star length");
+            c.samples=a.integer("samples",c.samples); c.seed=a.seed(); c.images=images=="on";
+            c.frames=a.integer("frames",1); c.axes=a.integer("axes",1);
+            c.tilt=a.number("tilt",c.tilt); c.yaw=a.number("yaw",0);
+            c.width=a.integer("width",c.width); c.threads=a.integer("threads",0);
+            const auto path=a.text("output","literature.json");
+            gt::paper_study(path,profile,a.text("method","all"),a.text("cut","round"),
+                            cut_params(a,profile),a.number("star",.50),c,
+                            [](int v){std::cout<<"progress="<<v<<'\n'<<std::flush;});
+            std::cout<<"Saved "<<path<<"\n";
+            return 0;
+        }
         if(command=="devices") {
             const bool compiled=gt::hip_backend_compiled();
             std::vector<gt::HipDeviceInfo> devices;
@@ -648,7 +747,7 @@ int main(int argc,char** argv) {
             if(a.has("output")) {
                 const std::filesystem::path path=a.text("output","");parent(path);
                 std::ofstream out(path);
-                out<<"{\n  \"version\": \"0.9.0\",\n  \"cpu_available\": true,\n  \"hip_compiled\": "<<(compiled?"true":"false")
+                out<<"{\n  \"version\": \"0.16.0\",\n  \"cpu_available\": true,\n  \"hip_compiled\": "<<(compiled?"true":"false")
                    <<",\n  \"hip_runtime_error\": "<<quote(error)<<",\n  \"devices\": [";
                 for(std::size_t i=0;i<devices.size();++i) {
                     const auto& d=devices[i];
@@ -702,9 +801,22 @@ int main(int argc,char** argv) {
             const auto mode=a.text("birefringence","off");
             if(mode!="off"&&mode!="uniaxial") throw std::invalid_argument("--birefringence must be off or uniaxial");
             if(mode=="uniaxial"&&!material.is_uniaxial()) throw std::invalid_argument("Material has no uniaxial principal-index pair");
+            std::vector<double> lines;
+            if(a.has("wavelengths")) {
+                const auto list=a.text("wavelengths","");
+                if(list.empty() || list.back()==',') throw std::invalid_argument("Expected wavelengths in nm");
+                std::istringstream input(list);
+                for(std::string part;std::getline(input,part,',');) {
+                    std::size_t used=0;
+                    const double nm=std::stod(part,&used);
+                    if(used!=part.size() || !(nm>=380 && nm<=780) || lines.size()>=4096)
+                        throw std::invalid_argument("Use up to 4096 comma-separated wavelengths, 380..780 nm");
+                    lines.push_back(nm);
+                }
+            } else for(int w=380;w<=780;++w) lines.push_back(w);
             const auto path=a.text("output","material.csv");parent(path);std::ofstream out(path);
             out<<(mode=="uniaxial"?"wavelength_nm,n_o,n_e,absorption_per_mm\n":"wavelength_nm,n,absorption_per_mm\n")<<std::setprecision(12);
-            for(int w=380;w<=780;++w) {
+            for(double w:lines) {
                 out<<w<<',';
                 if(mode=="uniaxial")out<<material.ior_ordinary(w)<<','<<material.ior_extraordinary(w);
                 else out<<material.ior(w);
@@ -750,7 +862,7 @@ int main(int argc,char** argv) {
             if(!a.has("max-depth")) config.max_depth=192;
             if(!a.has("elevation")) config.elevation_deg=89.9;
             gt::ProbeSettings probe{a.number("probe-nm",550),a.number("tilt",8),a.number("turn",10),a.integer("probe-grid",2)};
-            probe.frames=a.integer("frames",1);probe.axes=a.integer("axes",1);
+            probe.frames=a.integer("frames",a.text("objective","")=="multi"?3:1);probe.axes=a.integer("axes",1);
             if(a.has("lights")) {
                 auto names=a.text("lights","");
                 if(names.empty()||names.back()==',')throw std::invalid_argument("Expected a comma-separated light list");
@@ -788,6 +900,10 @@ int main(int argc,char** argv) {
                              <<" · internal return "<<100*measured.upper<<"%"
                              <<" · extinction "<<100*measured.extinction<<"%"
                              <<" · max window "<<100*std::max(measured.view.window(),measured.worst_window)<<"%";
+                    if(measured.optics) {
+                        std::cout<<" · WLR "<<measured.optics->wlr<<" · forward >6.4 mm "<<100*measured.optics->forward<<"%";
+                        if(measured.rocking)std::cout<<" · motion "<<100*measured.rocking->motion<<"%";
+                    }
                     if(measured.fluorescence) {
                         const auto& f=*measured.fluorescence;
                         std::cout<<" · added Y "<<f.delta_y<<" · P10 lift "<<f.dark_lift
@@ -807,7 +923,30 @@ int main(int argc,char** argv) {
                 gt::write_png(name+"-change.png",heat,0,false);
             };
             const auto cases=tolerance_cases(a,parameters);
-            const auto result=gt::measure(mesh,material,config,probe,[&](int p){progress(p/int(1+cases.size()));},frames);
+            std::ofstream signals;
+            if(a.text("signals","off")=="on") {
+                if(probe.frames<3 || !cases.empty())
+                    throw std::invalid_argument("Use --signals on with 3 or more frames and no tolerance sweep");
+                signals.exceptions(std::ios::badbit|std::ios::failbit);
+                signals.open(prefix+"-signals.csv");
+                signals<<"pane,pixel,facet,X,Y,Z,X0,Y0,Z0\n"
+                       <<std::setprecision(std::numeric_limits<double>::max_digits10);
+                probe.signal_writer=[&](int pane,std::size_t pixel,int id,gt::Vec3 v,gt::Vec3 fixed) {
+                    signals<<pane<<','<<pixel<<','<<id<<','<<v.x<<','<<v.y<<','<<v.z
+                           <<','<<fixed.x<<','<<fixed.y<<','<<fixed.z<<'\n';
+                };
+            } else if(a.text("signals","off")!="off")throw std::invalid_argument("Expected --signals on or off");
+            const auto optical=a.text("optics","off");
+            const int samples=a.integer("wlr-samples",131072),width=a.integer("dispersion-width",144);
+            if(optical=="on") {
+                if(a.has("mesh") || parameters.diameter_mm>25)
+                    throw std::invalid_argument("Use a procedural round or Old European diamond up to 25 mm");
+                gt::validate_optics(a.text("cut","round"),material,config,probe,samples,width,false);
+            } else if(optical!="off" || a.has("wlr-samples") || a.has("dispersion-width"))
+                throw std::invalid_argument("Choose --optics on to configure optical measurements");
+            auto result=gt::measure(mesh,material,config,probe,[&](int p){progress(p/int(1+cases.size()+(optical=="on")));},frames);
+            if(signals.is_open())signals.close();
+            if(optical=="on") result.metrics.optics=gt::optical_metrics(mesh,config,probe,samples,width);
             write_maps(prefix,result,config.exposure,true);
             if(a.linear)gt::write_pfm(prefix+".pfm",result.beauty);
             std::ostringstream fields;

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GemTrace · Robust cut design</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5f0;color:#153435;font:15px/1.55 system-ui,sans-serif}
+main,header>div{width:min(1190px,94%);margin:auto}header{background:#103636;color:white;border-bottom:5px solid #dcad66;padding:28px 0 32px}
+.kicker,h3{font:bold 12px/1.45 system-ui;letter-spacing:.13em;text-transform:uppercase}
+.kicker{color:#f9cc8a}h1,h2{font:normal clamp(30px,4.7vw,54px)/1.12 Georgia,serif;letter-spacing:-.025em;margin:15px 0}
+h2{font-size:30px}header p{max-width:810px;color:#d4e7df;margin-bottom:0}h3{color:#33716c;margin:0 0 10px}
+aside,article{background:white;border:1px solid #d5ded7;padding:20px;border-radius:9px;min-width:0}
+section{display:grid;grid-template-columns:minmax(205px,1fr) minmax(0,3.6fr);gap:18px;margin-top:24px}
+article{margin-top:18px}section article{margin:0}label{display:block;font-size:14px;margin-top:13px}
+input{width:100%;accent-color:#187e73}output{float:right;font-variant-numeric:tabular-nums}
+button,select{background:#eef4ef;font:inherit;color:inherit;border:1px solid #c9d5d0;border-radius:5px;padding:7px 10px;max-width:100%}
+button{cursor:pointer}button:hover{background:#d7eadf}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #efab53}
+button.primary{background:#175f59;color:white;margin-top:12px}small,.note,footer{font-size:13px;color:#496263}
+.scroll{overflow:auto}table{font:14px/1.5 system-ui;white-space:nowrap;border-collapse:collapse;font-variant-numeric:tabular-nums;width:100%}
+th,td{padding:9px 8px;text-align:right;border-bottom:1px solid #e1e6e2}th{font-size:12px;background:#eff4ef}th:first-child,td:first-child{text-align:left}
+td:first-child{font-weight:600}tr.active{background:#fff0d5}.ok{color:#006457;font-weight:700}.no{color:#913e18}
+.flex{display:flex;align-items:baseline;flex-wrap:wrap;justify-content:space-between;gap:12px}
+svg{width:100%;display:block;max-height:390px}#pair{padding:14px;background:#f5f2e7;border-left:3px solid #d7a34c}
+summary{cursor:pointer;font-weight:600}footer{padding:20px 0 42px}p{max-width:90ch}
+@media(max-width:780px){section{grid-template-columns:1fr}.weights{display:grid;grid-template-columns:1fr 1fr;gap:12px}aside,article{padding:13px}}
+</style>
+<header><div><div class="kicker" id="brand"></div><h1>How well does a cut hold up?</h1>
+<p>Two families of faceted diamonds, three search methods and two earlier designs. Each finalist faces the same unseen lighting, viewing and fabrication conditions.</p>
+<p id="counts"></p></div></header>
+<main><section><aside><h3>Design priorities</h3>
+<small>Explore the eight frozen designs. Sliders change preference weights only.</small>
+<div class="weights" id="weights"></div>
+<button id="reset" class="primary">Equal weights</button>
+<div id="limits"></div>
+</aside><article>
+<div class="flex"><h3>01 / Held-out simulations</h3><span class="note">● Old European &nbsp; ◆ Modern brilliant</span></div>
+<div class="flex"><h2>Utility and reliability</h2><button id="download">Save table ↓</button></div>
+<div id="scatter"></div><p class="note" id="caption"></p>
+<div class="scroll" id="board"></div>
+<p class="note">The lower bound covers all eight joint pass rates simultaneously at 95% confidence under the simulated distribution. An asterisk marks a bound of at least 95%. The strict column uses the earlier thresholds. Weights never alter these tests.</p>
+</article></section>
+<article><h3>02 / Paired comparison</h3><div class="flex"><h2>Same scene, different design</h2><div>
+<select aria-label="First design" id="a"></select> &minus; <select aria-label="Second design" id="b"></select></div></div>
+<p id="pair" aria-live="polite"></p><div id="detail" class="scroll"></div>
+<p class="note">Lengths are fractions of diameter except lower half, measured inward as a fraction of radius. Angles are in degrees. Return, extinction and window show individual failure counts. A scene can fail several tests.</p>
+</article>
+<article><h3>Exploratory limits</h3><h2>Which requirement rules out a design?</h2>
+<p>Move a threshold to count joint passes in the original audit. These are retrospective counts. The simultaneous bound above applies only to the fixed main test.</p>
+<div class="flex" id="thresholds"></div>
+<div id="sensitivity" class="scroll"></div>
+</article>
+<article><h3>03 / Lighting transfer</h3><div class="flex"><h2>Where does the cut struggle?</h2><select id="design" aria-label="Lighting design"></select></div>
+<div id="lighting" class="scroll"></div><p class="note">The stress scenes use a separate set of three light rigs. Their counts are descriptive. All tables below use the original equal weights.</p></article>
+<article><h3>04 / Optimizer performance</h3><h2>Equal search budgets</h2><div class="scroll" id="search"></div><p class="note">Feasible means every screening scene passed. Hypervolume measures the union of four-dimensional boxes from zero to the scaled mean objectives of the feasible designs. A large value can coexist with a weak selected finalist.</p>
+<details><summary>Fidelity, preference regret and repeated seeds</summary><p>Regret is the mean reference utility sacrificed by a lower-cost choice among the listed finalists. This diagnostic ignores constraints. Kendall τ measures agreement between rankings.</p>
+<div class="scroll" id="fidelity"></div>
+<p>Fixed studio scene, unperturbed controls. Standard deviations across random seeds quantify numerical variation at each setting. Width and sample count both change in the last row.</p>
+<div class="scroll" id="repeat"></div></details></article>
+<article id="confirm" hidden><h3>05 / Independent fidelity test</h3>
+<h2>What changed with more rays?</h2>
+<p>Within each new scene we average across all eight locked designs, then compare settings on the same draws. Only audit to spp128 holds image and map resolution fixed while increasing paths per pixel. The intervals are pointwise, paired bootstrap percentiles.</p>
+<div class="scroll" id="effects"></div>
+<h3 style="margin-top:24px">Utility lost relative to the dense reference</h3>
+<p>Loss uses all confirmation scenes for selection and scoring. The split estimate averages signed differences on held-out halves after separate design choices on the other halves. Negative values are possible.</p>
+<div class="scroll" id="regret"></div></article>
+<article><h3>06 / Scope</h3><h2>What did the simulation measure?</h2>
+<p>WLR is weighted light return under diffuse illumination. Spread is the fraction of projected hits exceeding the forward displacement threshold, using a scale of 113 calibrated to a published figure. Fire measures the colour change caused by dispersion. Motion tracks relative luminance changes on shared facets.</p>
+<p>These are numerical proxies under idealized optics. The pane angles are −8°, 0° and +8°. No human preference or physical manufacturing yield is inferred. Changes in ray count can affect fire and motion even if numerical scatter is small.</p>
+<details><summary>Protocol and executable fingerprint</summary><pre id="protocol" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre></details></article>
+<footer>GemTrace research viewer · Offline copy · Data are embedded in this page. Use the research CLI to run a new search.</footer></main>
+<script type="application/json" id="data">__PAYLOAD__</script>
+<script>
+const data=JSON.parse(document.getElementById('data').textContent), $=id=>document.getElementById(id);
+const rows=data.finalists,c=data.config,ct=data.counts,fmt=(v,n=4)=>v==null?'—':v.toFixed(n),pct=v=>fmt(100*v,1)+'%';
+const name=r=>(r.family==='oec'?'OEC':'Round')+' · '+({grid:'grid',nsga2:'NSGA-II',random:'random',control:'control'})[r.method];
+const table=(id,labels,lines)=>$(id).innerHTML='<table><thead><tr>'+labels.map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+lines.map(z=>'<tr>'+z.map(t=>'<td>'+t+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+$('brand').textContent='GemTrace   /   '+c.version+'   /   '+c.profile;
+$('counts').textContent=ct.by_stage.screen/c.sizes[3]+' candidate evaluations   ·   '+ct.by_stage.audit/rows.length+' held-out scenarios per design   ·   '+ct.unique_paths.toLocaleString('en')+' spectral paths in the main study before confirmation';
+$('protocol').textContent=JSON.stringify(c,null,2);
+const w=['WLR','Forward spread','Fire','Motion'];
+$('weights').innerHTML=w.map((k,j)=>'<label>'+k+' <output id="out'+j+'"></output><input type="range" aria-label="'+k+'" id="w'+j+'" min="0" max="100" value="25"></label>').join('');
+const thresholds=x=>'Return ≥ '+pct(x[0])+'<br>Extinction ≤ '+pct(x[1])+'<br>Window ≤ '+pct(x[2]);
+$('limits').innerHTML='<hr><h3>Joint test</h3>'+thresholds(c.limits)+'<p></p><h3>Strict test</h3>'+thresholds(c.strict);
+for(const key of ['a','b','design'])$(key).innerHTML=rows.map((r,i)=>'<option value="'+i+'">'+name(r)+'</option>').join('');
+$('b').value='4';
+function detail(){
+ const d=rows[+$('design').value].design;
+ table('lighting',['Rig','Group','Passes','Utility','Return','Extinction','Fire','Motion'],data.lights.filter(x=>x.design===d).map(x=>[x.light,x.stage,x.success+'/'+x.n,...[x.score,x.return,x.extinction,x.fire,x.motion].map(y=>fmt(y))]));
+}
+let csv='';
+function update(){
+ let wt=w.map((_,j)=>+$('w'+j).value),s=wt.reduce((a,b)=>a+b);
+ if(!s){wt=[1,1,1,1];s=4}
+ wt.forEach((v,j)=>$('out'+j).textContent=pct(v/s));
+ const series=data.samples.map(g=>g.map(q=>wt.reduce((r,v,j)=>r+v/s*q[j]/(q[j]+c.scales[j]),0)));
+ const mean=x=>x.reduce((a,b)=>a+b,0)/x.length;
+ const scores=series.map(mean),xs=scores.map((x,i)=>i).sort((i,j)=>scores[j]-scores[i]);
+ const lo=Math.max(0,Math.min(...scores)-.007),hi=Math.max(...scores)+.007;
+ let plot='<svg role="img" aria-label="Utility versus observed strict pass rate. Numbers match table." viewBox="0 0 740 282">';
+ for(let j=0;j<5;j++){let x=69+157*j,y=227-50*j;plot+='<path d="M69 '+y+' H697 M'+x+' 27 V227" fill="none" stroke="#d9e2e0"/><text x="56" y="'+(y+5)+'" text-anchor="end">'+(25*j)+'%</text><text x="'+x+'" y="249" text-anchor="middle">'+fmt(lo+(hi-lo)*j/4,3)+'</text>'}
+ plot+='<text x="10" y="15">Strict pass rate</text><text x="378" y="277" text-anchor="middle">Mean utility</text><path d="M69 37 H697" stroke-dasharray="4,4" stroke="#ae6126"/>';
+ const taken=[];
+ xs.forEach((i,j)=>{const r=rows[i],x=69+628*(scores[i]-lo)/(hi-lo),y=227-200*r.strict_success/r.n;
+ let ly=y-13;while(taken.some(p=>Math.abs(p[0]-x)<16&&Math.abs(p[1]-ly)<15))ly+=ly===y-13?31:16;taken.push([x,ly]);
+ plot+='<g transform="translate('+x+','+y+')"><title>'+name(r)+' · '+fmt(scores[i])+' · '+pct(r.family_lower)+'</title>'+(i<4?'<circle r="6" fill="#107769"/>':'<path d="M0 -7 L7 0 0 7 -7 0Z" fill="#b95c2b"/>')+'<text y="'+(ly-y)+'" text-anchor="middle" font-size="13" font-weight="700">'+(j+1)+'</text></g>'});
+ $('scatter').innerHTML=plot+'</svg>';
+ $('caption').textContent='Numbers follow utility rank. The plot shows observed strict passes against a 95% guide. The table gives the main test and its lower bound. '+(w.every((_,i)=>+$('w'+i).value===0)?'All sliders at zero uses equal weights.':'');
+ const labels=['Design','Utility','Passed','Lower','Strict','WLR','Spread','Fire','Motion'];
+ let lines=xs.map((i,j)=>{const r=rows[i];return [(j+1)+'. '+name(r),fmt(scores[i],5),r.success+'/'+r.n,pct(r.family_lower)+(r.certified?'*':''),r.strict_success+'/'+r.n,...[r.wlr,r.spread,r.fire,r.motion].map(y=>fmt(y))]});
+ table('board',labels,lines);
+ csv=[['design','utility','successes','n','simultaneous_lower','strict_successes','wlr','spread','fire','motion','w_wlr','w_spread','w_fire','w_motion'],...xs.map(i=>{let r=rows[i];return [r.design,scores[i],r.success,r.n,r.family_lower,r.strict_success,r.wlr,r.spread,r.fire,r.motion,...wt.map(v=>v/s)]})].map(x=>x.join(',')).join('\n');
+ const a=+$('a').value,b=+$('b').value,D=series[a].map((v,i)=>v-series[b][i]),m=mean(D),se=Math.sqrt(mean(D.map(z=>(z-m)**2))/(D.length-1));
+ let ci='';if(a!==b&&wt.every(x=>x===wt[0])){let q=data.paired.find(x=>x.a===rows[Math.min(a,b)].design&&x.b===rows[Math.max(a,b)].design);ci=' · 95% paired bootstrap interval ['+fmt(a<b?q.low:-q.high,5)+', '+fmt(a<b?q.high:-q.low,5)+']'}
+ $('pair').textContent='Mean utility difference '+fmt(m,5)+' · paired SE '+fmt(se,5)+ci+'. Exploratory comparison of '+D.length+' scenes.';
+ table('detail',['Design','Table','Crown','Pavilion','Culet','Lower half','Return fails','Extinction fails','Window fails'],[rows[a],rows[b]].map(r=>[name(r),pct(r.table),fmt(r.crown,2)+'°',fmt(r.pavilion,2)+'°',pct(r.culet),pct(r['lower-half']),r.fail_return,r.fail_extinction,r.fail_window]));
+}
+$('download').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='cut-priorities.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$('reset').onclick=()=>{w.forEach((_,i)=>$('w'+i).value=25);update()};
+$('weights').oninput=update;$('a').onchange=update;$('b').onchange=update;$('design').onchange=detail;
+table('search',['Method','Block','Designs','Feasible','Front size','Hypervolume','Screen pick'],data.search.map(r=>[name(r),r.block+1,r.n,r.feasible,r.front,fmt(r.hypervolume,5),r.winner]));
+table('fidelity',['Family','Test','Scenes','Kendall τ','Pick','Reference','Regret'],data.fidelity.map(r=>[r.family,r.comparison,r.n,fmt(r.kendall,3),r.selected,r.reference,fmt(r.regret,6)]));
+table('repeat',['Level','Seeds','OEC utility','SD','Round utility','SD','Paired SE'],data.repeats.filter(r=>r.metric==='score').map(r=>[r.level,r.n,...[r.oec,r.oec_sd,r.round,r.round_sd,r.se].map(x=>fmt(x,5))]));
+if(data.effects){
+ $('confirm').hidden=false;
+ table('effects',['Change','Metric','Scenes','Before','After','Difference','95% interval'],data.effects.filter(r=>['motion','fire','score'].includes(r.metric)).map(r=>[r.start+' → '+r.end,r.metric,r.n,fmt(+r.start_mean,5),fmt(+r.end_mean,5),fmt(+r.delta,5),'['+fmt(+r.low,5)+', '+fmt(+r.high,5)+']']));
+ table('regret',['Family','Level','Selected','Dense pick','Loss','Split estimate'],data.regret.map(r=>[r.family,r.level,r.selected,r.reference,fmt(+r.loss,6),fmt(+r.split_mean,6)]));
+}
+const controls=[['Minimum return',.60,.80,.001],['Maximum extinction',0,.50,.005],['Maximum window',0,.06,.0005]];
+$('thresholds').innerHTML=controls.map(([label,lo,hi,step],i)=>'<label style="min-width:210px">'+label+' <output id="val'+i+'"></output><input type="range" aria-label="'+label+'" id="test'+i+'" min="'+lo+'" max="'+hi+'" step="'+step+'" value="'+c.strict[i]+'"></label>').join('')+'<button id="strict">Restore strict limits</button>';
+function rates(){
+ const v=controls.map((q,i)=>+$('test'+i).value);
+ v.forEach((x,i)=>$('val'+i).textContent=fmt(100*x,2)+'%');
+ table('sensitivity',['Design','Joint passes','Pass rate','Return fails','Extinction fails','Window fails'],rows.map((r,i)=>{
+ const a=data.samples[i].map(x=>[x[4]<v[0],x[5]>v[1],x[6]>v[2]]);
+ const success=a.filter(y=>!y.some(Boolean)).length;
+ return [name(r),success+'/'+r.n,pct(success/r.n),...[0,1,2].map(j=>a.filter(y=>y[j]).length)];
+ }));
+}
+$('strict').onclick=()=>{c.strict.forEach((v,i)=>$('test'+i).value=v);rates()};
+$('thresholds').oninput=rates;
+rates();detail();update();
+</script></html>

@@ -1,4 +1,67 @@
-# Interactive local viewer — v0.9.0
+# Interactive local viewer — v0.16.0
+
+## Resolution study
+
+Open **Resolution ↗** or launch the [v0.16 numerical study](refinement.md) directly.
+
+```bash
+python3 tools/viewer.py --binary build/gemtrace --port 0 --preset refinement
+```
+
+1. In **Angular**, choose **Facet motion · 8°**. The solid curves compare facets over the same nominal 8° change at every refinement. The dashed curves track the changing step between consecutive views. Choose 3 through 33 views below the chart and play or scrub the sampled poses. The vertical line follows the start of a pair for motion.
+2. In **Spatial**, try native pixels and then the common aperture. Both methods use the same saved rays. The latter averages fine pixels into the 24 × 24 detector before calculating a score. The displayed samples show the original face-up pixels.
+3. In **Spectral**, choose 24 pixels per side. Compare the response at five budgets with the variation from redrawing wavelengths alone. Studio and stripbox data also include a separate 8,192-path check from v0.15, rescored using the v0.16 estimator. Expand the averaging-order table to see the gap between averaging scores and scoring averaged images.
+4. **Equal ray cost** fixes the total camera paths on three poses and compares allocations on one detector. A change of the mean here describes sensitivity to allocation. This panel has no pass criterion.
+5. Choose a light, response and absolute tolerance. The shaded band applies to the paired difference of means. The reported starting level must pass along with each finer tested level below the reference. **Export both cuts** includes the current interval decisions. Changing the cut switches the table, face-up series and local test.
+6. In the live viewer select a native comparison and **Trace pair**. Set the master seed to 16012026 to reconstruct the first draw. The base spectral comparison also offers **Only redraw wavelengths**. **Save results** exports both scores, input seeds and path counts as JSON. The pair uses one seed block and does not change the saved study. Large pairs can take time. Each server runs a single comparison at once.
+
+The standalone HTML opens without a server. It hides links to other local pages and the CPU experiment. The main **Measure** and **Optimize** controls also accept odd rocking lengths through 33. Literature keeps its own limits. See [how the scores differ from optimization](refinement.md#angular-integration).
+
+## Optical experiments
+
+```bash
+python3 tools/viewer.py --port 0 --preset experiments
+```
+
+**Convergence ↗** opens the [numerical study](convergence.md) in its own tab. Launch it directly with `python3 tools/viewer.py --binary build/gemtrace --port 0 --preset convergence`. Choose a case and response to plot errors, standard deviations and fitted exponents. Change the absolute tolerance and export the curve with that tolerance. Open the two expandable tables to inspect averaging order and reference pool size.
+
+**Run stationary test** uses the case above and a separate 24 × 24 CPU configuration. Set the master seed and paths per pixel. A and B share camera and transport draws. C is independent. The two difference maps share the baseline luminance scale. **Save raw Y** downloads all three centre-pose arrays and their seed pairs. The stationary scores average all three poses. The offline HTML contains all precomputed results and omits the local render controls.
+
+**Optimizer repeats** switches between cut families. Each point represents a separate search and six fresh test scenes in the bundled study. The paired table and per-block pass counts distinguish a difference in utility from a change in feasibility. The historical study below uses different budgets.
+
+**Research ↗** opens the [locked-design study](research.md). Start there with `python3 tools/viewer.py --port 0 --preset research`. Change utility weights, inspect paired differences or count failures as you tighten the three limits. Reweighting does not rerun the search.
+
+**Experiments ↗** opens a second tab. Switching between the two tabs leaves the active render intact. The four panels use the [published measurements and methods](validation-v0.13.0.md).
+
+- **Face-up light** starts at RD22. Compare measured and simulated brightness in nine rings. Choose a calibrated dome, a dark lens with fitted sky intensity or a uniform field. Move the sliders to recombine the saved transport. The plot uses full precision and the preview uses quantized weights.
+- **Trace a new view** runs a local CPU trace. Change the lens half-angle, wavelength, subpixel grid or any of seven proportions. Enter angles in degrees, the other five inputs in percent. The plotted measurement stays fixed. Restore the published stone to return to the original trace.
+- **Compare a local photograph** reads a PNG, JPEG or WebP up to 32 MiB in the browser. Use an evenly exposed face-up sRGB image. Align the girdle, including on elliptical-looking photos only if the stone is nearly circular. Opaque samples must cover the inner 90% of the radius. The browser downsizes the long edge to at most 1536 px. Export the profile for either the local image or the paper. No photograph is transmitted or saved.
+- **Dome flares** tests one-to-one peak matching as tolerance changes. **Refractive index** separates the fitted 6H dataset, other studies and extrapolation. **Aperture** compares a fitted colour gain against a line between the endpoints.
+
+The offline HTML can change illumination, load a local photograph and export CSV. It contains saved traces and hides the controls that require a running binary.
+
+For the tungsten comparison run `python3 tools/viewer.py --port 0 --preset tungsten-6h`. This selects **Moissanite 6H**, CIE A, the soft window, a dark surround and CPU double uniaxial transport. Switch **Crystal birefringence** off to keep the ordinary index only. Change to diamond with the same exposure for a second control. **More controls → Maximum bounces** sets the beauty render limit from 8 to 256. The published comparison uses a longer limit via CLI.
+
+## Optimization and literature
+
+To start with four objectives, run `python3 tools/viewer.py --binary build/gemtrace --port 0 --preset multi-oec`. The same controls work with `build-hip/gemtrace`. Choose **Search brilliant** for the matched round grid. **Refine OEC** and **Refine brilliant** load the published release grid winners as centres for smaller searches. These presets do not depend on the last run in your tab.
+
+1. Start with **WLR + spread + fire + motion**. Set a WLR minimum as a fraction such as 0.22 and the forward-spread minimum as a percent such as 15. Both default to zero. **Customize the four weights** switches to a 15-component custom vector with the four objectives prefilled.
+2. Run the search. Choose WLR or internal return on the horizontal axis and forward spread, WLR, fire or motion on the vertical axis. Gold points mark the Pareto frontier in the active objectives. A two-dimensional projection can hide trade-offs in other dimensions.
+3. Filter **Grid frontier** or **Recheck frontier** to compare designs measured at the same stage. The table shows the latest available values. The paired comparison uses the same pass for both cuts. Download the CSV for both passes or JSON for the per-view measurements.
+4. **Inspect in Measure** transfers the selected proportions and turns on both optical measurements for an optical search. Step through the panes to read the forward spread for that angle. WLR stays fixed as the observer moves. The optical measurements apply to the nominal cut, while manufacturing perturbations use scene and directional metrics.
+
+See the [four-objective protocol](optimization.md#four-optical-objectives) for physical restrictions, sampling and limits.
+
+For optical benchmarks, start with `python3 tools/viewer.py --binary build/gemtrace --port 0 --preset paper-gia`. **Literature** includes GIA and Sasián reference presets and both refined native cuts. Select **Run benchmarks**. Play or step through the tilt frames, switch axes, then export the values or maps. Choose 524,288 WLR paths and 384 pixels for the paper checks, or 256 pixels for the two refined cuts. Changing paths affects only WLR. The point-source score is independent of map resolution. See [optical methods](literature.md) and [measured differences](validation-v0.13.0.md).
+
+### Comparing with real stones
+
+- Start with `--preset paper-rd01`. The Table 2 selector loads any of 28 measured proportion sets. Rows marked **Fig. 1** have diffuse brightness and spot saturation measured from the two published photographs. Compare the calculated WLR and DCLR to the matching GIA calculation. Image statistics have separate units. Editing the reported proportions removes the matched reference from the next result.
+- Try `--preset paper-aperture` for the 96 px pinhole series. Use 16 pupil points for a preview, 64 for the study, or 128 for a convergence check. Select 35, 50 or 85 mm for the assumed lens. Click any f-stop image to save it. The series is face up, regardless of the angular study.
+- **Lower half measured to** defaults to the culet centre. Choose **GIA reference**, set the culet to 0.20 and compare the centre and vertex settings. With a 75% input, the vertex option moves the lower tips to an effective 58.76%. The native viewer cut, optimizer and published-definition comparison always use the centre.
+- **Spread model** changes the Literature study. The default uses Fig. 19 calibration. **Index ratio** uses the diamond index law and **v0.11** replays the original endpoint model. Rerun to regenerate the maps and CSV. The main optimizer uses the calibrated version and reports the index-only area alongside it. In the portable report the scale selector reweights stored candidates while keeping their original eligibility.
+- **Save flare positions CSV** downloads the peak point of each surviving spectral path on a 203 mm dome under a 2920 K lamp. The D65 diagnostic uses a different source. The old and revised proxies have different units.
 
 Start with [rocking studies](rocking.md) to play a cut through changing viewing angles. `--preset rock-oec` and `--preset rock-round` load matched five-axis searches. The `-local` variants load the two smaller refinement grids. Use **Inspect in Measure** to view the chosen cut with a finer angular step. Open **Manufacturing sensitivity** for signed deviations. In **Maps**, select **ASET** to compare a local photograph with the simulated map.
 
@@ -15,7 +78,7 @@ The release installer uses this development directory by default. See
 [installation.md](installation.md) for installation and backup behaviour.
 
 On Windows, `python tools/viewer.py` uses the same interface. The launcher prefers
-`build-hip/gemtrace` when present, then looks for `build/gemtrace`,
+`build-hip/gemtrace` when its version matches, then looks for `build/gemtrace`,
 `build/gemtrace.exe`, and `build/Release/gemtrace.exe`. To select a build explicitly:
 
 ```bash
@@ -24,11 +87,9 @@ python3 tools/viewer.py --binary build/gemtrace --port 8765
 
 The launcher prints a local address and opens it in the default browser. Add `--no-browser` to open the address yourself. `--port 0` selects an available port. Press **Ctrl+C** in the terminal to close the server and stop any render in progress.
 
-After updating to v0.9.0, stop the old viewer with **Ctrl+C**, rebuild the
+After updating to v0.16.0, stop the old viewer with **Ctrl+C**, rebuild the
 executable you intend to use, and start the viewer again. Refreshing the browser
-does not reload the Python server's defaults or rebuild the renderer. If a HIP
-build already exists, the automatic launcher prefers it, so rebuild that
-executable too or explicitly choose the CPU executable above. For the existing
+does not reload the Python server's defaults or rebuild the renderer. Automatic selection skips a stale HIP executable if a compatible CPU build exists. An explicit `--binary` path always takes precedence and must match the viewer version. For the existing
 AMD setup, use the rebuild and native validation sequence in
 [installation.md](installation.md), then launch:
 
@@ -37,7 +98,7 @@ AMD setup, use the rebuild and native validation sequence in
 python3 tools/viewer.py --binary build-hip/gemtrace
 ```
 
-The executable and viewer header should both identify **0.5.0**.
+The executable and viewer header should both identify **0.16.0**.
 
 `Ctrl+Z` suspends the server while leaving its port occupied. In the same shell,
 use `jobs -l`, then `fg %N` for the stopped viewer's job number and press
@@ -400,7 +461,7 @@ in the downloaded JSON. An explicit HIP execution error appears as a failed
 render and is never presented as a GPU-rendered CPU image.
 
 Setup and hardware validation are described in [gpu-setup.md](gpu-setup.md).
-The v0.9.0 native HIP gate must run on the user's machine with its actual GPU
+The v0.16.0 native HIP gate must run on the user's machine with its actual GPU
 and SDK. CPU interface tests and host-side checks do not establish that this
 release's GPU kernels pass, or that its benchmark performance has changed.
 

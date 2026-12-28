@@ -13,6 +13,9 @@ struct ProbeSettings {
     int grid=2; // subrays per axis for each pixel
     int frames=1, axes=1;
     std::vector<std::string> lights{};
+    // Interior pixels in native camera order, before tone mapping or playback roll.
+    // Arguments: pane, linear pixel index, physical facet ID, XYZ and fixed-index XYZ.
+    std::function<void(int,std::size_t,int,Vec3,Vec3)> signal_writer{};
     bool ensemble() const {return frames>1 || !lights.empty();}
 };
 struct DirectionalSample {
@@ -56,7 +59,21 @@ struct MotionStudy {
     double min_return=1,max_extinction=0,min_fire=infinity,min_brightness=infinity,max_contrast_loss=-1;
     std::vector<Pane> panes;
 };
+// Independent of the spectral scene, sampled once per geometry and per
+// viewing direction respectively. The forward bins count projected area.
+struct OpticalView {
+    double tilt=0, yaw=0, spread=0, unpaired=0, leakage=0;
+    int hits=0;
+    double index_spread=0;
+};
+struct OpticalMetrics {
+    double wlr=0, wlr_se=0, forward=0, min_forward=1, index_forward=0;
+    int samples=0, width=0;
+    std::uint64_t seed=0;
+    std::vector<OpticalView> views;
+};
 struct Performance {
+    std::optional<OpticalMetrics> optics;
     std::optional<MotionStudy> rocking;
     std::optional<FluorescenceComparison> fluorescence;
     std::size_t interior_pixels=0;

@@ -5,6 +5,7 @@
 #include "gemtrace/illuminant.hpp"
 #include <cstdint>
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -30,6 +31,8 @@ struct RenderConfig {
     std::string backend="cpu", precision="auto";
     int device=-1, gpu_batch_spp=64;
     FluorescenceSettings fluorescence;
+    // Independent jitter within wavelength strata. Default retains the original stream.
+    std::optional<std::uint64_t> wavelength_seed{};
     double observer_deg=0, observer_opacity=1; // angular radius of the observer around the lens
 };
 struct RenderStats {

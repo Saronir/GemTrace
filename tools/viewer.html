@@ -10,6 +10,7 @@
 @media(min-width:1300px){.main{padding:29px 42px}}@media(max-width:850px){header{padding:0 18px;height:68px}.layout{grid-template-columns:245px 1fr}aside{padding:22px 16px}.main{padding:22px 18px}.stage{height:52vw;min-height:300px}.topline{flex-direction:column;gap:6px}h2{font-size:20px}.footnote{flex-direction:column;gap:9px}.download{margin-left:0}}@media(max-width:620px){.layout{display:flex;flex-direction:column-reverse}.main{padding:21px 15px 23px}aside{border-right:none;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:23px 18px}section.controls{margin:0}.stage{height:86vw;min-height:280px}.topline{flex-direction:row}.version{font-size:10px}.footnote{margin-top:18px}.overlay{bottom:12px;left:12px;right:12px}.pill{padding:6px 9px;font-size:10px}.mobile-hide{display:none}.section-label{font-size:10px}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 [hidden]{display:none!important}
 .workspace-nav{display:flex;flex-wrap:wrap;gap:20px;border-bottom:1px solid var(--line);margin-bottom:20px}
+.workspace-nav a{padding:9px 2px;text-decoration:none;font-size:13px;color:var(--accent)}
 .workspace-nav button{color:var(--muted);background:none;border:0;border-bottom:2px solid transparent;padding:9px 2px;font-size:13px}
 .workspace-nav button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
 button:disabled{cursor:default;opacity:.5}
@@ -110,14 +111,32 @@ button:disabled{cursor:default;opacity:.5}
 #arc-panel .action-row{flex-wrap:wrap}
 #arc-panel button{min-width:54px}
 #diagram-links a{font-size:12px}
+.paper-picks{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.paper-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0;text-align:center}
+.paper-grid figure{margin:0;min-width:0}
+.paper-grid img{background:#050505;display:block;width:100%;aspect-ratio:1;border-radius:10px}
+.paper-grid figcaption{font-size:12px;color:var(--muted);margin:6px 0}
+.paper-transport{display:grid;grid-template-columns:auto minmax(50px,1fr) auto;gap:14px;align-items:center;margin:14px 0}
+#paper-results{min-width:0;border-top:1px solid var(--line);margin-top:24px;padding-top:18px}
+#paper-fire tr td:first-child:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:10px;background:#904000}
+#paper-fire tr:nth-child(2) td:first-child:before{background:#ec6c15}
+#paper-fire tr:nth-child(3) td:first-child:before{background:#ffb455}
+#paper-fire tr:nth-child(4) td:first-child:before{background:#fff947}
+#paper-fire tr:last-child td:first-child:before{background:#555}
+@media(max-width:620px){.paper-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace-nav{gap:9px}}
+.lens-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.lens-grid img{width:100%;background:#060706;display:block;border-radius:5px}
+.lens-grid a{text-decoration:none;text-align:center;font-size:12px;color:inherit}
+#lens-results{margin-top:16px}#flare-save{display:inline-block;margin:6px 0 18px}
+@media(max-width:700px){.lens-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
-<header><div class="brand"><svg class="mark" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M9 6h22l7 11-18 21L2 17 9 6Z" stroke="currentColor" stroke-width="1.2"/><path d="M2 17h36M9 6l6 11 5 21 5-21 6-11M15 17l5-11 5 11" stroke="currentColor" stroke-width=".8"/></svg><div><h1>GemTrace</h1><div class="subtitle">Spectral workbench</div></div></div><span class="version">C++ renderer · v0.9.0</span></header>
+<header><div class="brand"><svg class="mark" viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M9 6h22l7 11-18 21L2 17 9 6Z" stroke="currentColor" stroke-width="1.2"/><path d="M2 17h36M9 6l6 11 5 21 5-21 6-11M15 17l5-11 5 11" stroke="currentColor" stroke-width=".8"/></svg><div><h1>GemTrace</h1><div class="subtitle">Spectral workbench</div></div></div><span class="version">C++ renderer · v0.16.0</span></header>
 <div class="layout">
 <aside>
 <section class="controls"><h3 class="section-label"><span>01</span> The stone</h3>
-<div class="field"><label for="material">Material</label><select id="material"><option value="diamond">Colourless diamond</option><option value="yellow-diamond">Yellow diamond</option><option value="blue-diamond">Blue diamond</option><option value="sapphire">Blue sapphire</option><option value="ruby">Ruby</option><option value="pink-spinel">Pink spinel</option><option value="grey-spinel">Grey spinel</option><option value="clear-spinel">Colourless spinel</option><option value="fused-silica">Fused silica</option><option value="quartz">Clear quartz</option><option value="amethyst">Amethyst</option><option value="citrine">Citrine</option><option value="smoky-quartz">Smoky quartz</option><option value="calcite">Clear calcite</option><option value="moissanite">Moissanite · approximate</option><option value="emerald">Emerald · approximate</option><option value="aquamarine">Aquamarine · approximate</option><option value="peridot">Peridot · isotropic approximation</option><option value="garnet">Garnet · approximate</option><option value="zircon">Zircon · approximate</option></select></div>
+<div class="field"><label for="material">Material</label><select id="material"><option value="diamond">Colourless diamond</option><option value="yellow-diamond">Yellow diamond</option><option value="blue-diamond">Blue diamond</option><option value="sapphire">Blue sapphire</option><option value="ruby">Ruby</option><option value="pink-spinel">Pink spinel</option><option value="grey-spinel">Grey spinel</option><option value="clear-spinel">Colourless spinel</option><option value="fused-silica">Fused silica</option><option value="quartz">Clear quartz</option><option value="amethyst">Amethyst</option><option value="citrine">Citrine</option><option value="smoky-quartz">Smoky quartz</option><option value="calcite">Clear calcite</option><option value="moissanite">Moissanite · approximate</option><option value="moissanite-6h">Moissanite · 6H prism fit</option><option value="emerald">Emerald · approximate</option><option value="aquamarine">Aquamarine · approximate</option><option value="peridot">Peridot · isotropic approximation</option><option value="garnet">Garnet · approximate</option><option value="zircon">Zircon · approximate</option></select></div>
 <div class="field"><label for="cut">Cut style</label><select id="cut"><option value="round">Round brilliant</option><option value="old-european">Old European</option><option value="emerald">Emerald step cut</option><option value="cushion">Cushion</option><option value="radiant">Radiant</option><option value="oval">Oval brilliant</option><option value="pear">Pear</option><option value="marquise">Marquise</option><option value="asscher">Asscher-style step cut</option><option value="baguette">Baguette step cut</option><option value="trillion">Trillion</option></select></div>
 <div class="row"><div><label for="diameter">Width · mm</label><input id="diameter" type="number" min="0.5" max="50" step="any" value="6.5"></div><div><label for="ratio">Length / width</label><input id="ratio" type="number" min="0.6" max="3" step="0.05" value="1.35"></div></div>
 <p class="hint">Parameterized cut styles. Coloured materials use illustrative absorption spectra.</p>
@@ -162,14 +181,14 @@ button:disabled{cursor:default;opacity:.5}
 </section>
 <section class="controls"><h3 class="section-label"><span>03</span> Shape &amp; view</h3>
 <div class="field"><div class="range-head"><label for="table">Table ratio</label><output id="table-out">58%</output></div><input type="range" id="table" min="0.2" max="0.85" step="any" value="0.58"></div>
-<div class="row"><div><label for="crown">Crown · degrees</label><input type="number" id="crown" min="15" max="55" step="any" value="34.5"></div><div><label for="pavilion">Pavilion · degrees</label><input type="number" id="pavilion" min="25" max="60" step="any" value="40.75"></div></div>
+<div class="row"><div><label for="crown">Crown · degrees</label><input type="number" id="crown" min="10" max="55" step="any" value="34.5"></div><div><label for="pavilion">Pavilion · degrees</label><input type="number" id="pavilion" min="25" max="60" step="any" value="40.75"></div></div>
 <div class="row field">
 <div><label for="culet">Culet / width</label><input id="culet" type="number" min="0" max="0.25" step="any" value="0.015"></div>
 <div><label for="lower-half">Lower half ratio</label><input id="lower-half" type="number" min="0.25" max="0.90" step="any" value="0.70"></div>
 </div>
 <p class="hint" id="half-help">Lower halves run from girdle toward centre. Enter 0.50 for 50%.</p>
 <div class="quick-view"><button type="button" data-view="top">Face up</button><button type="button" data-view="three">Three quarter</button><button type="button" data-view="side">Side</button></div>
-<details><summary>More controls</summary><div class="row field"><div><label for="girdle">Girdle / width</label><input id="girdle" type="number" min="0.005" max="0.12" step="any" value="0.03"></div><div><label for="seed">Sample seed</label><input id="seed" type="number" min="0" max="4294967295" step="1" value="42"></div></div><div class="field"><label for="corner">Corner proportion</label><input id="corner" type="number" min="0.02" max="0.45" step="0.01" value="0.22"><p class="hint">Clipped corners for emerald, radiant and Asscher-style cuts; tip truncation for trillion. Other cuts ignore this control.</p></div><div class="row field"><div><label for="yaw">Yaw · degrees</label><input id="yaw" type="number" min="-3600" max="3600" step="0.1" value="25"></div><div><label for="elevation">Elevation · degrees</label><input id="elevation" type="number" min="-89" max="89" step="0.1" value="65"></div></div><div class="field"><label for="mode">View</label><select id="mode"><option value="beauty">Spectral beauty</option><option value="normals">Facet normals</option><option value="pathlength">Internal path length</option><option value="leakage">Light leakage</option><option value="dolp">Linear polarization · DoLP</option><option value="docp">Circular polarization · |DoCP|</option></select></div></details>
+<details><summary>More controls</summary><div class="row field"><div><label for="girdle">Girdle / width</label><input id="girdle" type="number" min="0.005" max="0.12" step="any" value="0.03"></div><div><label for="seed">Sample seed</label><input id="seed" type="number" min="0" max="4294967295" step="1" value="42"></div></div><div class="field"><label for="max-depth">Maximum bounces</label><input id="max-depth" type="number" min="8" max="256" step="1" value="96"><p class="hint">Raise this for long internally reflected paths. A higher limit can increase render time.</p></div><div class="field"><label for="corner">Corner proportion</label><input id="corner" type="number" min="0.02" max="0.45" step="0.01" value="0.22"><p class="hint">Clipped corners for emerald, radiant and Asscher-style cuts; tip truncation for trillion. Other cuts ignore this control.</p></div><div class="row field"><div><label for="yaw">Yaw · degrees</label><input id="yaw" type="number" min="-3600" max="3600" step="0.1" value="25"></div><div><label for="elevation">Elevation · degrees</label><input id="elevation" type="number" min="-89" max="89" step="0.1" value="65"></div></div><div class="field"><label for="mode">View</label><select id="mode"><option value="beauty">Spectral beauty</option><option value="normals">Facet normals</option><option value="pathlength">Internal path length</option><option value="leakage">Light leakage</option><option value="dolp">Linear polarization · DoLP</option><option value="docp">Circular polarization · |DoCP|</option></select></div></details>
 </section>
 <section class="controls"><h3 class="section-label"><span>04</span> Preview &amp; final</h3>
 <div class="field"><label for="preview-spp">Preview samples / pixel</label><select id="preview-spp"><option value="24">24 · fastest</option><option value="64" selected>64 · quick</option><option value="128">128 · smoother</option><option value="256">256 · more detail</option></select></div>
@@ -188,12 +207,44 @@ button:disabled{cursor:default;opacity:.5}
 <button id="tab-analyze" type="button" aria-pressed="false">Measure</button>
 <button id="tab-optimize" type="button" aria-pressed="false">Optimize</button>
 <button id="tab-maps" type="button" aria-pressed="false">Maps</button>
+<button id="tab-literature" type="button" aria-pressed="false">Literature</button>
+<a id="tab-refinement" href="/refinement" target="_blank" rel="noopener">Resolution ↗</a>
+<a id="tab-convergence" href="/convergence" target="_blank" rel="noopener">Convergence ↗</a>
+<a id="tab-research" href="/research" target="_blank" rel="noopener">Research ↗</a>
+<a id="tab-experiments" href="/experiments" target="_blank" rel="noopener">Experiments ↗</a>
 </nav>
 <section id="study" class="study" hidden>
 <div class="study-head"><h3 id="study-title">Optical performance</h3><span class="micro" id="study-model">380–780 nm · linear light</span></div>
 <p class="study-sub" id="study-intro">Measure the selected stone and lighting with matched spectral renders. The directional maps use a separate scalar probe.</p>
 <div id="study-layout">
 <div id="study-options">
+<div id="paper-controls" hidden>
+<div class="quick-view paper-picks">
+<button type="button" id="paper-gia">GIA reference</button>
+<button type="button" id="paper-sasian">Sasián · Tolkowsky</button>
+<button type="button" id="paper-rd01">GIA · RD01</button>
+<button type="button" id="paper-aperture">Pinhole · f/10–40</button>
+<button type="button" id="paper-oec">Refined OEC</button>
+<button type="button" id="paper-round">Refined brilliant</button>
+</div>
+<div class="study-controls">
+<label>GIA Table 2 · measured proportions<select id="paper-stone"><option value="">Load a stone…</option></select></label>
+<p id="stone-note" class="hint" hidden></p>
+<label>Geometry<select id="paper-profile"><option value="native">Current cut · 16 girdle faces</option><option value="gia">GIA · 64 girdle faces</option><option value="sasian">Sasián · 64 girdle faces</option></select></label>
+<label id="lower-choice">Lower half measured to<select id="paper-lower"><option value="center">Culet centre · standard</option><option value="vertex">Culet vertex · sensitivity</option></select></label>
+<p class="hint" id="vertex-note" hidden></p>
+<label>Spread model<select id="paper-model"><option value="figure">Fig. 19 · calibrated</option><option value="index">Index ratio · no fit</option><option value="legacy">v0.11 · endpoints</option></select></label>
+<label id="paper-star-field">Star length · %<input id="paper-star" type="number" min="20" max="90" step="any" value="50"></label>
+<label>WLR paths<select id="paper-samples"><option value="32768">32,768</option><option selected value="131072">131,072</option><option value="524288">524,288</option><option value="1048576">1,048,576</option></select></label>
+<label>Map resolution<select id="paper-width"><option value="80">80</option><option value="96">96</option><option value="144" selected>144</option><option value="256">256</option><option value="384">384</option></select></label>
+<label>Frames per axis<select id="paper-frames"><option value="1">Face-up only</option><option value="3">3</option><option value="5">5</option><option value="7" selected>7</option><option value="9">9</option><option value="15">15</option><option value="21">21 · Fig. 37</option></select></label>
+<label>Axes<select id="paper-axes"><option value="1">One</option><option value="2">Two · 90° apart</option></select></label>
+<label>Pupil samples<select id="paper-pupil"><option value="0">Off</option><option value="16">16 · preview</option><option value="64">64 · study</option><option value="128">128 · fine</option></select></label>
+<label>Lens · mm<select id="paper-lens"><option value="35">35</option><option selected value="50">50</option><option value="85">85</option></select></label>
+<label>Tilt limit · ±°<input id="paper-tilt" type="number" min=".1" max="30" step="any" value="15"></label>
+</div>
+<p id="paper-note" class="hint"></p>
+</div>
 <div id="map-controls" hidden>
 <div class="study-controls">
 <label>Camera<select id="map-camera"><option value="current">Current view</option><option value="face">Face-up · 89.9°</option></select></label>
@@ -219,12 +270,29 @@ button:disabled{cursor:default;opacity:.5}
 </div>
 <div class="study-head"><h3>Views &amp; lighting</h3><span class="micro" id="pane-count"></span></div>
 <div class="study-controls">
-<label>Rocking views<select id="frames"><option value="1">Fixed view</option><option value="3">3 frames</option><option value="5">5 frames</option><option value="7">7 frames</option><option value="9">9 frames</option><option value="11">11 frames</option><option value="13">13 frames</option><option value="15">15 frames</option><option value="17">17 frames</option><option value="19">19 frames</option><option value="21">21 frames</option><option value="23">23 frames</option><option value="25">25 frames</option></select></label>
+<label>Rocking views<select id="frames"><option value="1">Fixed view</option><option value="3">3 frames</option><option value="5">5 frames</option><option value="7">7 frames</option><option value="9">9 frames</option><option value="11">11 frames</option><option value="13">13 frames</option><option value="15">15 frames</option><option value="17">17 frames</option><option value="19">19 frames</option><option value="21">21 frames</option><option value="23">23 frames</option><option value="25">25 frames</option><option value="27">27 frames</option><option value="29">29 frames</option><option value="31">31 frames</option><option value="33">33 frames</option></select></label>
 <label>Direction<select id="axes"><option value="1">Along yaw</option><option value="2">Yaw and yaw + 90°</option></select></label>
 <label>Lighting series<select id="lights"><option value="">Current light</option><option value="studio,soft-window,stripboxes">Studio · window · strips</option><option value="daylight,office,warm">Daylight · office · warm</option><option value="light-tent,dark-field,studio">Tent · dark field · studio</option></select></label>
 </div>
 <p class="hint" id="arc-help" hidden>Each arc runs from negative to positive view tilt through face-up. Every light and frame counts equally. Set light rotation Δ to zero to skip the separate scintillation pass.</p>
+<div id="optics-controls">
+<div class="study-controls">
+<label id="measure-optics">WLR &amp; forward spread<select id="optics"><option value="off">Off</option><option value="on">Measure both</option></select></label>
+<label id="min-wlr-field">Min WLR · fraction<input type="number" id="min-wlr" value="0" min="0" max="1" step="any"></label>
+<label id="min-dispersion-field">Min spread &gt;6.4 mm · %<input type="number" id="min-dispersion" value="0" min="0" max="100" step="any"></label>
+</div>
+<div id="optics-budget" hidden>
+<div class="study-controls">
+<label>WLR paths<input type="number" id="wlr-samples" value="16384" min="256" max="16777216" step="8"></label>
+<label>Spread map · px<input type="number" id="dispersion-width" value="64" min="12" max="1024" step="1"></label>
+</div>
+<p class="hint">CPU double · clear round or Old European diamond ≤25 mm · native dispersion · face-up, tilt ≤30°. WLR uses diffuse D65 once per shape. The scored spread uses the Fig. 19 calibration above 6.4 mm at 250 mm. Compare the index-only result in Measure. Rechecks use 4× paths and 2× map width.</p>
+</div></div>
 <div id="tolerance-controls">
+<div class="action-row">
+<button id="multi-oec-view" class="secondary" type="button">Four goals · OEC</button>
+<button id="multi-round-view" class="secondary" type="button">Four goals · brilliant</button>
+</div>
 <div class="action-row">
 <button id="rock-oec-view" class="secondary" type="button">Load refined OEC</button>
 <button id="rock-round-view" class="secondary" type="button">Load refined brilliant</button>
@@ -236,6 +304,13 @@ button:disabled{cursor:default;opacity:.5}
 </div>
 <p class="hint">Change one dimension at a time. Try 0.2° and 0.005 (half a percentage point). Both together add up to 12 full measurements. Zero skips a group.</p></details></div>
 <div id="search-controls" hidden>
+<div class="study-head"><h3>Four-objective experiment</h3></div>
+<div class="action-row">
+<button id="multi-oec" type="button" class="secondary">Search OEC</button>
+<button id="multi-round" type="button" class="secondary">Search brilliant</button>
+<button id="multi-oec-local" type="button" class="secondary">Refine OEC</button>
+<button id="multi-round-local" type="button" class="secondary">Refine brilliant</button>
+</div>
 <div class="study-controls" id="risk-controls" hidden>
 <label>Worst-case weight · %<input id="risk" type="number" min="0" max="100" value="25" step="any"></label>
 <label>Enforce limits on<select id="limit-scope"><option value="mean">Mean across views</option><option value="worst">Every view</option></select></label>
@@ -271,9 +346,10 @@ button:disabled{cursor:default;opacity:.5}
 <label>Max. extinction · %<input type="number" step="any" min="0" max="100" value="100" id="max-extinction" aria-describedby="cap-help"></label>
 <label>Max. window · %<input type="number" step="any" min="0" max="100" value="100" id="max-window" aria-describedby="cap-help"></label>
 <label>Max. contrast loss · pp<input type="number" step="any" min="0" max="100" value="100" id="max-contrast-loss" aria-describedby="contrast-help"></label>
-<label>Objective<select id="objective"><option value="balanced">Balanced</option><option value="motion">Maximum motion</option><option value="robust">Fire + motion</option><option value="return">Highest return</option><option value="window">Least windowing</option><option value="fire">Maximum fire</option><option value="glow">Maximum glow · ΔY</option><option value="lift">Shadow lift · ΔP10</option><option value="sparkle">Sparkle</option><option value="colour">Body colour</option><option value="custom">Custom weights</option></select></label>
+<label>Objective<select id="objective"><option value="multi">WLR + spread + fire + motion</option><option value="wlr">Maximum WLR</option><option value="dispersion">Maximum forward spread</option><option value="balanced" selected>Balanced</option><option value="motion">Maximum motion</option><option value="robust">Fire + motion</option><option value="return">Highest return</option><option value="window">Least windowing</option><option value="fire">Maximum fire</option><option value="glow">Maximum glow · ΔY</option><option value="lift">Shadow lift · ΔP10</option><option value="sparkle">Sparkle</option><option value="colour">Body colour</option><option value="custom">Custom weights</option></select></label>
 </div>
 <p class="hint" id="objective-info"></p>
+<button class="secondary" id="tune-four" hidden type="button">Customize the four weights</button>
 <div id="glow-note" class="study-note" hidden><div id="glow-hint" aria-live="polite"></div>
 <button id="enable-glow" class="secondary" type="button">Use mixed N3 light</button></div>
 <p class="hint" id="cap-help">Extinction counts interior pixels at or below 10% of mean luminance. The window limit applies to all panes and the tilt sweep. Enter 100 to disable either limit.</p>
@@ -292,6 +368,8 @@ button:disabled{cursor:default;opacity:.5}
 <label>More volume<input type="number" id="w-volume" value="5" min="0" max="100" step="any"></label>
 <label>Added Y<input type="number" id="w-glow" value="0" min="0" max="100" step="any"></label>
 <label>Shadow lift<input type="number" id="w-lift" value="0" min="0" max="100" step="any"></label>
+<label>WLR<input type="number" id="w-wlr" value="0" min="0" max="100" step="any"></label>
+<label>Forward spread<input type="number" id="w-dispersion" value="0" min="0" max="100" step="any"></label>
 <label>Motion<input type="number" id="w-motion" value="0" min="0" max="100" step="any"></label>
 <label>Less depth<input type="number" id="w-depth" value="0" min="0" max="100" step="any"></label>
 </div>
@@ -308,6 +386,40 @@ button:disabled{cursor:default;opacity:.5}
 <div class="progress" id="study-bar" hidden><span id="study-fill"></span></div>
 <div class="error-box" id="study-error" role="alert"></div>
 <p id="study-stale" class="study-note" hidden>Controls changed. These results describe the previous settings.</p>
+</div>
+<div id="paper-results" hidden>
+<div class="study-head"><h3>GIA · whole stone</h3><a class="download" id="paper-csv" download="GemTrace-literature.csv">Save views CSV</a></div>
+<dl class="metrics" id="paper-summary"></dl>
+<p class="hint" id="paper-reference"></p>
+<p class="hint" id="flare-note"></p>
+<a id="flare-save" class="download" download="GemTrace-spots.csv">Save flare positions CSV</a>
+<section id="lens-results" hidden>
+<h3>Perforated dome · face up</h3>
+<p class="hint" id="lens-note"></p>
+<div class="lens-grid" id="lens-grid"></div>
+</section>
+<div class="study-head"><h3>Sasián · primary refraction</h3><span class="micro" id="paper-angle"></span></div>
+<div class="paper-transport">
+<button type="button" class="secondary" id="paper-play">Play</button>
+<input type="range" id="paper-frame" aria-label="Tilt frame" min="0" max="0" value="0" step="1">
+<select id="paper-axis" aria-label="Tilt axis"></select>
+</div>
+<div class="paper-grid">
+<figure><a id="paper-aset-save" download><img alt="Primary ASET" id="paper-aset"></a><figcaption>Primary ASET</figcaption></figure>
+<figure><a id="paper-forward-save" download><img alt="Dispersion at the eye" id="paper-forward"></a><figcaption>Fire · forward</figcaption></figure>
+<figure><a id="paper-reverse-save" download><img alt="Dispersion at the source" id="paper-reverse"></a><figcaption>Fire · reverse</figcaption></figure>
+<figure><a id="paper-rings-save" download><img alt="Radial illumination scan" id="paper-rings"></a><figcaption>Scintillation · radial</figcaption></figure>
+<figure><a id="paper-sectors-save" download><img alt="Azimuth illumination scan" id="paper-sectors"></a><figcaption>Scintillation · azimuth</figcaption></figure>
+<figure><a id="paper-vfi-save" download><img alt="Normal-incidence projected streaks" id="paper-vfi"></a><figcaption>GIA · view from infinity</figcaption></figure>
+</div>
+<p class="hint">Click a map to save it. The GIA streak map stays fixed as you tilt. The two scans divide the same 60° sector into six coloured source positions.</p>
+<dl class="metrics" id="paper-bands"></dl>
+<p class="hint" id="paper-compare"></p>
+<h3>Dispersion at 250 mm · projected area</h3>
+<div class="paper-table"><table>
+<thead><tr><th>Spread</th><th>At eye</th><th>At source</th></tr></thead>
+<tbody id="paper-fire"></tbody></table></div>
+<p class="hint"><span id="model-explain"></span> Black includes leakage and paths missing one colour. All percentages use the full projection. The coloured scans show where flashes could occur. Use Measure to compare changes in luminance between frames.</p>
 </div>
 <div id="map-results" hidden>
 <div class="study-head">
@@ -342,6 +454,8 @@ button:disabled{cursor:default;opacity:.5}
 <p id="search-warning" class="study-note"></p>
 <div id="tradeoff" hidden>
 <div class="study-head"><h3 id="trade-title">Fire vs. internal return</h3>
+<label id="trade-x-control" hidden>Horizontal axis<select id="trade-x"><option value="wlr">WLR</option><option value="return">Internal return</option></select></label>
+<label id="trade-metric-control" hidden>Vertical axis<select id="trade-metric"><option value="forward">Forward spread</option><option value="wlr">WLR</option><option value="fire">Scene fire</option><option value="motion">Facet motion</option></select></label>
 <label>Plot<select id="trade-pass"><option value="metrics">Grid</option><option value="confirmation">Recheck</option></select></label></div>
 <p id="trade-help" class="hint">Higher points have more fire (Δu′v′). Select a green dot to compare. Crosses mark excluded cuts. The ring marks the selection when present.</p>
 <svg id="trade-plot" role="group" aria-label="Fire against internal return for measured cuts"></svg>
@@ -368,11 +482,11 @@ button:disabled{cursor:default;opacity:.5}
 </div>
 <div class="study-head">
 <h3>Candidate cuts</h3>
-<label>Show<select id="show-cuts"><option value="all">All feasible</option><option value="front">Pareto frontier</option><option value="checked">Rechecked</option><option value="rejected">Excluded</option></select></label>
+<label>Show<select id="show-cuts"><option value="all">All feasible</option><option value="front">Grid frontier</option><option value="confirmed-front">Recheck frontier</option><option value="checked">Rechecked</option><option value="rejected">Excluded</option></select></label>
 </div>
 <p class="hint">Select a row to compare against the starting cut. Optical values show the latest pass for eligible cuts and the failing pass for exclusions. The Pareto frontier uses grid measurements of eligible cuts.</p>
 <div id="candidate-scroll" class="scroller">
-<table id="candidate-table"><thead><tr><th>Cut</th><th>Table</th><th>Crown</th><th>Pavilion</th><th>Culet</th><th>Lower half</th><th>Return</th><th>Fire</th><th id="col-motion" hidden>Motion</th><th>Dark area</th><th>Max window</th><th id="col-glow" hidden>ΔY</th><th id="col-lift" hidden>ΔP10</th><th id="col-loss" hidden>ΔContrast · pp</th><th>ct</th><th>mm</th><th>Score</th><th>Recheck</th></tr></thead><tbody id="candidate-body"></tbody></table>
+<table id="candidate-table"><thead><tr><th>Cut</th><th>Table</th><th>Crown</th><th>Pavilion</th><th>Culet</th><th>Lower half</th><th>Return</th><th>Fire</th><th id="col-motion" hidden>Motion</th><th id="col-wlr" hidden>WLR</th><th id="col-spread" hidden>&gt;6.4 mm</th><th>Dark area</th><th>Max window</th><th id="col-glow" hidden>ΔY</th><th id="col-lift" hidden>ΔP10</th><th id="col-loss" hidden>ΔContrast · pp</th><th>ct</th><th>mm</th><th>Score</th><th>Recheck</th></tr></thead><tbody id="candidate-body"></tbody></table>
 </div>
 </div>
 <div id="analysis-results" hidden>
@@ -431,6 +545,8 @@ button:disabled{cursor:default;opacity:.5}
 <p class="hint">Scintillation measures changes under a rotated light. Uniform and dark-field rigs are rotationally invariant. Fire compares chromaticity against the same cut with dispersion disabled.</p>
 <h3 id="direction-label">Directional response</h3>
 <dl class="metrics" id="direction-metrics"></dl>
+<div id="optics-panel" hidden><h3>Diffuse return &amp; forward dispersion</h3>
+<dl class="metrics" id="optics-metrics"></dl><p class="hint" id="optics-summary"></p></div>
 <p class="hint">Directional fractions include absorption and unresolved energy. Direct window is the projected area with a downward path before any internal reflection.</p>
 <h3>Windowing across viewing angles</h3>
 <div class="scroller"><table><thead><tr><th>View</th><th>Yaw</th><th>Whole stone</th><th>Table only</th></tr></thead><tbody id="sweep"></tbody></table></div>
@@ -455,7 +571,7 @@ const token="__GEMTRACE_TOKEN__";
 const $=id=>document.getElementById(id);
 let defaults={}, cutDefaults={}, uniaxialMaterials=new Set(), computeHint="", timer=null, requestSerial=0, lastImage=0, connected=true, latestJob=0, gpuAvailable=false;
 const uvKeys=["uv-power","visible-scale","quantum-yield","quenching","n3-absorption","uv-loss","visible-extinction"];
-const numeric=[...uvKeys,"observer","observer-opacity","seed","diameter","ratio","table","crown","pavilion","girdle","culet","lower-half","corner","yaw","elevation","exposure","absorption-scale","temperature","threads","light-rotation","light-size","light-fill","optic-axis-yaw","optic-axis-elevation"];
+const numeric=[...uvKeys,"max-depth","observer","observer-opacity","seed","diameter","ratio","table","crown","pavilion","girdle","culet","lower-half","corner","yaw","elevation","exposure","absorption-scale","temperature","threads","light-rotation","light-size","light-fill","optic-axis-yaw","optic-axis-elevation"];
 const enums=["fluorescence","material","cut","light","mode","background","illuminant","analyzer","source-polarizer","birefringence","backend","precision","device"];
 const modeNotes={beauty:"Finite samples can produce coloured speckle. More samples reduce that noise; stable coloured flashes from spectral dispersion can remain.",normals:"Facet normals show surface orientation and make the cut geometry easier to inspect.",pathlength:"Absorption-weighted internal path length for paths that enter and escape, sampled at 550 nm.",leakage:"Directional proxy at 550 nm: red escapes downward, green upward, blue reflects without entering. This is not a cut grade.",dolp:"Degree of linear polarization at 550 nm, formed after averaging Stokes components. Black = 0; white = 1.",docp:"Magnitude of circular polarization at 550 nm, formed after averaging Stokes components. Handedness is not shown; black = 0, white = 1."};
 const lightDescriptions={
@@ -594,10 +710,13 @@ function metricList(id,items){
     }
 }
 const searchAxis=["table","crown","pavilion","culet","lower-half"];
-const oecPresets=["rock-oec","rock-round","rock-oec-view","rock-round-view","rock-oec-local","rock-round-local","oec-fire","oec-refine","oec-finalist","oec-open"];
+const oecPresets=["multi-oec","multi-round","multi-oec-view","multi-round-view","multi-oec-local","multi-round-local","rock-oec","rock-round","rock-oec-view","rock-round-view","rock-oec-local","rock-round-local","oec-fire","oec-refine","oec-finalist","oec-open"];
 const searchFields=[...searchAxis.map(k=>k+"-span"),"steps","confirm","max-depth-mm","min-carat"];
-const weights=["return","brightness","contrast","fire","scintillation","colour","extinction","window","volume","depth","glow","lift","motion"];
+const weights=["return","brightness","contrast","fire","scintillation","colour","extinction","window","volume","depth","glow","lift","motion","wlr","dispersion"];
 const objectives={
+    multi:"Equal weights after scaling. Half credit at 0.25 WLR, 15% forward spread, 0.010 scene fire and 10% facet motion. Worst-case weighting applies before scaling.",
+    wlr:"Maximize weighted light return under diffuse D65. The separate return limit uses a directional probe.",
+    dispersion:"Maximize the projected fraction above 6.4 mm forward colour separation across the selected views.",
     balanced:"Prioritizes return, lightness and low windowing while balancing contrast, fire, scintillation, extinction and volume.",
     return:"Maximizes internal upper exits at the selected wavelength. Surface glare is excluded.",
     window:"Minimizes the largest whole-stone direct window in the five-view tilt sweep.",
@@ -631,10 +750,25 @@ $("enable-glow").addEventListener("click",()=>{
         "n3-absorption":.4,"quantum-yield":.8,quenching:0}))$(key).value=val;
     schedule();
 });
+function usesOptics(){
+    if(workspace==="analyze")return $("optics").value==="on";
+    const goal=$("objective").value;
+    return ["multi","wlr","dispersion"].includes(goal)||Number($("min-wlr").value)>0||
+        Number($("min-dispersion").value)>0||(goal==="custom"&&
+        (Number($("w-wlr").value)>0||Number($("w-dispersion").value)>0));
+}
+$("objective").addEventListener("change",()=>{
+    if($("objective").value==="multi"&&$("frames").value==="1")$("frames").value="3";
+});
+$("tune-four").addEventListener("click",()=>{
+    for(const k of weights)$("w-"+k).value=["wlr","dispersion","fire","motion"].includes(k)?25:0;
+    $("objective").value="custom";markStudy();
+});
 function describeSearch(){
     const custom=$("objective").value==="custom";
     $("weight-controls").hidden=!custom;
-    const needsMotion=["motion","robust"].includes($("objective").value)||(custom&&Number($("w-motion").value)>0);
+    $("tune-four").hidden=$("objective").value!=="multi";
+    const needsMotion=["multi","motion","robust"].includes($("objective").value)||(custom&&Number($("w-motion").value)>0);
     const needsFrames=needsMotion&&Number($("frames").value)<3;
     const ready=checkGlow()&&!needsFrames;
     $("study-run").disabled=studyBusy||!ready;
@@ -662,13 +796,24 @@ function renderTradeoff(){
     const item=studyReports.optimize;
     if(!item||workspace!=="optimize")return;
     const opt=item.report.optimization;
-    const goal=opt.objective==="motion"?"motion":opt.weights.lift>0&&opt.weights.lift>=opt.weights.glow?"lift":opt.weights.glow>0?"glow":"fire";
-    const signal=m=>goal==="motion"?m.rocking.motion:goal==="lift"?m.fluorescence.delta_p10:goal==="glow"?m.fluorescence.delta_y:m.fire;
-    const metric=goal==="motion"?"Facet motion":goal==="lift"?"Shadow lift · ΔP10":goal==="glow"?"Added Y · ΔY":"Fire · Δu′v′";
-    const visible=opt.objective==="fire"||opt.min_return>0||goal!=="fire";
-    $("trade-title").textContent=metric+" vs. internal return";
+    const optical=Boolean(opt.wlr_samples);
+    $("trade-x-control").hidden=$("trade-metric-control").hidden=!optical;
+    $("trade-metric").querySelector('[value="motion"]').disabled=!item.report.performance.rocking?.transitions;
+    if($("trade-metric").selectedOptions[0].disabled)$("trade-metric").value="forward";
+    const goal=optical?$("trade-metric").value:opt.objective==="motion"?"motion":opt.weights.lift>0&&opt.weights.lift>=opt.weights.glow?"lift":opt.weights.glow>0?"glow":"fire";
+    $("trade-x").options[0].disabled=goal==="wlr";
+    if(goal==="wlr")$("trade-x").value="return";
+    const useWlr=optical&&$("trade-x").value==="wlr";
+    const horizontal=useWlr?"WLR":"Internal return";
+    const axisValue=m=>useWlr?m.optics.wlr:constrainedReturn(m,opt);
+    const axisFloor=useWlr?opt.min_wlr:opt.min_return;
+    const signal=m=>["wlr","forward"].includes(goal)?m.optics[goal]:goal==="motion"?m.rocking.motion:goal==="lift"?m.fluorescence.delta_p10:goal==="glow"?m.fluorescence.delta_y:m.fire;
+    const metric=goal==="wlr"?"WLR":goal==="forward"?"Forward >6.4 mm · fraction":goal==="motion"?"Facet motion":goal==="lift"?"Shadow lift · ΔP10":goal==="glow"?"Added Y · ΔY":"Fire · Δu′v′";
+    const visible=optical||opt.objective==="fire"||opt.min_return>0||goal!=="fire";
+    $("trade-title").textContent=metric+" vs. "+horizontal;
     $("trade-help").textContent="Higher points indicate a larger "+(goal==="motion"?"facet luminance change":goal==="glow"?"UV contribution to mean Y":goal==="lift"?"increase in P10":"dispersion colour shift")+". Select a dot to compare. Crosses mark exclusions and the ring marks your selection.";
-    $("trade-plot").setAttribute("aria-label",metric+" against internal return for measured cuts");
+    if(optical)$("trade-help").textContent="Choose the axes to compare measurements. Gold points are on the Pareto frontier for this pass. Crosses indicate exclusions.";
+    $("trade-plot").setAttribute("aria-label",metric+" against "+horizontal+" for measured cuts");
     $("tradeoff").hidden=!visible;
     if(!visible)return;
     const pass=$("trade-pass").value;
@@ -688,16 +833,17 @@ function renderTradeoff(){
         return e;
     };
     const label=(x,y,value,anchor="middle",fill=muted)=>draw("text",{"text-anchor":anchor,x,y,fill},value);
-    const returns=rows.map(r=>constrainedReturn(r[pass],opt));
-    if(opt.min_return>0)returns.push(opt.min_return);
-    const pad=Math.max(.01,(Math.max(...returns)-Math.min(...returns))*.08);
-    const lo=Math.max(0,Math.min(...returns)-pad),hi=Math.min(1,Math.max(...returns)+pad);
+    const axisValues=rows.map(r=>axisValue(r[pass]));
+    if(axisFloor>0)axisValues.push(axisFloor);
+    const pad=Math.max(.01,(Math.max(...axisValues)-Math.min(...axisValues))*.08);
+    const lo=Math.max(0,Math.min(...axisValues)-pad),hi=Math.min(1,Math.max(...axisValues)+pad);
     const values=rows.map(r=>signal(r[pass]));
-    const peak=Math.max(.00001,...values)*1.1;
-    const low=Math.min(0,...values)*1.1;
+    const yPad=Math.max(.00001,(Math.max(...values)-Math.min(...values))*.12);
+    const peak=optical?Math.max(...values)+yPad:Math.max(.00001,...values)*1.1;
+    const low=optical?Math.max(0,Math.min(...values)-yPad):Math.min(0,...values)*1.1;
     const x=v=>left+(v-lo)/(hi-lo)*(right-left);
     const y=v=>bottom-((v-low)/(peak-low))*(bottom-top);
-    if(opt.min_return>0)draw("rect",{x:left,y:top,width:x(opt.min_return)-left,height:bottom-top,fill:"#422e23",opacity:.45});
+    if(axisFloor>0)draw("rect",{x:left,y:top,width:x(axisFloor)-left,height:bottom-top,fill:"#422e23",opacity:.45});
     for(let i=0;i<=3;++i){
         const value=low+(peak-low)*i/3;
         draw("line",{x1:left,x2:right,y1:y(value),y2:y(value),stroke:line});
@@ -706,23 +852,23 @@ function renderTradeoff(){
     const ticks=width<420?2:4;
     for(let i=0;i<=ticks;++i){
         const value=lo+(hi-lo)*i/ticks;
-        label(x(value),bottom+17,(100*value).toFixed(1)+"%",i===ticks?"end":"middle");
+        label(x(value),bottom+17,useWlr?fixed(value,3):(100*value).toFixed(1)+"%",i===ticks?"end":"middle");
     }
-    label((right+left)/2,205,"Internal return");
-    if(opt.min_return>0){
-        const limit=x(opt.min_return);
+    label((right+left)/2,205,horizontal);
+    if(axisFloor>0){
+        const limit=x(axisFloor);
         draw("line",{id:"return-line",x1:limit,x2:limit,y1:top,y2:bottom,stroke:gold,"stroke-dasharray":"4 3"});
-        label(limit,13,"Min "+percentLabel(opt.min_return),limit>width/2?"end":"start",gold);
+        label(limit,13,"Min "+(useWlr?fixed(axisFloor,4):percentLabel(axisFloor)),limit>width/2?"end":"start",gold);
     }
     // Use the same pass for every point. The table and selection readout
     // show the latest measurement, including any denser recheck.
     rows.sort((a,b)=>Number(a.eligible)-Number(b.eligible));
     for(const row of rows){
-        const m=row[pass],cx=x(constrainedReturn(m,opt)),cy=y(signal(m));
+        const m=row[pass],cx=x(axisValue(m)),cy=y(signal(m));
         if(row.id===item.selected)draw("circle",{cx,cy,r:8,fill:"none",stroke:gold,"stroke-width":2});
-        const description="#"+row.id+" · "+pct(constrainedReturn(m,opt))+" return · "+fixed(signal(m),5)+" "+metric+
+        const description="#"+row.id+" · "+(useWlr?fixed(m.optics.wlr,5)+" WLR":pct(constrainedReturn(m,opt))+" return")+" · "+fixed(signal(m),5)+" "+metric+
             (row.rejection?" · "+row.rejection:"");
-        const point=row.eligible?draw("circle",{cx,cy,r:4.6,fill:accent,stroke:"#10120f",class:"choice",
+        const point=row.eligible?draw("circle",{cx,cy,r:4.6,fill:optical&&(pass==="metrics"?row.pareto:row.confirmed_pareto)?gold:accent,stroke:"#10120f",class:"choice",
             tabindex:0,role:"button","aria-label":description,"aria-pressed":row.id===item.selected,"data-cut":row.id}):
             draw("path",{d:"M"+(cx-3)+" "+(cy-3)+"l6 6m0 -6l-6 6",stroke:"#d7a58d","stroke-width":1.6,fill:"none",class:"excluded"});
         const title=document.createElementNS(svg.namespaceURI,"title");
@@ -746,6 +892,7 @@ function renderTradeoff(){
         const margin=100*(constrainedReturn(metrics,opt)-opt.min_return);
         metricList("trade-summary",[
             [metric,fixed(signal(metrics),5)],
+            ...(useWlr?[["WLR",fixed(metrics.optics.wlr,5)]]:[]),
             [opt.limit_scope==="worst"?"Lowest return":"Internal return",pct(constrainedReturn(metrics,opt))],
             opt.min_return>0?["Above minimum","+"+fixed(margin,3)+" pp"]:["Minimum return","Off"]
         ]);
@@ -756,6 +903,8 @@ function renderTradeoff(){
     }
 }
 const percentLabel=x=>Number((100*x).toFixed(6))+"%";
+$("trade-x").addEventListener("change",renderTradeoff);
+$("trade-metric").addEventListener("change",renderTradeoff);
 $("trade-pass").addEventListener("change",renderTradeoff);
 if(typeof ResizeObserver!=="undefined"){
     const resizePlot=new ResizeObserver(()=>renderTradeoff());
@@ -795,6 +944,14 @@ function updateComparison(){
     };
     const points=x=>fixed(100*x,2)+" pp";
     add("Score",a[score],b[score],x=>fixed(x,5));
+    if(b[pass].optics){
+        const u=a[pass].optics,v=b[pass].optics;
+        add("WLR",u.wlr,v.wlr,x=>fixed(x,5));
+        add("WLR standard error",u.wlr_se,v.wlr_se,x=>fixed(x,5));
+        add("Forward >6.4 mm",u.forward,v.forward,pct,points);
+        add("Index-only spread",u.index_forward,v.index_forward,pct,points);
+        add("Lowest forward",u.min_forward,v.min_forward,pct,points);
+    }
     if(b[pass].fluorescence){
         const fa=a[pass].fluorescence,fb=b[pass].fluorescence;
         add("UV off · Y",fa.uv_off_brightness,fb.uv_off_brightness,x=>fixed(x,5));
@@ -832,9 +989,10 @@ function showCandidates(){
     const opt=item.report.optimization,mode=$("show-cuts").value;
     const moving=Boolean(item.report.performance.rocking?.transitions);
     $("col-motion").hidden=!moving;
+    $("col-wlr").hidden=$("col-spread").hidden=!opt.wlr_samples;
     const paired=Boolean(item.report.performance.fluorescence);
     for(const key of ["glow","lift","loss"])$("col-"+key).hidden=!paired;
-    const rows=opt.candidates.filter(r=>mode==="rejected"?!r.eligible:r.eligible&&(mode==="front"?r.pareto:mode==="checked"?r.confirmation:true));
+    const rows=opt.candidates.filter(r=>mode==="rejected"?!r.eligible:r.eligible&&(mode==="front"?r.pareto:mode==="confirmed-front"?r.confirmed_pareto:mode==="checked"?r.confirmation:true));
     rows.sort((a,b)=>a.rank-b.rank||a.id-b.id);
     const body=$("candidate-body");
     body.replaceChildren();
@@ -860,6 +1018,7 @@ function showCandidates(){
         if(floorValue<opt.min_return)value.className="under-limit";
         row.append(value,cell("td",fixed(metrics?.fire,5)));
         if(moving)row.append(cell("td",pct(metrics?.rocking?.motion)));
+        if(opt.wlr_samples)row.append(cell("td",fixed(metrics?.optics?.wlr,5)),cell("td",pct(metrics?.optics?.forward)));
         const maxWindow=metrics?Math.max(metrics.window,metrics.worst_window):null;
         for(const [v,limit] of [[opt.limit_scope==="worst"?metrics?.rocking?.max_extinction:metrics?.extinction,opt.max_extinction],[maxWindow,opt.max_window]]){
             const td=cell("td",pct(v));
@@ -893,8 +1052,15 @@ function showSearch(item){
     $("search-title").textContent=opt.feasible+" of "+opt.candidates.length+" cuts feasible";
     $("search-summary").textContent=r.cut+" · "+r.material+" · "+r.render.light+" · "+r.render.elevation+"° elevation · "+opt.objective+" · "+r.compute.backend.toUpperCase()+" "+r.compute.precision+" · "+opt.candidates.filter(c=>c.pareto).length+" on the Pareto frontier · "+opt.paths.toLocaleString()+" spectral paths";
     $("trade-pass").options[1].disabled=!opt.candidates.some(c=>c.confirmation);
-    if(item.selected===undefined)$("trade-pass").value="metrics";
+    if(item.selected===undefined){
+        $("trade-pass").value="metrics";
+        $("trade-metric").value=opt.objective==="wlr"?"wlr":"forward";
+        $("trade-x").value=opt.objective==="wlr"?"return":"wlr";
+    }
     const notes=[];
+    if(opt.wlr_samples)notes.push(opt.candidates.filter(c=>c.confirmed_pareto).length+" on the rechecked frontier · "+
+        opt.wlr_paths.toLocaleString()+" WLR paths · "+opt.optical_pixels.toLocaleString()+" map pixels · CPU double. "+
+        "The table shows the latest pass. Frontiers compare candidates within a single pass.");
     if(r.performance.rocking){
         const arc=r.performance.rocking;
         notes.push(arc.panes.length+" panes per cut · "+pct(opt.risk)+" worst-case weight · "+
@@ -931,7 +1097,7 @@ function canApply(item,row){
     const guarded=item.report.performance.rocking||request.study.frames||request.study.lights||opt.min_return||request.study["min-return"]||opt.max_contrast_loss<1||
         opt.max_extinction<1||opt.max_window<1||request.study["max-extinction"]<1||request.study["max-window"]<1||
         opt.culet_span||opt.lower_half_span||request.study["culet-span"]||request.study["lower-half-span"]||
-        opt.weights.glow||opt.weights.lift||hasGlowGoal(request.study);
+        opt.wlr_samples||usesOptics()||opt.weights.glow||opt.weights.lift||hasGlowGoal(request.study);
     return !guarded||item.key===signature(request);
 }
 function applyDesign(original,inspect=false){
@@ -950,6 +1116,8 @@ function applyDesign(original,inspect=false){
     if(inspect){
         $("study-quality").value="quick";
         $("measure-grid").value="2";
+        const optical=(row.confirmation||row.metrics)?.optics;
+        $("optics").value=optical?"on":"off";
         if(Number($("frames").value)===3)$("frames").value=7;
         $("tolerance-angle").value=$("tolerance-ratio").value=0;
     }
@@ -1142,7 +1310,9 @@ function configureArc(){
     $("study-camera").disabled=moving;
     if(moving)$("study-camera").value="face";
     $("risk-controls").hidden=$("risk-hint").hidden=workspace!=="optimize"||count===1;
-    $("tolerance-controls").hidden=workspace!=="analyze";
+    $("tolerance-controls").hidden=$("measure-optics").hidden=workspace!=="analyze";
+    $("min-wlr-field").hidden=$("min-dispersion-field").hidden=workspace!=="optimize";
+    $("optics-budget").hidden=!usesOptics();
     $("arc-help").hidden=count===1;
     $("pane-count").textContent=count===1?"Single view":count+" panes per cut";
     if(workspace==="optimize")$("study-quality").options[0].textContent=(moving?"20":"32")+" px · 16 spp";
@@ -1152,6 +1322,7 @@ function stopPlayback(){
     if(playTimer!==null)clearInterval(playTimer);
     playTimer=null;
     $("rock-play").textContent="Play";
+    $("paper-play").textContent="Play";
 }
 function pane(){
     const item=studyReports.analyze;
@@ -1169,6 +1340,8 @@ function pane(){
         " · extinction "+pct(p.extinction)+" · window "+pct(p.window)+(p.frame?
         " · motion "+pct(p.motion)+" · colour Δu′v′ "+fixed(p.colour_change,5)+" · flash "+pct(p.flash_area)+
         " · "+p.matched_facets+" shared facets":" · first pane");
+    const optical=item.report.performance.optics?.views[p.axis*arc.frames+p.frame];
+    if(optical)$("rock-current").textContent+=" · forward >6.4 mm "+pct(optical.forward)+" · index only "+pct(optical.index_forward);
     $("rock-prev").disabled=p.frame===0;
     $("rock-next").disabled=p.frame===arc.frames-1;
 }
@@ -1245,8 +1418,192 @@ function constrainedReturn(m,opt){
 }
 
 
+// Match the confirmed grid and refinement winners in the release study.
+// The older "rock-" shortcuts continue to replay the fire-only study.
+let paperStones={};
+function installStones(rows){
+    paperStones=rows||{};
+    for(const [id,d] of Object.entries(paperStones)){
+        const suffix=d.spot_s!==undefined?" · Fig. 1":"";
+        $("paper-stone").append(new Option(id+" · "+d.carats.toFixed(2)+" ct"+suffix,id));
+    }
+}
+$("paper-stone").addEventListener("change",()=>{
+    if($("paper-stone").value)loadPaper("paper-rd01",$("paper-stone").value);
+    else $("stone-note").hidden=true;
+});
+function matchStone(g){
+    if(g.girdle_facets!==64)return;
+    return Object.keys(paperStones).find(key=>{
+        const d=paperStones[key];
+        return ["crown","pavilion","star","girdle","culet","table","lower_half"].every(k=>
+            Math.abs(d[k]-g[k]*(k==="crown"||k==="pavilion"?1:100))<1e-6);
+    });
+}
+const multiCuts={
+    oec:{grid:[.465,41,40.5,.02,.60],refined:[.475,41.75,40.5,.02,.60]},
+    round:{grid:[.54,36,41.4,0,.75],refined:[.53,36.75,41.4,0,.75]}
+};
+const paperPresets=["paper-gia","paper-sasian","paper-rd01","paper-aperture","paper-oec","paper-round"];
+function loadPaper(preset,stoneID="RD01"){
+    if(studyBusy)return;
+    const key=preset.slice(6), native=key==="oec"||key==="round";
+    const rd=key==="rd01",aperture=key==="aperture",stone=paperStones[stoneID];
+    $("paper-stone").value=rd?stoneID:"";
+    $("stone-note").hidden=!rd;
+    if(rd)$("stone-note").textContent="Starting from "+stoneID+" · "+(stoneID==="RD01"?"5.4868 mm estimated from mass.":"6.5 mm comparison diameter.")+
+        " Editing proportions changes the model.";
+    const cut=key==="oec"?"old-european":"round";
+    const [table,crown,pavilion,culet,lower]={
+        rd01:rd?[stone.table/100,stone.crown,stone.pavilion,stone.culet/100,stone.lower_half/100]:[],aperture:[.53,34.5,40.7,0,.8],
+        gia:[.56,34,40.5,.005,.75],sasian:[.53,34.5,40.7,0,.8],
+        oec:multiCuts.oec.refined,round:multiCuts.round.refined
+    }[key];
+    const values={...cutDefaults[cut],cut,material:"diamond",fluorescence:"off",mode:"beauty",
+        birefringence:"off",diameter:6.5,table,crown,pavilion,culet,"lower-half":lower,
+        seed:42,yaw:native?25:0,"paper-profile":native?"native":rd?"gia":aperture?"sasian":key,"paper-star":rd?stone.star:50,
+        "paper-lower":"center","paper-model":"figure","paper-pupil":aperture?64:0,"paper-lens":50,
+        "paper-tilt":native?8:15,"paper-axes":native?2:1,"paper-frames":7};
+    if(rd){values.diameter=stoneID==="RD01"?5.4868:6.5;values.girdle=stone.girdle/100}
+    if(aperture)values["paper-width"]=96;
+    if(aperture||rd)values["paper-frames"]=1;
+    for(const [k,v] of Object.entries(values))$(k).value=v;
+    synchronizePhysics();synchronizeCompute();showWorkspace("literature");
+}
+for(const key of paperPresets)$(key).addEventListener("click",()=>loadPaper(key));
+function paperRequest(p){
+    const profile=$("paper-profile").value,study={profile,"spread-model":$("paper-model").value};
+    if(+$("paper-pupil").value){
+        study["pupil-samples"]=+$("paper-pupil").value;
+        study["lens-mm"]=+$("paper-lens").value;
+    }
+    for(const k of ["samples","width","frames","axes","tilt"])study[k]=Number($("paper-"+k).value);
+    if(study.frames===1)study.axes=1;
+    if(profile!=="native"){
+        study.star=Number($("paper-star").value)/100;
+        study["lower-reference"]=$("paper-lower").value;
+    }
+    const keys=["cut","diameter","table","crown","pavilion","culet","girdle","lower-half",
+                "material","fluorescence","seed","threads","yaw"];
+    return {parameters:Object.fromEntries(keys.map(k=>[k,p[k]])),study};
+}
+function configurePaper(){
+    const native=$("paper-profile").value==="native";
+    $("paper-star-field").hidden=native;
+    $("lower-choice").hidden=native;
+    const vertex=!native&&$("paper-lower").value==="vertex";
+    $("vertex-note").hidden=!vertex;
+    if(vertex){
+        const effective=+$("lower-half").value*(1-+$("culet").value/Math.cos(Math.PI/8));
+        $("vertex-note").textContent="Effective centre length "+pct(effective)+". Changing the culet will also move the lower tips. GIA’s 1998 definition uses the centre.";
+    }
+    $("paper-lens").disabled=!+$("paper-pupil").value;
+    $("paper-axes").disabled=$("paper-tilt").disabled=$("paper-frames").value==="1";
+    const ok=["round","old-european"].includes($("cut").value)&&Number($("diameter").value)<=25&&
+        $("material").value==="diamond"&&$("fluorescence").value==="off";
+    $("paper-note").textContent=ok?
+        (native?"Uses the exact Render geometry. ":"The reference builder uses the sidebar proportions and the star length above. ")+
+        ($("paper-model").value==="figure"?"519/521 nm × 113. The scale was fitted to Fig. 19. ":
+        $("paper-model").value==="index"?"519/521 nm scaled by the diamond index difference. ":"420/620 nm with the original angular approximation. ")+
+        (+$("paper-pupil").value?"Four extra face-up images use a simulated pinhole dome, up to 144 px. This adds CPU time.":"The sidebar yaw sets the first axis."):
+        "Choose a clear round or Old European diamond up to 25 mm and switch fluorescence off, or load a preset above.";
+    $("study-run").disabled=studyBusy||!ok;
+    for(const key of paperPresets)$(key).disabled=studyBusy;
+    $("paper-stone").disabled=studyBusy;
+}
+function sameProfile(r,table,crown,pavilion,culet,lower){
+    const g=r.geometry;
+    return g.girdle_facets===64&&g.diameter===6.5&&g.girdle===.03&&g.star===.5&&
+        g.table===table&&g.crown===crown&&g.pavilion===pavilion&&g.culet===culet&&g.lower_half===lower;
+}
+function paperPane(){
+    const item=studyReports.literature;
+    if(!item)return;
+    const r=item.report,d=r.literature,i=Number($("paper-axis").value)*d.frames+Number($("paper-frame").value);
+    const v=d.sasian2007[i];
+    $("paper-angle").textContent="Axis "+fixed(v.yaw,1)+"° · tilt "+(v.tilt>0?"+":"")+fixed(v.tilt,2)+"°";
+    for(const k of ["aset","forward","reverse","rings","sectors","vfi"]){
+        const file=(k==="vfi"?"":"paper-"+i+"-")+k+".png";
+        $("paper-"+k+"-save").href=$("paper-"+k).src="/study/"+item.id+"/"+file;
+        $("paper-"+k+"-save").download="GemTrace-"+file;
+    }
+    metricList("paper-bands",[["Brilliance · red",pct(v.middle)],["Low · green",pct(v.low)],["High · blue",pct(v.high)],
+        ["Leakage · grey",pct(v.leakage)],["Scan sector",pct(v.radial.reduce((a,b)=>a+b,0))],["Eye spread > 6.4 mm",pct(v.forward[3])]]);
+    $("paper-compare").textContent=sameProfile(r,.53,34.5,40.7,0,.8)&&v.tilt===0?
+        "Published face-up areas · red 67.0%, green 7.2%, blue 20.5%, leakage 5.3% (Sasián et al., Fig. 9).":
+        "Red is the share drawing from 45–75° elevation. Maps uses the energy of all paths, so its percentages can differ.";
+    if(v.unresolved)$("paper-compare").textContent+=" Unresolved (magenta) "+pct(v.unresolved)+".";
+    $("model-explain").textContent=d.spread_model==="legacy"?"Direct 420/620 nm angular separation using the v0.11 approximation.":
+        "519/521 nm separation × "+fixed(d.scale,3)+(d.spread_model==="figure"?" (Fig. 19 calibration).":" (Sellmeier index ratio).")+
+        " Index-only estimate above 6.4 mm at the eye "+pct(v.index_forward)+", at the source "+pct(v.index_reverse)+".";
+    const body=$("paper-fire");body.replaceChildren();
+    ["≤ 2.0 mm","2.0–4.2 mm","4.2–6.4 mm","> 6.4 mm","Unpaired"].forEach((name,j)=>{
+        const tr=document.createElement("tr");
+        tr.append(cell("td",name),cell("td",pct(j===4?v.invalid_forward:v.forward[j])),
+            cell("td",pct(j===4?v.invalid_reverse:v.reverse[j])));
+        body.append(tr);
+    });
+}
+function showPaper(r,base){
+    stopPlayback();
+    const d=r.literature,w=d.gia1998,f=d.gia2001;
+    $("paper-results").hidden=false;
+    $("paper-csv").href=base+"views.csv";
+    metricList("paper-summary",[["Weighted return",fixed(w.wlr,5)],["Sampling SE",fixed(w.standard_error,5)],
+        ["DCLR proxy · rel.",fixed(f.dclr_proxy,3)],["v0.11 proxy · rad",fixed(f.legacy_proxy,3)]]);
+    const ref=sameProfile(r,.56,34,40.5,.005,.75)?"GIA reference WLR ≈ 0.283. ":"";
+    $("paper-reference").textContent=ref+w.samples.toLocaleString()+" D65 paths · "+r.geometry.girdle_facets+
+        " girdle faces · "+pct(r.geometry.star)+" stars. The new proxy uses flux-dependent width and a fixed visibility threshold. Each proxy has its own scale.";
+    if(d.lower_reference==="vertex"){
+        $("paper-reference").textContent+=" Vertex sensitivity · "+pct(d.lower_input)+" of the distance to the vertex means "+
+            pct(r.geometry.lower_half)+" of the distance to the centre.";
+    }
+    const stoneID=matchStone(r.geometry);
+    if(stoneID){
+        const stone=paperStones[stoneID];
+        const relative=3.58*f.dclr_proxy/47.7343894762034;
+        $("paper-reference").textContent+=" "+stoneID+" · GIA calculated WLR "+fixed(stone.wlr,3)+
+            " and DCLR "+fixed(stone.dclr,2)+". On the same reference scale GemTrace estimates "+fixed(relative,2)+" DCLR.";
+        if(stone.spot_s!==undefined)$("paper-reference").textContent+=" Fig. 1 photo · diffuse display Y "+
+            fixed(stone.diffuse_y,3)+" and spot saturation "+pct(stone.spot_s)+
+            ". These image measurements use the inner 90% radius and have different units from GIA’s scores.";
+    }
+    $("flare-save").href=base+"spots.csv";
+    $("flare-note").textContent=f.photograph.spots.toLocaleString()+" peak spots · 2920 K · 203 mm dome. The simulated lamp and D65 scoring use different spectra.";
+    $("lens-results").hidden=!d.aperture;
+    $("lens-grid").replaceChildren();
+    if(d.aperture){
+        const p=d.aperture;
+        $("lens-note").textContent=p.lens_mm+" mm lens · "+p.samples+" samples per pupil · "+p.width+" px. "+
+            "Sasián Fig. 50 uses photographs. These are simulations with assumed pinhole geometry and normalized exposure.";
+        for(const stop of p.stops){
+            const a=document.createElement("a"),im=new Image();
+            a.download="GemTrace-f"+stop+".png";a.href=im.src=base+"f"+stop+".png";
+            im.alt="Gem at f/"+stop;a.append(im,"f/"+stop);$("lens-grid").append(a);
+        }
+    }
+    $("paper-frame").max=d.frames-1;$("paper-frame").value=(d.frames-1)/2;
+    $("paper-play").disabled=$("paper-frame").disabled=d.frames===1;
+    const axis=$("paper-axis");axis.replaceChildren();
+    for(let a=0;a<d.axes;++a)axis.append(new Option("Axis "+(a+1),a));
+    axis.disabled=d.axes===1;
+    paperPane();
+}
+$("paper-frame").addEventListener("input",()=>{stopPlayback();paperPane()});
+$("paper-axis").addEventListener("change",paperPane);
+$("paper-play").addEventListener("click",()=>{
+    if(playTimer!==null){stopPlayback();return}
+    const slider=$("paper-frame");stepDirection=1;
+    $("paper-play").textContent="Pause";
+    playTimer=setInterval(()=>{
+        if(Number(slider.value)===Number(slider.max))stepDirection=-1;
+        if(Number(slider.value)===0)stepDirection=1;
+        slider.value=Number(slider.value)+stepDirection;paperPane();
+    },340);
+});
 function studyRequest(){
     const p=params();
+    if(workspace==="literature")return paperRequest(p);
     if(workspace==="maps"){
         return {parameters:Object.fromEntries(mapControls.map(k=>[k,p[k]])),
             study:{camera:$("map-camera").value,fov:Number($("map-fov").value),size:Number($("map-size").value),
@@ -1256,6 +1613,10 @@ function studyRequest(){
         "probe-nm":Number($("probe-nm").value),turn:Number($("turn").value),tilt:Number($("tilt").value)};
     const frames=Number($("frames").value);
     if(frames>1)Object.assign(study,{frames,axes:Number($("axes").value),camera:"face"});
+    if(usesOptics()){
+        if(workspace==="analyze")study.optics=true;
+        for(const k of ["wlr-samples","dispersion-width"])study[k]=Number($(k).value);
+    }
     if($("lights").value)study.lights=$("lights").value;
     if(workspace==="analyze"){
         study["probe-grid"]=Number($("measure-grid").value);
@@ -1270,6 +1631,8 @@ function studyRequest(){
         for(const k of searchFields)study[k]=$(k).disabled?0:Number($(k).value);
         for(const k of ["max-extinction","max-window"])study[k]=Number($(k).value)/100;
         study["min-return"]=Number($("min-return").value)/100;
+        if(Number($("min-wlr").value))study["min-wlr"]=Number($("min-wlr").value);
+        if(Number($("min-dispersion").value))study["min-dispersion"]=Number($("min-dispersion").value)/100;
         study.objective=$("objective").value;
         if(study.objective==="custom")study.weights=weights.map(k=>Number($("w-"+k).value));
     }
@@ -1284,7 +1647,7 @@ function signature(request){
 }
 function markStudy(){
     if(workspace==="render")return;
-    if(workspace==="maps")describeMaps();else configureArc();
+    if(workspace==="literature")configurePaper();else if(workspace==="maps")describeMaps();else configureArc();
     const item=studyReports[workspace];
     const stale=item && item.key!==signature(studyRequest());
     $("study-stale").hidden=!stale;
@@ -1307,12 +1670,13 @@ function showWorkspace(name){
     describe();
     $("render-panel").hidden=name!=="render";
     $("study").hidden=name==="render";
-    for(const k of ["render","analyze","optimize","maps"])$("tab-"+k).setAttribute("aria-pressed",String(name===k));
+    for(const k of ["render","analyze","optimize","maps","literature"])$("tab-"+k).setAttribute("aria-pressed",String(name===k));
     $("study-run").disabled=false;
     if(name==="render"){render("preview");return}
     const search=name==="optimize",maps=name==="maps";
     $("map-controls").hidden=!maps;
-    $("measurement-controls").hidden=maps;
+    $("paper-controls").hidden=name!=="literature";
+    $("measurement-controls").hidden=maps||name==="literature";
     $("measure-grid-field").hidden=search;
     $("search-controls").hidden=!search;
     $("study-model").textContent=maps?"CPU · double precision":"380–780 nm · linear light";
@@ -1322,6 +1686,12 @@ function showWorkspace(name){
         "Compare candidate cuts under a fixed view or across a series of angles and lights. Applying a result sets the searched cut parameters and previews the result in beauty mode at your Render camera angle.":
         "Measure the selected stone and lighting with matched spectral renders. The directional maps use a separate scalar probe.";
     $("study-run").textContent=maps?"Render maps":search?"Optimize cut":"Measure cut";
+    if(name==="literature"){
+        $("study-model").textContent="CPU · double precision";
+        $("study-title").textContent="Diamond optics benchmarks";
+        $("study-intro").textContent="Measure diffuse weighted return and normal-incidence fire, then tilt the stone under a 250 mm observer. Presets load the sidebar proportions. Changing geometry mode alone keeps them.";
+        $("study-run").textContent="Run benchmarks";
+    }
     for(const full of Array.from($("study-quality").options).slice(3)){
         if(search&&full.selected)$("study-quality").value="standard";
         full.hidden=full.disabled=search;
@@ -1334,7 +1704,7 @@ function showWorkspace(name){
 }
 function showReport(){
     const item=studyReports[workspace];
-    $("map-results").hidden=$("analysis-results").hidden=$("search-results").hidden=true;
+    $("paper-results").hidden=$("map-results").hidden=$("analysis-results").hidden=$("search-results").hidden=true;
     $("study-export").hidden=!item;
     markStudy();
     if(!item)return;
@@ -1345,6 +1715,7 @@ function showReport(){
         $("map-results").hidden=false;
         return showMapLayer();
     }
+    if(workspace==="literature")return showPaper(item.report,base);
     if(workspace==="optimize")return showSearch(item);
     const r=item.report,m=r.performance,g=r.geometry;
     $("analysis-results").hidden=false;
@@ -1352,6 +1723,14 @@ function showReport(){
     $("analysis-source").textContent=r.cut+" · "+r.material+" · "+r.render.light+" · "+r.render.elevation+"° elevation · "+r.render.width+" px · "+r.render.spp+" spp · "+r.compute.backend.toUpperCase()+" "+r.compute.precision+" · "+fixed(g.nominal_carat_estimate)+" ct · "+fixed(g.height_mm,2)+" mm deep";
     for(const key of ["beauty","window","return"]){
         $(key+"-link").href=$(key+"-map").src=base+key+".png";
+    }
+    $("optics-panel").hidden=!m.optics;
+    if(m.optics){
+        const v=m.optics;
+        metricList("optics-metrics",[["WLR",fixed(v.wlr,5)],["Standard error",fixed(v.wlr_se,5)],
+            ["Forward >6.4 mm",pct(v.forward)],["Lowest forward",pct(v.min_forward)],["Index-only spread",pct(v.index_forward)]]);
+        $("optics-summary").textContent=v.samples.toLocaleString()+" D65 paths · "+v.views.length+" views at "+
+            v.width+" px · 250 mm eye · CPU double. Applies to nominal geometry only.";
     }
     $("uv-panel").hidden=!m.fluorescence;
     if(m.fluorescence){
@@ -1391,7 +1770,7 @@ function busyStudy(on){
     $("study-stop").hidden=$("study-bar").hidden=!on;
     $("study-run").disabled=on;
     markStudy();
-    for(const k of ["render","analyze","optimize","maps"])$("tab-"+k).disabled=on;
+    for(const k of ["render","analyze","optimize","maps","literature"])$("tab-"+k).disabled=on;
 }
 async function studyPoll(serial,phase,id,key){
     if(serial!==studySerial)return;
@@ -1425,6 +1804,7 @@ async function studyPoll(serial,phase,id,key){
 async function startStudy(){
     if(studyBusy||workspace==="render")return;
     if(workspace==="optimize"&&!checkGlow())return;
+    stopPlayback();
     const fields=document.querySelectorAll("aside input[type=number], #study input[type=number]");
     for(const field of fields){
         if(field.disabled||field.closest("[hidden]"))continue;
@@ -1457,7 +1837,7 @@ async function stopStudy(){
     }catch(e){studyError(e.message)}
     busyStudy(false);
 }
-for(const name of ["render","analyze","optimize","maps"])$("tab-"+name).addEventListener("click",()=>showWorkspace(name));
+for(const name of ["render","analyze","optimize","maps","literature"])$("tab-"+name).addEventListener("click",()=>showWorkspace(name));
 $("study-run").addEventListener("click",startStudy);
 $("study-stop").addEventListener("click",stopStudy);
 $("study").addEventListener("input",markStudy);
@@ -1483,6 +1863,8 @@ for(const button of document.querySelectorAll("[data-view]"))button.addEventList
 let drag=null;const stage=$("stage");stage.addEventListener("pointerdown",event=>{if(event.button!==0)return;drag={x:event.clientX,y:event.clientY,yaw:Number($("yaw").value),elevation:Number($("elevation").value)};stage.setPointerCapture(event.pointerId);stage.classList.add("dragging")});stage.addEventListener("pointermove",event=>{if(!drag)return;$("yaw").value=((drag.yaw-(event.clientX-drag.x)*.35)%360).toFixed(1);$("elevation").value=Math.max(-89,Math.min(89,drag.elevation+(event.clientY-drag.y)*.3)).toFixed(1);describe()});function endDrag(){if(!drag)return;drag=null;stage.classList.remove("dragging");schedule()}stage.addEventListener("pointerup",endDrag);stage.addEventListener("pointercancel",endDrag);stage.addEventListener("keydown",event=>{const arrows={ArrowLeft:[-5,0],ArrowRight:[5,0],ArrowUp:[0,5],ArrowDown:[0,-5]};if(!arrows[event.key])return;event.preventDefault();const [dy,de]=arrows[event.key];$("yaw").value=(Number($("yaw").value)+dy)%360;$("elevation").value=Math.max(-89,Math.min(89,Number($("elevation").value)+de));schedule()});
 function loadOecFire(preset){
     if(studyBusy)return;
+    const multi=preset.startsWith("multi-");
+    if(multi)preset=preset.replace("multi-","rock-");
     const settings={...cutDefaults["old-european"],cut:"old-european",diameter:6.5,
         table:.465,crown:41,pavilion:40.5,culet:.06,"lower-half":.50,seed:42,
         material:"diamond",mode:"beauty",fluorescence:"off",light:"studio",background:"dark",
@@ -1490,7 +1872,8 @@ function loadOecFire(preset){
         "light-softness-mode":"auto",illuminant:"auto","absorption-scale":1,
         analyzer:"none","source-polarizer":"none",birefringence:"off",
         "study-camera":"face","study-quality":"standard","probe-nm":550,tilt:8,turn:10,
-        objective:"fire",steps:3,confirm:10,"min-carat":0,"max-depth-mm":0,
+        objective:multi?"multi":"fire",optics:"off","min-wlr":0,"min-dispersion":0,
+        "wlr-samples":16384,"dispersion-width":64,steps:3,confirm:10,"min-carat":0,"max-depth-mm":0,
         "table-span":.065,"crown-span":3,"pavilion-span":1.5,"culet-span":.04,"lower-half-span":.10,
         "min-return":75,"max-extinction":2,"max-window":1,"max-contrast-loss":100};
     Object.assign(settings,{observer:0,"observer-opacity":1,frames:"1",axes:"1",lights:"",
@@ -1519,6 +1902,13 @@ function loadOecFire(preset){
         "table-span":.015,"crown-span":.75,"pavilion-span":.25,"culet-span":.01,"lower-half-span":.06},
         preset==="oec-open"?{table:.53,crown:38,culet:.06,"lower-half":.50}:
             {table:.475,crown:38.75,culet:.02,"lower-half":.40});
+    if(multi&&(replay||preset.endsWith("-local"))){
+        const design=multiCuts[preset.startsWith("rock-round")?"round":"oec"];
+        const [table,crown,pavilion,culet,lower]=replay?design.refined:design.grid;
+        Object.assign(settings,{table,crown,pavilion,culet,"lower-half":lower},
+            replay?{optics:"on","wlr-samples":524288,"dispersion-width":256}:
+                {"wlr-samples":65536,"dispersion-width":96});
+    }
     for(const [key,value] of Object.entries(settings))$(key).value=value;
     $("dispersion").checked=$("polarization").checked=true;
     $("restore-inline").hidden=true;
@@ -1526,6 +1916,7 @@ function loadOecFire(preset){
 }
 for(const k of oecPresets)$(k).addEventListener("click",()=>loadOecFire(k));
 async function startView({preset,values,compare}={}){
+    if(paperPresets.includes(preset))return loadPaper(preset);
     if(oecPresets.includes(preset))return loadOecFire(preset);
     if(preset==="pride"||preset==="pride-side"){
         showWorkspace("maps");
@@ -1554,7 +1945,7 @@ async function startView({preset,values,compare}={}){
     }
     await render("preview");
 }
-(async()=>{try{const response=await fetch("/api/config");const config=await response.json();defaults=config.defaults;cutDefaults=config.cut_defaults||{};uniaxialMaterials=new Set(config.uniaxial_materials||[]);for(const k of [...numeric,...enums])$(k).value=defaults[k];$("preview-spp").value=defaults["preview-spp"];$("spp").value=defaults.spp;$("resolution").value=defaults.width;$("light-softness-mode").value=defaults["light-softness"]==="auto"?"auto":"custom";if(defaults["light-softness"]!=="auto")$("light-softness").value=defaults["light-softness"];$("polarization").checked=defaults.polarization==="on";configureCompute(config.compute||{});await startView(config.startup);poll()}catch(e){error(e.message)}})();
+(async()=>{try{const response=await fetch("/api/config");const config=await response.json();defaults=config.defaults;installStones(config.paper_stones);cutDefaults=config.cut_defaults||{};uniaxialMaterials=new Set(config.uniaxial_materials||[]);for(const k of [...numeric,...enums])$(k).value=defaults[k];$("preview-spp").value=defaults["preview-spp"];$("spp").value=defaults.spp;$("resolution").value=defaults.width;$("light-softness-mode").value=defaults["light-softness"]==="auto"?"auto":"custom";if(defaults["light-softness"]!=="auto")$("light-softness").value=defaults["light-softness"];$("polarization").checked=defaults.polarization==="on";configureCompute(config.compute||{});await startView(config.startup);poll()}catch(e){error(e.message)}})();
 </script>
 </body>
 </html>

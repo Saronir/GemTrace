@@ -14,5 +14,5 @@ inline Vec3 uv(Vec3 v) {
 }
 Measurement measure_view(const Mesh&,const Material&,const RenderConfig&,const ProbeSettings&,
                          const std::function<void(int)>&,std::vector<bool>& mask,bool sweep,
-                         const Performance* cached=nullptr);
+                         const Performance* cached=nullptr,RenderResult* frozen=nullptr);
 } // namespace gemtrace::detail

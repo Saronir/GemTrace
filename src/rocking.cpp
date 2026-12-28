@@ -119,8 +119,10 @@ void accumulate(Performance& dst,const Performance& src,double w) {
 Measurement measure(const Mesh& mesh,const Material& material,const RenderConfig& c,
                     const ProbeSettings& s,const std::function<void(int)>& progress,const FrameWriter& writer) {
     std::vector<bool> mask;
-    if(s.frames<1||s.frames>25||s.frames%2==0||(s.axes!=1&&s.axes!=2)||(s.axes>1&&s.frames==1))
-        throw std::invalid_argument("Use 1 or 3..25 odd frames and one or two axes for rocking");
+    if(s.frames<1||s.frames>33||s.frames%2==0||(s.axes!=1&&s.axes!=2)||(s.axes>1&&s.frames==1))
+        throw std::invalid_argument("Use 1 or 3..33 odd frames and one or two axes for rocking");
+    if(s.signal_writer && s.frames<3)
+        throw std::invalid_argument("Linear signal export requires at least three rocking frames");
     if(!s.ensemble())return detail::measure_view(mesh,material,c,s,progress,mask,true);
     validate_render_config(c);
     if(s.frames>1&&(c.elevation_deg!=89.9||!(s.tilt_deg>=.1*(s.frames/2) && s.tilt_deg<=60)))
@@ -158,9 +160,10 @@ Measurement measure(const Mesh& mesh,const Material& material,const RenderConfig
             for(std::size_t k=0;k<rigs.size();++k,++index) {
                 view.light=rigs[k];
                 const bool reference=!axis && i==midpoint && !k;
+                RenderResult frozen;
                 auto pane=detail::measure_view(mesh,material,view,s,[&](int p){
                     if(progress)progress((index*100+p)/count);
-                },mask,reference,k?&cached:nullptr);
+                },mask,reference,k?&cached:nullptr,s.signal_writer?&frozen:nullptr);
                 const auto& film=pane.beauty;
                 if(!index){backend=film.backend;precision=film.precision;device=film.device_id;}
                 if(backend!=film.backend||precision!=film.precision||device!=film.device_id)
@@ -169,6 +172,13 @@ Measurement measure(const Mesh& mesh,const Material& material,const RenderConfig
                 if(!k) {
                     cached=m;
                     facets.emplace(mesh,bvh,view,mask);
+                }
+                if(s.signal_writer) {
+                    const auto& reference_rgb=view.dispersion_scale!=0?frozen.linear_rgb:film.linear_rgb;
+                    for(std::size_t pixel=0;pixel<mask.size();++pixel)if(mask[pixel]) {
+                        s.signal_writer(index,pixel,facets->labels[pixel],xyz(film.linear_rgb[pixel]),
+                                        xyz(reference_rgb.at(pixel)));
+                    }
                 }
                 auto signals=facets->read(film);
                 Pane item{rigs[k],axis,i,tilt,view.yaw_deg,view.elevation_deg,

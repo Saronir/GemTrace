@@ -1,5 +1,43 @@
 # Cut optimization
 
+## Four optical objectives
+
+The `multi` preset gives each target 25 parts out of 100. `wlr` and `dispersion` select the corresponding single objectives. With `multi` the CLI defaults to three frames. With a custom motion weight, specify `--frames` explicitly. For a short search use
+
+```bash
+build/gemtrace optimize --objective multi --cut old-european --material diamond \
+  --table .465 --crown 41 --pavilion 40.5 --culet .02 --lower-half .60 \
+  --table-span .01 --crown-span .75 --pavilion-span .25 --steps 3 \
+  --frames 3 --tilt 8 --axes 2 --yaw 25 --turn 0 --risk .25 \
+  --lights studio,soft-window,stripboxes --observer 15 --observer-opacity .75 \
+  --min-return .70 --max-extinction .08 --max-window .01 \
+  --width 20 --spp 16 --confirm 3 --output results/quick.json
+```
+
+| Target | Quantity before scaling | Half-credit value k |
+| --- | --- | ---: |
+| WLR | [D65-weighted crown return](literature.md) over diffuse incidence, once per geometry | 0.25 |
+| Forward dispersion | Fraction of all projected hits whose 519/521 nm separation, scaled by 113, exceeds 6.4 mm at the eye | 0.15 |
+| Scene fire | Luminance-weighted chromaticity change in paired spectral renders | 0.010 |
+| Motion | Relative luminance change on facets visible in adjacent panes of a single light and axis | 0.10 |
+
+The optimizer uses the fitted Fig. 19 multiplier. The partner ray must follow the same finite facets. Unpaired rays remain in the denominator. `optics.index_forward` and the per-view values use the index-based factor 108.857 instead. The report can rescore the saved cuts with this alternative. It keeps the original eligibility and sampled set. See [dispersion assumptions](literature.md#primary-light-paths-dispersion-and-scans).
+
+For spread, fire and motion, let `x = (1 − risk) × mean + risk × minimum`. Motion uses transitions, fire uses all panes and spread uses each direction once per axis regardless of light count. The centre belongs to each axis. WLR has no viewing angle. The score is the weighted mean of `x / (x + k)`. The fixed half-credit values are preferences, chosen to keep the four scales comparable across searches. They are independent of the candidate set, and they do not approximate a grading formula. For backward compatibility, searches without WLR or spread weights keep their original motion utility. A floor alone does not change the score.
+
+For a 40/20/30/10 WLR/spread/fire/motion split, replace `--objective multi` with `--weights 0,0,0,30,0,0,0,0,0,0,0,0,10,40,20`. The last three fields are motion, WLR and forward spread. The previous 10-, 12- and 13-value forms still work. Only positive weights enter Pareto comparisons. `pareto` uses the surviving grid. `confirmed_pareto` uses eligible rechecks only. The search remeasures the baseline and a weighted shortlist, so the second frontier is conditional on those choices.
+
+### Independent floors and cost
+
+- `--min-wlr .22` tests the WLR estimate directly on the grid and at confirmation. It does not subtract a confidence interval. `--min-dispersion .15` requires at least 15% forward spread, using the mean or the weakest view with `--limit-scope worst`. Equality passes. The separate `--min-return` limit tests the monochromatic probe. The worst direct window always includes the tilt sweep.
+- `--wlr-samples 16384 --dispersion-width 64` are the grid defaults. Rechecks use four times the WLR paths, twice the map side, four times the scene samples and a new seed. `wlr_paths` and `optical_pixels` are separate from spectral `paths`. `optical_pixels` counts full map pixels including the background. `performance.optics.views` reports hit counts, leakage, unpaired fraction and spread. Unpaired or leaking rays do not enter the numerator. The denominator includes them.
+- Use `analyze --optics on` for independent checks. The defaults are 131,072 WLR paths and a 144 px map. Include `--frames 7 --axes 2 --turn 0 --lights studio,soft-window,stripboxes` for 42 panes. Select the nominal face-up camera (89.9°), native dispersion and clear round or Old European diamond up to 25 mm with fluorescence off. The half-arc can reach 30°. Both optical protocols run on the CPU in double precision, including for HIP scenes.
+- Use [the validation study](validation-v0.12.0.md) for the full release settings. The [paper comparison](figures.md) quantifies the forward-map disagreement. Point-source DCLR is a separate diagnostic. It is absent from this score.
+
+## Earlier objectives
+
+The [v0.10.0 experiment](validation-v0.10.0.md) scored the two fire-oriented winners under three literature protocols after the search.
+
 The [rocking guide](rocking.md) explains multi-angle and multi-light scoring. The new `motion` preset gives all weight to adjacent facet luminance change. `robust` uses 60% fire, 15% motion, 15% internal return and 10% brightness. Choose views and lights before setting `--risk` or `--limit-scope worst`. Read the [matched OEC and brilliant study](validation-v0.9.0.md) to reproduce both searches.
 
 **Optimize** compares variations of the current procedural cut under the same lighting, material, camera and filters. The score reflects the chosen priorities. It has no gemological grading scale. Read [optical measurements](performance.md) for the definitions of each metric and the limits of the directional model.
@@ -123,7 +161,7 @@ Invalid candidate geometries and constraint violations are recorded. The startin
 
 ## Scoring
 
-Scores are weighted means of up to thirteen quantities, with larger values preferred. Default weights and the soft scales for brightness, fire and colour are design choices. You can change the weights in **Custom weights** or with `--weights`. The table order is the CLI order. Positive weights enable an objective for Pareto comparison. At least one must be positive.
+Scores are weighted means of up to fifteen quantities, with larger values preferred. Default weights and the soft scales for brightness, fire and colour are design choices. You can change the weights in **Custom weights** or with `--weights`. The table order is the CLI order. Positive weights enable an objective for Pareto comparison. At least one must be positive.
 
 | Component | Quantity scored | Balanced | Return | Fire | Window | Sparkle | Colour |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |

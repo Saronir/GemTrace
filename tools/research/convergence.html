@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GemTrace / Spectral convergence</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#15323b;--green:#007762;--rust:#ad4d23;--line:#d8e1df;--muted:#465e66}
+body{margin:0;color:var(--ink);background:#f5f6f1;font:15px/1.55 system-ui,sans-serif}
+main,header>div{width:min(1150px,94%);margin:auto}header{padding:28px 0;background:#0e3239;color:#fff;border-bottom:4px solid #dca85d}
+h1,h2{font:normal 34px/1.14 Georgia,serif;letter-spacing:-.02em;margin:10px 0 12px}
+h1{font-size:clamp(36px,5vw,56px)}header p{max-width:840px;color:#e2f4ef;margin:10px 0}
+nav{display:flex;gap:22px;flex-wrap:wrap}nav a{color:#ffd697;text-underline-offset:5px;font-size:14px}
+.k,h3{font:bold 12px/1.45 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;margin:0;color:var(--green)}.k{color:#f6ce94}
+article{border-radius:12px;background:#fff;border:1px solid var(--line);margin-top:18px;padding:24px;min-width:0}
+.row,.inputs{display:flex;align-items:center;gap:13px;flex-wrap:wrap;justify-content:space-between}.inputs{justify-content:flex-start;align-items:end}
+label{font-size:13px;color:var(--muted);display:block}button,select,input{font:inherit;font-weight:540;color:var(--ink);background:white;padding:8px 12px;border:1px solid #bdcdcc;border-radius:7px;max-width:100%}select,input{display:block;margin-top:5px}
+select,button,summary{cursor:pointer}button:hover{border-color:var(--green)}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ecb36b}
+button.go{background:var(--green);border:none;color:white}button:disabled{opacity:.55}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:22px}.grid>div{min-width:0}
+small,.small,footer{font-size:13px;color:var(--muted)}p{max-width:94ch}
+.caption{border-left:4px solid #deab5e;background:#f9f4e9;padding:13px 16px;margin:16px 0;max-width:none}
+.scroll{overflow:auto}table{width:100%;white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums;border-collapse:collapse}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right}th{font-size:12px;background:#eef4f2}td:first-child,th:first-child{text-align:left}
+svg{width:100%;display:block}svg text{font:13px system-ui,sans-serif;fill:var(--ink)}
+.key{font-size:13px;display:flex;flex-wrap:wrap;gap:13px}.key span:before{content:"";background:var(--c);display:inline-block;margin-right:5px;height:9px;width:9px;border-radius:50%}
+summary{margin-top:14px;font-weight:600}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+.livegrid{display:flex;gap:16px;flex-wrap:wrap;margin:18px 0}figure{margin:0;flex:1;min-width:120px}canvas{image-rendering:pixelated;background:#102d36;width:100%;max-width:238px;display:block}figcaption{font-size:13px;color:var(--muted);margin:6px 0}
+footer{padding:22px 0 36px}#feedback{color:var(--green);font-weight:600}
+@media(max-width:810px){.grid{grid-template-columns:1fr}article{padding:15px}.inputs{align-items:stretch}.inputs>label{flex:1 1 132px}select{width:100%}h2{font-size:28px}}
+</style></head>
+<body><header><div><div class="k" id="tag"></div><h1>How many rays are enough?</h1>
+<p>Hold the cut, camera and illumination fixed. Change only the spectral draw, then change the entire random sequence. See how noise affects colour, apparent movement and cut selection.</p>
+<nav><a id="refinement" href="/refinement" hidden>Spatial, angular &amp; spectral study ↗</a><a href="#response">Convergence</a><a href="#stationary">Stationary controls</a><a href="#live" id="liveLink">Live test</a><a href="#optimization">Optimizer repeats</a></nav></div></header>
+<main>
+<article id="response">
+<div class="row"><h3>01 / Spectral sampling</h3><span class="small" id="totals"></span></div>
+<h2>Sampling error and nonlinear scores</h2>
+<div class="inputs">
+<label>Fixed case<select id="case"></select></label>
+<label>Response<select id="metric"><option value="motion">Facet motion</option><option value="fire">Scene fire</option><option value="brightness">Linear brightness</option><option value="extinction">Extinction</option></select></label>
+<label>Absolute tolerance<input type="number" id="margin" min="0" max="10" step="any"></label>
+<button id="default">Reset margin</button><button id="download">Export curve ↓</button></div>
+<p class="small" id="description"></p>
+<div class="grid"><div><h3>Mean error versus pooled reference</h3><div id="chart"></div><div id="legend" class="key"></div></div>
+<div><h3>Standard deviation across draws</h3><div id="spread"></div><div id="varianceKey" class="key"></div></div></div>
+<p id="decision" class="caption" aria-live="polite"></p><div class="scroll" id="curve"></div>
+<p class="small" id="rate"></p>
+<details><summary>What changed when light was averaged first?</summary>
+<p>Take two independent image sets from the same scene. The pair gap is their average score minus the score of their mean linear XYZ images. In a linear measurement the two operations agree. A sign or size change with budget is a diagnostic of estimator nonlinearity.</p>
+<div class="scroll" id="gaps"></div>
+<p class="small">The pooled gap repeats the comparison using all primary images at one budget. The reference uses a separate higher-budget pool. A finite reference can still contain bias.</p></details>
+<details><summary>How stable is the reference?</summary>
+<p id="refCheck"></p>
+<div class="scroll" id="pools"></div><p class="small">Each row uses all subsets of a given size, averaging XYZ first. The range describes overlapping subsets. It is not a confidence interval. The sweep always uses the original pooled reference.</p></details>
+</article>
+<article id="stationary"><h3>02 / Null experiment</h3><h2>How much motion appears in a still stone?</h2>
+<p id="stillCase"></p>
+<div class="grid"><div><div id="still"></div><div class="key" id="stillKey"></div></div>
+<div><p>Hold each of the three camera poses still. Compare an image with itself, then change just the wavelength draw, then use a new exposure with independent random numbers.</p>
+<p>The main rocked score shares the camera seed across adjacent poses. The table also shows what happens with independent exposures across poses. The stationary statistic averages three fixed-pose comparisons. These have different dependence structures. Subtracting the stationary score would not generally recover true motion.</p></div></div>
+<div id="controls" class="scroll"></div>
+<p class="small">Null fire compares two estimates of the same dispersive image. Scene fire compares dispersive and fixed-index images. A positive null value can come entirely from sampling.</p>
+</article>
+<article id="live" hidden><h3>03 / Local CPU experiment</h3><h2>Repeat three exposures</h2>
+<p>Use the selected case above. The local renderer evaluates three poses and both dispersion settings at 24 × 24. The preview shows the centre pose in linear Y and its absolute differences, all on a common scale.</p>
+<div class="inputs"><label>Paths per pixel<select id="spp"><option>8</option><option>32</option><option>128</option><option>512</option></select></label>
+<label>Experiment seed<input id="seed" type="number" min="0" max="2147483647" value="15012026"></label>
+<button class="go" id="run">Run stationary test</button><button id="saveLive" hidden>Save raw Y ↓</button></div>
+<p id="feedback" role="status"></p><div class="livegrid" id="images"></div><div class="scroll" id="result"></div></article>
+<article id="optimization"><div class="row"><h3>04 / Independent searches</h3><label>Design domain<select id="family"><option value="oec">Old European</option><option value="round">Modern brilliant</option></select></label></div>
+<h2>Do the selected cuts hold up?</h2><p id="optNote"></p>
+<div class="scroll" id="method"></div>
+<div class="grid"><div><h3>Utility by independent block</h3><div id="blocks"></div><div class="key" id="methodsKey"></div></div>
+<div><p class="caption" id="contrast"></p><p id="swaps"></p><p class="small">Each point represents a fresh optimization and held-out test. Matched methods share the test scenarios within a block. Utility rankings ignore feasibility for this diagnostic.</p></div></div>
+<details><summary>Paired differences and selected designs</summary><div class="scroll" id="effects"></div><div class="scroll" id="picks"></div></details></article>
+<article><h3>05 / Interpretation</h3>
+<h2>Which uncertainty is measured?</h2><p>Each independent camera seed has two wavelength jitters, A and B. Total SD is the between-seed SD of A. Wavelength SD is the square root of half the average squared A − B difference with the camera and path draws fixed. Finite samples can put this estimate above the total SD. Changing wavelength can change the physical path.</p>
+<p>The left chart shows pointwise 95% percentile intervals for the mean difference to a pooled finite reference. The interval check applies to that mean. It gives no single-render or simultaneous guarantee. The tolerance is a numerical preference. The test holds spatial resolution fixed. It does not measure accuracy against a physical gemstone.</p>
+<details><summary>Executable fingerprint and protocol</summary><pre id="manifest"></pre></details></article>
+<footer>GemTrace · CPU double · linear XYZ · one axis, −8°, face-up, +8° · This report works offline. A live render requires the local viewer.</footer></main>
+<script id="contents" type="application/json">__STUDY__</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),data=JSON.parse($('contents').textContent),s=data.spectral,o=data.optimizers,c=s.protocol,t=__TOKEN__;
+const fmt=(v,n=5)=>v==null?'—':v.toFixed(n),ci=r=>'['+fmt(r.low)+', '+fmt(r.high)+']',names={grid:'Grid subset',random:'Random',nsga2:'NSGA-II'};
+const teal='#007762',rust='#b25229',blue='#3667a1',dark='#213c43',gold='#a37225';
+const labels={fire:'Scene fire',motion:'Facet motion',brightness:'Mean Y',extinction:'Dark fraction'};
+const labelCase=x=>(x.startsWith('oec-')?'Old European':'Modern brilliant')+' · '+x.slice(x.indexOf('-')+1);
+const table=(id,h,rows)=>{$(id).innerHTML='<table><thead><tr>'+h.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>'};
+const legend=(id,x)=>$(id).innerHTML=x.map(a=>'<span style="--c:'+a[1]+'">'+a[0]+'</span>').join('');
+function save(name,txt,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500)}
+function plot(id,x,lines,range=null,band=null,xlabel='Paths per pixel',fromZero=true){
+ const vals=lines.flatMap(v=>v[2]).concat(range?range.flat():[],band==null?[]:[band,-band]);
+ let lo=Math.min(...vals),hi=Math.max(...vals);if(fromZero)lo=Math.min(0,lo);
+ if(lo===hi){hi+=.001;lo-=.001}const pad=(hi-lo)*.10;hi+=pad;if(lo!==0)lo-=pad;
+ const X=i=>83+i*382/(x.length-1),Y=v=>202-181*(v-lo)/(hi-lo),f=v=>Math.abs(v)<1e-11?'0':v.toPrecision(3);
+ let a='<svg role="img" aria-label="'+lines.map(w=>w[0]).join(' and ')+'" viewBox="0 0 500 262">';
+ if(band!=null)a+='<rect x="77" y="'+Y(band)+'" width="395" height="'+(Y(-band)-Y(band))+'" fill="#e1f2e9"/>';
+ for(let i=0;i<=4;i++){const v=lo+i*(hi-lo)/4,y=Y(v);a+='<path d="M77 '+y+' H472" stroke="#d7e2e2"/><text x="69" y="'+(y+4)+'" text-anchor="end">'+f(v)+'</text>'}
+ if(lo<=0&&hi>=0)a+='<path d="M77 '+Y(0)+' H472" stroke="#728d90" stroke-dasharray="4 4"/>';
+ if(range)range.forEach(([low,high],i)=>{let x=X(i);a+='<path d="M'+x+' '+Y(low)+' V'+Y(high)+' m-5 0 h10 M'+(x-5)+' '+Y(low)+' h10" stroke="'+dark+'" stroke-width="1.5"/>'});
+ lines.forEach(([name,col,z])=>{
+ a+='<polyline points="'+z.map((v,i)=>X(i)+','+Y(v)).join(' ')+'" fill="none" stroke="'+col+'" stroke-width="2.3"/>';
+ z.forEach((v,i)=>a+='<circle cx="'+X(i)+'" cy="'+Y(v)+'" r="4" fill="'+col+'"><title>'+name+' · '+x[i]+' · '+fmt(v,7)+'</title></circle>')});
+ x.forEach((v,i)=>{if(i%x.length===0||i===x.length-1||i%Math.ceil(x.length/14)===0)a+='<text x="'+X(i)+'" y="224" text-anchor="middle">'+v+'</text>'});
+ $(id).innerHTML=a+'<text x="272" y="253" text-anchor="middle">'+xlabel+'</text></svg>';
+}
+$('tag').textContent='GemTrace   /   '+data.version+'   /   '+c.profile+'   /   Numerical laboratory';
+$('totals').textContent=s.counts.calls+' spectral arcs · '+(s.counts.paths+o.counts.paths).toLocaleString('en')+' distinct-run spectral paths';
+$('manifest').textContent=JSON.stringify({spectral:c,deep:s.deep,optimizers:o.protocol,bootstrap:data.draws},null,2);
+const cases=[...new Set(s.curves.map(q=>q.case))];
+$('case').innerHTML=cases.map(x=>'<option value="'+x+'">'+labelCase(x)+'</option>').join('');
+let curve=[],lastLive=null;
+function draw(reset=false){
+ const name=$('case').value,k=$('metric').value;
+
+ curve=s.curves.filter(r=>r.case===name&&r.metric===k);const x=curve.map(r=>r.spp);
+ if(reset)$('margin').value=curve[0].margin;
+ const margin=$('margin').valueAsNumber;if(!Number.isFinite(margin)||margin<0||margin>10){$('decision').textContent='Enter a tolerance between 0 and 10.';return}
+ const m=curve[0],r=s.rates.find(q=>q.case===name&&q.metric===k&&q.scale==='sd');
+ $('description').textContent=c.width+' × '+c.width+' pixels · '+m.n+' independent transport seeds per budget · reference '+labels[k]+' = '+fmt(m.ref,6)+' from '+c.reference_count+' images at '+c.reference_spp.toLocaleString('en')+' paths per pixel, pooled before scoring.';
+ plot('chart',x,[['Mean error',teal,curve.map(q=>q.error)]],curve.map(v=>[v.low,v.high]),margin);
+ legend('legend',[['Mean error',teal],['95% interval',dark],['Tolerance','#9fcdb8']]);
+ plot('spread',x,[['Total',blue,curve.map(q=>q.sd)],['Wavelength',rust,curve.map(q=>q.wavelength_sd)]]);
+ legend('varianceKey',[['Total SD',blue],['Wavelength SD',rust]]);
+ const passes=q=>q.low>=-margin&&q.high<=margin,stable=curve.find((q,i)=>curve.slice(i).every(passes));
+ $('decision').textContent=(stable?'From '+stable.spp+' paths per pixel onward, every tested mean-error interval fits the chosen tolerance.':'No tested budget meets the margin through the highest sampled sweep level.')+' The largest tested sweep uses '+x.at(-1)+' paths per pixel. The reference is separate.';
+ table('curve',['Paths / pixel','Mean','Total SD','Wavelength SD','RMSE','Mean error','95% interval','In margin'],curve.map(q=>[q.spp,fmt(q.mean),fmt(q.sd),fmt(q.wavelength_sd),fmt(q.rmse),fmt(q.error),ci(q),passes(q)?'Yes':'No']));
+ $('rate').textContent='Apparent exponent p in SD ∝ N⁻ᵖ = '+fmt(r.exponent,3)+' · bootstrap interval '+ci(r)+'. The fit describes the budgets shown. A dash means too few nonzero estimates.';
+ table('gaps',['Paths / pixel','Mean score','Score after pooling','Pooled gap','Pair gap','Pair gap interval'],curve.map(q=>[q.spp,fmt(q.mean,6),fmt(q.pooled,6),fmt(q.pool_gap,6),fmt(q.pair_gap,6),'['+fmt(q.gap_low,6)+', '+fmt(q.gap_high,6)+']']));
+ const ref=s.reference.find(q=>q.case===name&&q.metric===k);
+ $('refCheck').textContent=s.deep?'Pooling '+s.deep.reference_count+' independent '+s.deep.reference_spp.toLocaleString('en')+'-sample images gives '+fmt(ref.deep,6)+'. Change from the original pooled reference is '+fmt(ref.deep-ref.value,6)+'.':'These results compare subsets of the finite reference.';
+ table('pools',['Paths / pixel per image','Images pooled','Subsets','Mean score','Minimum','Maximum'],s.pools.filter(q=>q.case===name&&q.metric===k).map(q=>[q.spp,q.size,q.pools,...[q.mean,q.minimum,q.maximum].map(v=>fmt(v,6))]));
+ const errRate=s.rates.find(q=>q.case===name&&q.metric===k&&q.scale==='rmse');
+ $('rate').textContent+=' The RMSE exponent is '+fmt(errRate.exponent,3)+' with interval '+ci(errRate)+'.';
+ const val=(n,a,m)=>s.controls.find(q=>q.case===name&&q.spp===n&&q.source===a&&q.metric===m).mean;
+ $('stillCase').textContent=labelCase(name)+' · All positions use a fixed physical stone. Independent comparisons use '+(m.n/2)+' disjoint pairs of seeds per budget.';
+ const cases=[['Rocked',teal,'identity','rocked'],['Still, independent',rust,'independent','stationary'],['Still, wavelength only',blue,'wavelength','stationary']];
+ plot('still',x,cases.map(([n,col,a,b])=>[n,col,x.map(j=>val(j,a,b))]));legend('stillKey',cases);
+ table('controls',['Paths / pixel','Identity','Still, wavelength','Still, independent','Rocked, shared','Rocked, independent','Null fire, wavelength','Null fire, independent'],x.map(n=>[n,...[['identity','stationary'],['wavelength','stationary'],['independent','stationary'],['identity','rocked'],['independent','rocked'],['wavelength','null_fire'],['independent','null_fire']].map(([a,b])=>fmt(val(n,a,b)))]));
+}
+$('download').onclick=()=>{const margin=$('margin').valueAsNumber;if(!Number.isFinite(margin)||margin<0||margin>10){$('margin').focus();return}
+ const rows=curve.map(q=>({...q,margin,inside:+(q.low>=-margin&&q.high<=margin)}));
+ const h=Object.keys(rows[0]);save('convergence-'+$('case').value+'-'+$('metric').value+'.csv',[h,...rows.map(q=>h.map(k=>q[k]))].map(x=>x.join(',')).join('\n'),'text/csv')};
+$('metric').onchange=()=>draw(true);$('case').onchange=()=>{draw(!$('margin').validity.valid||!Number.isFinite($('margin').valueAsNumber));clearLive()};$('default').onclick=()=>draw(true);$('margin').oninput=()=>draw();
+function optimizer(){
+ const f=$('family').value,filter=q=>q.family===f,methods=o.methods.filter(filter),blocks=o.blocks.filter(filter),b=o.protocol.budget;
+ $('optNote').textContent=b[0]+' independent blocks · '+b[1]*b[2]+' proposals per method in each block · '+b[3]+' screening and '+b[4]+' fresh test scenes. The same selected cut is evaluated at 8 and 128 paths per pixel on a fixed 16 × 16 grid.';
+ table('method',['Method','Mean utility','Between-block SD','Screen volume','Fire','Motion','Mean test passes'],methods.map(q=>[names[q.method],fmt(q.score),fmt(q.score_sd),fmt(q.volume),fmt(q.fire),fmt(q.motion),fmt(q.passes,2)+' / '+b[4]]));
+ const colors=[blue,gold,teal],lines=methods.map((q,j)=>[names[q.method],colors[j],blocks.filter(r=>r.method===q.method).map(m=>m.score)]);
+ plot('blocks',Array.from({length:b[0]},(_,i)=>i+1),lines,null,null,'Independent block',false);legend('methodsKey',lines);
+ const p=o.paired.filter(q=>filter(q)&&q.metric==='score'),a=p[0];
+ $('contrast').textContent='NSGA-II minus random search averaged '+fmt(a.delta)+' utility across the independent blocks. The paired 95% interval is '+ci(a)+'. NSGA-II scored higher in '+a.wins+' of '+a.n+' blocks.';
+ const swaps=o.decisions.filter(filter);
+ $('swaps').textContent='The utility leader changed between 8 and 128 paths per pixel in '+swaps.filter(q=>q.low!==q.high).length+' of '+swaps.length+' blocks.';
+ table('effects',['Comparison','Utility difference','Paired SE','95% interval','Wins','Ties'],p.map(v=>[names[v.a]+' − '+names[v.b],fmt(v.delta),fmt(v.se),ci(v),v.wins,v.ties]));
+ table('picks',['Selected design','Train','8 spp','128 spp','Passes','Strict passes'],blocks.map(q=>[q.design,fmt(q.train),fmt(q.low),fmt(q.score),q.passes,q.strict]));
+}
+function clearLive(){lastLive=null;for(const id of ['images','result','feedback'])$(id).replaceChildren();$('saveLive').hidden=true}
+function displayLive(response){
+ lastLive=response;
+ const [a,b,c]=response.arms,limit=Math.max(...response.arms.flatMap(q=>q.center.map(v=>Math.abs(v))),1e-10);
+ const img=[a.center,b.center.map((v,i)=>v==null?null:Math.abs(v-a.center[i])),c.center.map((v,i)=>v==null?null:Math.abs(v-a.center[i]))];
+ $('feedback').textContent=labelCase(response.case)+' · '+response.spp+' paths per pixel · seed '+response.seed+' · common scale 0 to '+fmt(limit,3)+' Y';
+ img.forEach((z,j)=>{
+  const fig=document.createElement('figure'),el=document.createElement('canvas'),cap=document.createElement('figcaption');
+  cap.textContent=['Centre exposure A','|A − B|  ·  wavelength jitter','|A − C|  ·  independent'][j];
+  el.width=el.height=response.width;el.setAttribute('aria-label',cap.textContent);
+  let ctx=el.getContext('2d');z.forEach((v,i)=>{if(v==null)return;const tone=Math.round(255*Math.sqrt(Math.max(0,v)/limit));ctx.fillStyle='rgb('+tone+','+tone+','+tone+')';ctx.fillRect(i%el.width,Math.floor(i/el.width),1,1)});
+  fig.append(el,cap);$('images').append(fig)});
+ table('result',['Exposure','Mean Y','Fire','Motion while rocked','Still versus A'],response.arms.map((q,i)=>[['A · baseline','B · wavelength only','C · independent'][i],fmt(q.brightness),fmt(q.fire),fmt(q.motion),fmt(q.stationary)]));
+ $('saveLive').hidden=false;
+}
+$('saveLive').onclick=()=>save('gemtrace-live.json',JSON.stringify(lastLive,null,2),'application/json');
+$('refinement').hidden=$('live').hidden=$('liveLink').hidden=!t;
+$('run').onclick=async()=>{
+ const name=$('case').value,params={family:name.split('-')[0],light:name.slice(name.indexOf('-')+1),spp:+$('spp').value,seed:$('seed').valueAsNumber};
+ clearLive();$('feedback').textContent='Tracing three paired exposures…';
+ const fields=['run','case','spp','seed'];fields.forEach(key=>$(key).disabled=true);
+ try{
+ const res=await fetch('/api/convergence',{method:'POST',headers:{'Content-Type':'application/json','X-GemTrace-Token':t},body:JSON.stringify(params)});
+ const response=await res.json();if(!res.ok)throw new Error(response.error||'Local render failed');
+ displayLive(response);
+ }catch(e){$('feedback').textContent=e.message}finally{fields.forEach(key=>$(key).disabled=false)}
+};
+$('spp').onchange=clearLive;$('seed').oninput=clearLive;
+$('family').onchange=optimizer;
+draw(true);optimizer();
+</script></body></html>

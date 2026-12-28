@@ -33,6 +33,8 @@ struct MeshStats {
     bool watertight=false, consistently_oriented=false, connected=false, convex=false;
 };
 Mesh make_cut(const std::string& style, const CutParams& params={});
+// Round with a 64-facet girdle and explicit projected star length for paper comparisons.
+Mesh make_paper_round(const CutParams&,double star);
 // Canonical names and the presentation defaults used by the CLI/viewer.
 // make_cut's omitted-parameter form retains its historical generic values.
 std::vector<std::string> cut_names();

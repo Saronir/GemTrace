@@ -25,6 +25,7 @@ import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT / "tools"))
 SPEC = importlib.util.spec_from_file_location("gemtrace_viewer", ROOT / "tools" / "viewer.py")
 viewer = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(viewer)
@@ -262,7 +263,7 @@ class ApiTests(unittest.TestCase):
     def test_config_exposes_new_controls_and_preview_choices(self):
         status, report = self.call("GET", "/api/config")
         self.assertEqual(status, 200)
-        self.assertEqual(report["version"], "0.9.0")
+        self.assertEqual(report["version"], "0.16.0")
         self.assertEqual(report["defaults"]["preview-spp"], 64)
         self.assertEqual(report["options"]["preview-spp"], [24, 64, 128, 256])
         self.assertEqual(report["defaults"]["light-softness"], "auto")
@@ -293,6 +294,38 @@ class ApiTests(unittest.TestCase):
                 self.assertEqual((actual["birefringence"], actual["analyzer"]), ("uniaxial", "45"))
                 self.assertEqual((actual["table"], actual["probe-nm"], actual["turn"]), (.64, 450, 12))
                 self.assertFalse({"quality", "camera", "preview-spp"} & set(actual))
+
+    def test_gia_proportions(self):
+        stones = viewer.paper_stones()
+        self.assertEqual(len(stones), 28)
+        self.assertEqual(sum("spot_s" in stone for stone in stones.values()), 10)
+        for stone in stones.values():
+            parameters = {k.replace("_", "-"): stone[k] / 100 for k in ("table", "girdle", "culet", "lower_half")}
+            parameters.update({k: stone[k] for k in ("crown", "pavilion")})
+            study = {"profile": "gia", "star": stone["star"] / 100}
+            self.assertEqual(self.call("POST", "/api/literature", {"parameters": parameters, "study": study})[0], 202)
+
+    def test_paper_study_settings(self):
+        status, _ = self.call("POST", "/api/literature", {"parameters": {"cut": "old-european"},
+                              "study": {"profile": "native", "frames": 7, "axes": 2, "width": 256}})
+        self.assertEqual(status, 202)
+        name, opts = self.server.manager.calls[-1]
+        self.assertEqual(name, "literature")
+        self.assertEqual(opts["lower-half"], .54)
+        self.assertFalse(set(opts) & {"backend", "light", "spp", "star", "observer"})
+        for key in viewer.PAPER_PRESETS:
+            self.assertEqual(viewer.starting_view(key)["preset"], key)
+
+    def test_paper_study_rejects_incompatible_inputs(self):
+        for params in ({"material": "ruby"}, {"cut": "pear"}, {"fluorescence": "n3"}, {"diameter": 35}):
+            self.assertEqual(self.call("POST", "/api/literature", {"parameters": params})[0], 400)
+        for study in ({"profile": "bad"}, {"star": .50}, {"frames": 2}, {"frames": 1, "axes": 2},
+                      {"axes": True}, {"width": 4000}, {"profile": "gia", "star": .99},
+                      {"lower-reference": "vertex"}, {"lower-reference": "rim"},
+                      {"spread-model": "unknown"}, {"pupil-samples": -1}, {"lens-mm": 35},
+                      {"pupil-samples": 16, "lens-mm": 0}, {"pupil-samples": True},
+                      {"tilt": 0}, {"samples": 1}, {"output": "oops.json"}):
+            self.assertEqual(self.call("POST", "/api/literature", {"study": study})[0], 400)
 
     def test_study_map_api_and_dense_grids(self):
         settings = {"size": 1024, "probe-grid": 8, "probe-nm": 450}
@@ -493,7 +526,7 @@ class UiTests(unittest.TestCase):
         cls.controls = ControlMarkup(cls.html).controls
 
     def test_html_catalog_matches_server_and_version(self):
-        self.assertIn("v0.9.0", self.html)
+        self.assertIn("v0.16.0", self.html)
         for name, values in viewer.ENUMS.items():
             if name == "polarization":
                 continue
@@ -680,6 +713,48 @@ class CliTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         return json.loads(path.read_text())
 
+    def test_four_objective_contract(self):
+        options = {"objective": "multi", "frames": 3, "wlr-samples": 2048, "dispersion-width": 32,
+                   "min-wlr": .20, "min-dispersion": .10}
+        data = {"study": options, "parameters": {"cut": "round", "material": "diamond"}}
+        _, p = viewer.validate_study("optimize", data)
+        self.assertEqual((p["objective"], p["min-wlr"], p["dispersion-width"]), ("multi", .2, 32))
+        for change in ({"frames": 1}, {"min-wlr": -1}, {"min-dispersion": 2}, {"tilt": 31},
+                       {"wlr-samples": 257}, {"dispersion-width": 514}, {"dispersion-width": 32.5}):
+            with self.assertRaises(ValueError):
+                viewer.validate_study("optimize",{**data, "study": {**options, **change}})
+        for change in ({"material":"ruby"}, {"diameter":26}, {"cut":"emerald"}, {"dispersion-scale":0}):
+            with self.assertRaises(ValueError):
+                viewer.validate_study("optimize",{**data,"parameters":{**data["parameters"],**change}})
+        for key in ("wlr", "dispersion"):
+            viewer.validate_study("optimize", {**data, "study":{"objective":key}})
+        viewer.validate_study("optimize", {**data,"study":{"objective":"custom","weights":[0]*13+[1,1]}})
+        _, p = viewer.validate_study("analyze", {**data,"study":{"optics":True}})
+        self.assertEqual(p["optics"],"on")
+        with self.assertRaises(ValueError):
+            viewer.validate_study("analyze", {**data,"study":{"optics":"false"}})
+
+    def test_optical_measurement_parity(self):
+        opts = ("--cut","round","--elevation","89.9","--frames","3","--axes","2","--turn","0",
+                "--lights","studio,office","--wlr-samples","2048","--dispersion-width","32")
+        r = self.study("optimize",*opts,"--objective","multi","--table-span","0","--crown-span","0",
+                       "--confirm","1","--risk",".25")["optimization"]
+        self.assertEqual(len(r["candidates"]),3)
+        main = r["candidates"][0]["metrics"]["optics"]
+        self.assertEqual(len(main["views"]),6)
+        self.assertEqual(main,self.study("analyze",*opts,"--optics","on")["performance"]["optics"])
+        path = self.directory/"four.csv"
+        viewer.write_candidates(path,r)
+        import csv
+        with path.open() as stream:
+            row = next(csv.DictReader(stream))
+        self.assertEqual(float(row["wlr"]),main["wlr"])
+        self.assertEqual(float(row["confirmed_width"]),64)
+        self.assertIn("confirmed_pareto",row)
+        for flags in (("--optics","on","--cut","emerald"),("--wlr-samples","2048"),
+                      ("--optics","on","--material","ruby"),("--optics","on","--dispersion-scale","0")):
+            self.assertNotEqual(self.cli("analyze",*flags,"--output",self.directory/"bad.json").returncode,0)
+
     def test_angular_study_contract(self):
         values = {"parameters": {"observer": 15, "observer-opacity": .75},
                   "study": {"frames": 5, "axes": 2, "quality": "quick", "risk": .25, "limit-scope": "worst",
@@ -687,7 +762,7 @@ class CliTests(unittest.TestCase):
         _, opts = viewer.validate_study("optimize", values)
         self.assertEqual((opts["width"], opts["elevation"], opts["observer"]), (20, 89.9, 15))
         self.assertEqual(opts["weights"].split(","), ["0"]*12+["1"])
-        for bad in ({"frames": 4}, {"frames": 27}, {"frames": True}, {"axes": 1.1}, {"axes": 3},
+        for bad in ({"frames": 4}, {"frames": 35}, {"frames": True}, {"axes": 1.1}, {"axes": 3},
                     {"tilt": .1}, {"lights": "studio,studio"}, {"lights": "studio,"}, {"lights": ["studio"]},
                     {"camera": "current"}, {"risk": 2}, {"limit-scope": "maybe"}, {"tolerance-angle": .5}):
             with self.assertRaises(ValueError):
@@ -1063,10 +1138,10 @@ class CliTests(unittest.TestCase):
     def test_version_help_and_device_report_match_release(self):
         version = self.cli("--version")
         self.assertEqual(version.returncode, 0, version.stderr)
-        self.assertEqual(version.stdout.strip(), "GemTrace 0.9.0")
+        self.assertEqual(version.stdout.strip(), "GemTrace 0.16.0")
         help_text = self.cli("--help")
         self.assertEqual(help_text.returncode, 0, help_text.stderr)
-        self.assertIn("GemTrace 0.9.0", help_text.stdout)
+        self.assertIn("GemTrace 0.16.0", help_text.stdout)
         for flag in ("--light-rotation", "--light-size", "--light-fill", "--light-softness",
                      "--source-polarizer", "--birefringence", "--optic-axis-yaw", "--optic-axis-elevation", "--corner"):
             self.assertIn(flag, help_text.stdout)
@@ -1075,13 +1150,13 @@ class CliTests(unittest.TestCase):
         device_path = self.directory / "devices.json"
         devices = self.cli("devices", "--output", device_path)
         self.assertEqual(devices.returncode, 0, devices.stderr)
-        self.assertEqual(json.loads(device_path.read_text())["version"], "0.9.0")
+        self.assertEqual(json.loads(device_path.read_text())["version"], "0.16.0")
 
     def test_cli_default_preserves_classic_studio_and_requested_auto(self):
         result, path = self.render()
         self.assertEqual(result.returncode, 0, result.stderr)
         report = json.loads(path.read_text())
-        self.assertEqual(report["version"], "0.9.0")
+        self.assertEqual(report["version"], "0.16.0")
         settings = report["render"]
         self.assertEqual(settings["light"], "studio")
         self.assertEqual(settings["background"], "dark")
@@ -1182,6 +1257,44 @@ class CliTests(unittest.TestCase):
         self.assertGreater(report["statistics"]["crystal_extraordinary_segments"], 0)
         self.assertEqual(settings["light"], "dark-field")
         self.assertEqual(report["cut_parameters"]["corner_ratio"], 0.10)
+
+    def test_paper_modes(self):
+        path = self.directory / "paper.json"
+        for method in ("wlr", "dclr", "sasian"):
+            result = self.cli("literature", "--method", method, "--samples", 32768,
+                              "--output", path, "--width", 48, "--images", "off", "--threads", 2)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            info = json.loads(path.read_text())
+            self.assertEqual(info["geometry"]["facets"], 122)
+            self.assertEqual("gia1998" in info["literature"], method == "wlr")
+            self.assertEqual("gia2001" in info["literature"], method == "dclr")
+            self.assertEqual("sasian2007" in info["literature"], method == "sasian")
+        self.assertFalse(list(self.directory.glob("*.png")))
+
+    def test_vertex_reference(self):
+        path = self.directory / "vertex.json"
+        result = self.cli("literature", "--method", "sasian", "--profile", "gia",
+                          "--lower-reference", "vertex", "--culet", .2, "--images", "off",
+                          "--width", 48, "--threads", 2, "--output", path)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        item = json.loads(path.read_text())
+        self.assertAlmostEqual(item["geometry"]["lower_half"], .58764116996)
+        self.assertEqual(item["literature"]["lower_input"], .75)
+
+    def test_paper_validation(self):
+        for args in (("--profile", "native", "--star", ".45"), ("--frames", 6), ("--cut", "pear"),
+                     ("--method", "grade"), ("--material", "ruby"), ("--samples", 257), ("--linear",),
+                     ("--profile", "native", "--lower-half", ".92"), ("--backend", "hip"),
+                     ("--star", .15), ("--frames", 1, "--axes", 2), ("--width", 1025),
+                     ("--lower-reference", "invalid"), ("--profile", "native", "--lower-reference", "vertex"),
+                     ("--lower-reference", "vertex", "--lower-half", 1.1), ("--pupil-samples", 3), ("--lens-mm", 50), ("--pupil-samples", 4, "--images", "off"),
+                     ("--spots", "on", "--method", "wlr"), ("--spread-model", "invalid"),
+                     ("--spread-model", "index", "--method", "dclr"),
+                     ("--diameter", 28), ("--images", "yes"), ("--profile", "other")):
+            path = self.directory / "bad.json"
+            result = self.cli("literature", *args, "--output", path)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(path.exists())
 
     def test_cli_rejects_incompatible_crystal_or_source_filter_requests(self):
         for arguments in (("--source-polarizer", "0", "--polarization", "off"),

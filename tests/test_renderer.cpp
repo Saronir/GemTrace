@@ -69,6 +69,30 @@ int main() {
         require(std::abs(furnace_y-1)<.005,"Clear dielectric fails the equal-energy white-furnace test");
         std::cout<<"PASS white furnace: mean Y="<<furnace_y<<" (expected 1, tolerance 0.005)\n";
 
+        // Control the wavelength stream with a wavelength-independent optical path.
+        // Primary jitter, branch choices and path counters must stay fixed.
+        auto locked=config;
+        locked.spp=32;
+        locked.dispersion_scale=0;
+        const auto original=render(mesh,clear,locked);
+        locked.wavelength_seed=0;
+        const auto independent=render(mesh,clear,locked);
+        require(!bitwise_equal(original,independent),"Spectrum stream override ignored");
+        require(original.stats.primary_hits==independent.stats.primary_hits &&
+                original.stats.surface_hits==independent.stats.surface_hits &&
+                original.stats.tir_events==independent.stats.tir_events &&
+                original.stats.roulette_terminated==independent.stats.roulette_terminated,
+                "Wavelength stream advanced camera or path random numbers");
+        locked.threads=3;
+        require(bitwise_equal(independent,render(mesh,clear,locked)),"Wavelength stream is schedule-dependent");
+        locked.wavelength_seed=1;
+        require(!bitwise_equal(independent,render(mesh,clear,locked)),"Different wavelength draws were identical");
+        locked.backend="hip";
+        bool refused=false;
+        try { validate_render_config(locked); } catch(const std::invalid_argument&) { refused=true; }
+        require(refused,"HIP silently accepted CPU-only independent stream");
+        std::cout<<"PASS independent wavelength stream and fixed camera/path controls\n";
+
         // Fixed per-pixel streams must be unaffected by row scheduling.
         config.threads=3;
         const auto threaded=render(mesh,clear,config);

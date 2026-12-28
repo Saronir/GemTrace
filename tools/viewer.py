@@ -20,17 +20,24 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 import webbrowser
 
+if __package__:
+    from . import camera
+    from .research import dashboard, refinement_view, report as research
+else:
+    import camera
+    from research import dashboard, refinement_view, report as research
+
 
 ROOT = Path(__file__).resolve().parents[1]
 HTML = Path(__file__).with_name("viewer.html")
-VERSION = "0.9.0"
+VERSION = "0.16.0"
 ENUMS = {
     "cut": ["round", "old-european", "emerald", "cushion", "radiant",
             "oval", "pear", "marquise", "asscher", "baguette", "trillion"],
     "material": ["diamond", "yellow-diamond", "blue-diamond", "sapphire", "ruby",
                  "pink-spinel", "grey-spinel", "clear-spinel", "fused-silica",
                  "quartz", "amethyst", "citrine", "smoky-quartz", "calcite",
-                 "moissanite", "emerald", "aquamarine", "peridot", "garnet", "zircon"],
+                 "moissanite", "moissanite-6h", "emerald", "aquamarine", "peridot", "garnet", "zircon"],
     "light": ["soft-window", "light-tent", "stripboxes", "dark-field", "studio", "daylight", "warm", "office", "uniform"],
     "mode": ["beauty", "normals", "pathlength", "leakage", "dolp", "docp"],
     "background": ["dark", "light"],
@@ -84,7 +91,7 @@ for _cut in ("old-european", "round", "cushion", "radiant", "oval", "pear", "mar
     CUT_DEFAULTS[_cut]["lower-half"] = .54 if _cut == "old-european" else .70
 SEARCH_AXES = ("table", "crown", "pavilion", "culet", "lower-half")
 UNIAXIAL_MATERIALS = ("sapphire", "ruby", "quartz", "amethyst", "citrine", "smoky-quartz",
-                      "calcite", "moissanite", "emerald", "aquamarine", "zircon")
+                      "calcite", "moissanite", "moissanite-6h", "emerald", "aquamarine", "zircon")
 # These settings belong to the viewer and must never become renderer flags.
 PREVIEW_SAMPLES = (24, 64, 128, 256)
 VIEWER_DEFAULTS = {"preview-spp": 64}
@@ -96,7 +103,7 @@ RANGES = {
     "elevation": (-89, 89, float), "exposure": (-8, 8, float),
     "seed": (0, 2**32 - 1, int), "diameter": (0.5, 50, float),
     "ratio": (0.6, 3.0, float), "table": (0.2, 0.85, float),
-    "crown": (15, 55, float), "pavilion": (25, 60, float),
+    "crown": (10, 55, float), "pavilion": (25, 60, float),
     "girdle": (0.005, 0.12, float), "culet": (0, 0.25, float), "lower-half": (.25, .90, float), "corner": (0.02, 0.45, float),
     "absorption-scale": (0, 10, float), "dispersion-scale": (0, 2, float),
     "uv-power": (0, 10, float), "visible-scale": (0, 1, float),
@@ -110,6 +117,21 @@ RANGES = {
     "light-fill": (0, 4, float), "light-softness": (0, 1, float),
     "optic-axis-yaw": (-3600, 3600, float), "optic-axis-elevation": (-90, 90, float),
 }
+
+
+def paper_stones():
+    """Join measured proportions and simulated targets to the ten printed photo pairs."""
+    folder = HTML.parent / "reference"
+
+    def records(name):
+        with (folder / name).open(encoding="utf-8") as stream:
+            return {row["id"]: {k: float(v) for k, v in row.items() if k != "id"}
+                    for row in csv.DictReader(stream)}
+
+    stones = records("gia-stones.csv")
+    for key, values in records("gia-photos.csv").items():
+        stones[key].update(values)
+    return stones
 
 
 def validate_request(data):
@@ -191,9 +213,9 @@ def validate_request(data):
     return phase, params
 
 
-STUDIES = ("analyze", "optimize", "maps")
+STUDIES = ("analyze", "optimize", "maps", "literature")
 SEARCH_QUALITY = {"quick": (32, 16), "standard": (40, 32), "fine": (64, 96)}
-OBJECTIVES = ("balanced", "return", "fire", "window", "sparkle", "colour", "glow", "lift", "custom", "motion", "robust")
+OBJECTIVES = ("balanced", "return", "fire", "window", "sparkle", "colour", "glow", "lift", "custom", "motion", "robust", "multi", "wlr", "dispersion")
 METRICS = ("return", "leakage", "glare", "absorbed", "residual", "brightness", "contrast",
            "fire", "scintillation", "chroma", "extinction", "window", "worst_window",
            "interior_pixels", "probe_grid", "paths", "depth_terminated", "seconds")
@@ -202,6 +224,8 @@ METRICS = ("return", "leakage", "glare", "absorbed", "residual", "brightness", "
 UV_METRICS = ("uv_off_brightness", "uv_off_contrast", "uv_off_extinction",
               "delta_y", "delta_p10", "delta_contrast", "delta_extinction", "delta_uv_prime")
 
+
+OPTICAL_METRICS = ("wlr", "wlr_se", "forward", "min_forward", "samples", "width", "index_forward", "spread_model", "scale")
 
 ARC_METRICS = ("motion", "colour_change", "flash_area", "min_return", "min_fire",
                "min_brightness", "max_extinction", "min_motion", "max_contrast_loss")
@@ -216,7 +240,9 @@ def write_candidates(path, result):
                          "objective", "min_return", "max_extinction", "max_window", "grid_rank", "return_margin", "confirmed_return_margin",
                          "max_contrast_loss", *UV_METRICS, *("confirmed_" + k for k in UV_METRICS),
                          "risk", "limit_scope", *("arc_" + k for k in ARC_METRICS),
-                         *("confirmed_arc_" + k for k in ARC_METRICS)])
+                         *("confirmed_arc_" + k for k in ARC_METRICS),
+                         "min_wlr", "min_dispersion", "confirmed_pareto", *OPTICAL_METRICS,
+                         *("confirmed_" + k for k in OPTICAL_METRICS)])
         floor = result["min_return"]
         for row in result["candidates"]:
             def margin(m):
@@ -233,7 +259,10 @@ def write_candidates(path, result):
                                for group in ("metrics", "confirmation") for k in UV_METRICS),
                              result.get("risk", 0), result.get("limit_scope", "mean"),
                              *(row.get(group, {}).get("rocking", {}).get(k)
-                               for group in ("metrics", "confirmation") for k in ARC_METRICS)])
+                               for group in ("metrics", "confirmation") for k in ARC_METRICS),
+                             result.get("min_wlr"), result.get("min_dispersion"), row.get("confirmed_pareto"),
+                             *(row.get(group, {}).get("optics", {}).get(k)
+                               for group in ("metrics", "confirmation") for k in OPTICAL_METRICS)])
 
 
 QUALITY = {"comparison": (80, 192), "quick": (48, 32), "standard": (96, 64), "fine": (160, 192), "reference": (256, 512)}
@@ -270,6 +299,58 @@ def map_settings(p, study):
     return {**opts, "width": size, "height": size, "probe-nm": wavelength, "probe-grid": grid}
 
 
+def paper_settings(p, study):
+    if set(study) - {"profile", "width", "samples", "frames", "tilt", "axes", "star", "spread-model", "pupil-samples", "lens-mm", "lower-reference"}:
+        raise ValueError("Unknown literature control.")
+    if p["cut"] not in ("round", "old-european") or p["diameter"] > 25:
+        raise ValueError("Use a round brilliant or Old European cut up to 25 mm.")
+    if p["material"] != "diamond" or p["fluorescence"] != "off":
+        raise ValueError("Select clear diamond and turn off fluorescence for the paper measurements.")
+    profile = study.get("profile", "native")
+    if profile not in ("native", "gia", "sasian"):
+        raise ValueError("Choose a literature profile.")
+    options = {k: p[k] for k in ("cut", "diameter", "table", "crown", "pavilion", "culet",
+                                 "girdle", "lower-half", "seed", "threads", "yaw")}
+    options["profile"] = profile
+    reference = study.get("lower-reference", "center")
+    if reference not in ("center", "vertex") or (profile == "native" and reference == "vertex"):
+        raise ValueError("Use center, or choose a paper geometry to measure to the culet vertex.")
+    if reference == "vertex" and p["lower-half"] * (1 - p["culet"]/math.cos(math.pi/8)) < .25:
+        raise ValueError("The converted lower-half length is below 25%.")
+    options["lower-reference"] = reference
+    model = study.get("spread-model", "figure")
+    if model not in ("figure", "index", "legacy"):
+        raise ValueError("Unknown dispersion model.")
+    options["spread-model"] = model
+    options["spots"] = "on"
+    pupil = study.get("pupil-samples", 0)
+    lens = study.get("lens-mm", 50)
+    if type(pupil) is not int or pupil not in (0, 16, 64, 128):
+        raise ValueError("Choose a listed pupil sample count.")
+    if type(lens) is not int or lens not in (35, 50, 85) or ("lens-mm" in study and not pupil):
+        raise ValueError("Choose a listed lens and enable the aperture series.")
+    if pupil:
+        options.update({"pupil-samples": pupil, "lens-mm": lens})
+    for key, choices in (("width", (144, 80, 96, 256, 384)), ("samples", (131072, 32768, 524288, 1048576)),
+                         ("frames", (7, 1, 3, 5, 9, 15, 21)), ("axes", (1, 2))):
+        value = study.get(key, choices[0])
+        if type(value) is not int or value not in choices:
+            raise ValueError("Invalid paper " + key)
+        options[key] = value
+    if options["frames"] == 1 and options["axes"] != 1:
+        raise ValueError("Single-view studies need one axis.")
+    if profile == "native" and "star" in study:
+        raise ValueError("Native stars follow the existing cut geometry.")
+    for key, lo, hi, default in (("tilt", .1, 30, 15), ("star", .2, .9, .50)):
+        if key == "star" and profile == "native":
+            continue
+        value = study.get(key, default)
+        if type(value) not in (int, float) or not lo <= value <= hi:
+            raise ValueError("Invalid paper " + key)
+        options[key] = value
+    return options
+
+
 def validate_study(phase, data):
     if phase not in STUDIES or not isinstance(data, dict) or set(data) - {"parameters", "study"}:
         raise ValueError("Expected stone parameters and study controls.")
@@ -277,12 +358,16 @@ def validate_study(phase, data):
     study = data.get("study", {})
     if not isinstance(study, dict):
         raise ValueError("Study controls must be an object.")
+    if phase == "literature":
+        return phase, paper_settings(p, study)
     if phase == "maps":
         return phase, map_settings(p, study)
     bounds = {"probe-grid": (2, 8), "probe-nm": (380, 780), "turn": (0, 180), "tilt": (0.1, 60)}
     controls = {"probe-grid": 2, "probe-nm": 550, "turn": 10, "tilt": 8}
     study = dict(study)
-    bounds.update({"frames": (1, 25), "axes": (1, 2)})
+    bounds.update({"frames": (1, 33), "axes": (1, 2),
+                   "wlr-samples": (256, 16777216), "dispersion-width": (12, 1024)})
+    optics = False
     if "lights" in study:
         lights = study.pop("lights")
         rigs = lights.split(",") if isinstance(lights, str) else []
@@ -290,10 +375,15 @@ def validate_study(phase, data):
             raise ValueError("Choose distinct lighting rigs.")
         controls["lights"] = lights
     if phase == "analyze":
+        optics = study.pop("optics", False)
+        if type(optics) is not bool:
+            raise ValueError("Optics must be a boolean.")
+        if optics:
+            controls["optics"] = "on"
         bounds.update({"tolerance-angle": (0, 5), "tolerance-ratio": (0, .1)})
     choices = {"quality": SEARCH_QUALITY if phase == "optimize" else QUALITY, "camera": ("face", "current")}
     if phase == "optimize":
-        bounds["risk"] = (0, 1)
+        bounds.update({"risk": (0, 1), "min-wlr": (0, 1), "min-dispersion": (0, 1)})
         if "limit-scope" in study:
             scope = study.pop("limit-scope")
             if scope not in ("mean", "worst"):
@@ -314,10 +404,10 @@ def validate_study(phase, data):
         study.pop("objective", None)
         if objective == "custom":
             weights = study.pop("weights", None)
-            if (not isinstance(weights, list) or len(weights) not in (10, 12, 13) or
+            if (not isinstance(weights, list) or len(weights) not in (10, 12, 13, 15) or
                     any(type(w) not in (int, float) or not 0 <= w <= 100 for w in weights) or
                     not any(weights)):
-                raise ValueError("Use 10, 12 or 13 weights from 0 to 100 with at least one positive value.")
+                raise ValueError("Use 10, 12, 13 or 15 weights from 0 to 100 with at least one positive value.")
             controls["weights"] = ",".join(str(w) for w in weights)
         else:
             controls["objective"] = objective
@@ -332,14 +422,14 @@ def validate_study(phase, data):
             controls[key] = value
         else:
             raise ValueError(f"Unknown study parameter: {key}")
-    for key in ("frames", "axes"):
+    for key in ("frames", "axes", "wlr-samples", "dispersion-width"):
         if key in controls:
             if controls[key] != int(controls[key]):
                 raise ValueError(f"{key} must be an integer.")
             controls[key] = int(controls[key])
     frames = controls.get("frames", 1)
     if not frames % 2 or (frames == 1 and controls.get("axes", 1) != 1):
-        raise ValueError("Use 3–25 odd frames for rocking or 1 for a fixed view.")
+        raise ValueError("Use 3–33 odd frames for rocking or 1 for a fixed view.")
     if frames > 1 and (study.get("camera", "face") != "face" or controls["tilt"] < .1*(frames//2)):
         raise ValueError("Rocking needs a face-up camera and steps of at least 0.1°.")
     if controls["probe-grid"] not in (2, 4, 8):
@@ -351,7 +441,7 @@ def validate_study(phase, data):
         if frames > 1 and quality == "quick":
             width = 20
         if frames == 1:
-            if objective in ("robust", "motion") or (objective == "custom" and any(weights[12:])):
+            if objective in ("robust", "motion", "multi") or (objective == "custom" and any(weights[12:13])):
                 raise ValueError("Choose at least 3 frames to score motion.")
             if (controls.get("risk") or controls.get("limit-scope") == "worst") and "lights" not in controls:
                 raise ValueError("Choose multiple lights or angles for risk and worst limits.")
@@ -377,6 +467,21 @@ def validate_study(phase, data):
             span = controls[key + "-span"]
             if p[key] - span < low - 1e-12 or p[key] + span > high + 1e-12:
                 raise ValueError(f"Reduce the {key} span to keep results in the viewer range {low}–{high}.")
+        optics = (objective in ("multi", "wlr", "dispersion") or
+                  (objective == "custom" and any(weights[13:])) or
+                  controls.get("min-wlr", 0) or controls.get("min-dispersion", 0))
+    if optics:
+        if (p["cut"] not in ("round", "old-european") or p["material"] != "diamond" or
+                p["fluorescence"] != "off" or p["dispersion-scale"] != 1 or p["diameter"] > 25 or
+                study.get("camera", "face") != "face" or (frames > 1 and controls["tilt"] > 30)):
+            raise ValueError("Use a face-up clear round or OEC diamond ≤25 mm, normal dispersion, no UV and tilt ≤30°.")
+        if controls.get("wlr-samples", 0) % 8:
+            raise ValueError("WLR samples must be a multiple of eight.")
+        if controls.get("confirm") and (controls.get("wlr-samples", 0) > 4194304 or
+                                        controls.get("dispersion-width", 0) > 512):
+            raise ValueError("Rechecks support up to 4194304 grid samples and 512 px maps.")
+    elif "wlr-samples" in controls or "dispersion-width" in controls:
+        raise ValueError("Enable optical measurement or an optical objective or limit.")
     if study.get("camera", "face") == "face":
         p["elevation"] = 89.9
     p.update(width=width, height=width, spp=spp, mode="beauty")
@@ -462,7 +567,7 @@ class RenderManager:
                 process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                            text=True, errors="replace", bufsize=1, cwd=ROOT)
                 self.process = process
-                self.state["message"] = {"analyze": "Measuring cut", "optimize": "Searching cuts", "maps": "Tracing maps"}.get(phase, "Tracing spectral rays")
+                self.state["message"] = {"analyze": "Measuring cut", "optimize": "Searching cuts", "maps": "Tracing maps", "literature": "Tracing reference metrics"}.get(phase, "Tracing spectral rays")
             lines = []
             for line in process.stdout:
                 lines.append(line.rstrip())
@@ -484,10 +589,45 @@ class RenderManager:
                     return
                 if study:
                     report = json.loads(output.read_text(encoding="utf-8"))
-                    expected = "maps" if phase == "maps" else "performance"
+                    expected = phase if phase in ("maps", "literature") else "performance"
                     if report.get("version") != VERSION or expected not in report:
                         raise ValueError("Rebuild the renderer to match this viewer.")
                     files = {"report.json": output}
+                    if phase == "literature":
+                        data = report["literature"]
+                        if report.get("method") != "all" or len(data["sasian2007"]) != parameters["frames"] * parameters["axes"]:
+                            raise ValueError("Incomplete literature study.")
+                        if data.get("lower_reference", "center") != parameters["lower-reference"]:
+                            raise ValueError("Unexpected lower-half reference.")
+                        if data.get("spread_model") != parameters["spread-model"]:
+                            raise ValueError("Unexpected dispersion model.")
+                        files["spots.csv"] = output.with_name(output.stem + "-spots.csv")
+                        if "aperture" in data:
+                            for stop in data["aperture"]["stops"]:
+                                files[f"f{stop}.png"] = output.with_name(f"{output.stem}-f{stop}.png")
+                        files["vfi.png"] = output.with_name(output.stem + "-vfi.png")
+                        files["views.csv"] = output.with_suffix(".csv")
+                        with files["views.csv"].open("w", newline="", encoding="utf-8") as stream:
+                            for index, row in enumerate(data["sasian2007"]):
+                                values = {"index": index, "wlr": data["gia1998"]["wlr"],
+                                          "lower_reference": data.get("lower_reference", "center"),
+                                          "lower_input": data.get("lower_input", report["geometry"]["lower_half"]),
+                                          "lower_effective": report["geometry"]["lower_half"],
+                                          "dclr_proxy": data["gia2001"]["dclr_proxy"],
+                                          "legacy_proxy": data["gia2001"]["legacy_proxy"],
+                                          "spread_model": data["spread_model"], "scale": data["scale"]}
+                                for k, val in row.items():
+                                    if isinstance(val, list):
+                                        values.update({f"{k}_{i}": x for i, x in enumerate(val)})
+                                    else:
+                                        values[k] = val
+                                if not index:
+                                    writer = csv.DictWriter(stream, fieldnames=list(values))
+                                    writer.writeheader()
+                                writer.writerow(values)
+                                for layer in ("aset", "forward", "reverse", "rings", "sectors"):
+                                    filename = f"paper-{index}-{layer}.png"
+                                    files[filename] = output.with_name(output.stem + "-" + filename)
                     if phase == "maps":
                         for name in ("return", "window", "pride", "aset"):
                             files[name + ".png"] = output.with_name(output.stem + "-" + name + ".png")
@@ -654,17 +794,26 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/":
             document = HTML.read_text(encoding="utf-8").replace("__GEMTRACE_TOKEN__", self.server.token)
             self._send(200, document.encode("utf-8"), "text/html; charset=utf-8")
+        elif path == "/refinement":
+            self._send(200, refinement_view.document(token=self.server.token).encode(), "text/html; charset=utf-8")
+        elif path == "/convergence":
+            self._send(200, dashboard.document(token=self.server.token).encode(), "text/html; charset=utf-8")
+        elif path == "/research":
+            self._send(200, research.document().encode(), "text/html; charset=utf-8")
+        elif path == "/experiments":
+            self._send(200, camera.document(token=self.server.token).encode(), "text/html; charset=utf-8")
         elif path == "/api/config":
             self._json(200, {"version": VERSION, "defaults": {**DEFAULTS, **VIEWER_DEFAULTS},
                              "options": {**ENUMS, "preview-spp": PREVIEW_SAMPLES},
                              "cut_defaults": CUT_DEFAULTS, "uniaxial_materials": UNIAXIAL_MATERIALS,
                              "startup": getattr(self.server, "starting_view", {}),
-                             "compute": self.server.capabilities})
+                             "paper_stones": paper_stones(), "compute": self.server.capabilities})
         elif path == "/api/status":
             self._json(200, self.server.manager.snapshot())
         elif match := re.fullmatch(
             r"/study/([0-9]{1,12})/(report[.]json|(?:beauty|return|window|uv-off|emission|pride|aset)[.]png|"
-            r"(?:facets|panes|candidates)[.]csv|diagram[.]svg|stone[.]obj|pane-[0-9]{1,3}(?:-change)?[.]png|"
+            r"paper-[0-9]{1,2}-(?:aset|forward|reverse|rings|sectors)[.]png|vfi[.]png|f[1-4]0[.]png|"
+            r"(?:facets|panes|candidates|views|spots)[.]csv|diagram[.]svg|stone[.]obj|pane-[0-9]{1,3}(?:-change)?[.]png|"
             r"(?:grid|check)-[0-9]{1,5}(?:-window|-return|-uv-off|-emission)?[.]png)", path
         ):
             filename = match.group(2)
@@ -705,7 +854,13 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Invalid request size.")
             data = json.loads(self.rfile.read(size))
             path = urlsplit(self.path).path
-            if path == "/api/render":
+            if path == "/api/refinement":
+                self._json(200, refinement_view.live(self.server.manager.binary, data))
+            elif path == "/api/convergence":
+                self._json(200, dashboard.live(self.server.manager.binary, data))
+            elif path == "/api/camera":
+                self._json(200, camera.live(self.server.manager.binary, data))
+            elif path == "/api/render":
                 phase, parameters = validate_request(data)
                 job = self.server.manager.start(phase, parameters)
                 self._json(202, {"id": job, "phase": phase})
@@ -730,9 +885,23 @@ def find_binary(requested):
         return candidate
     candidates = [ROOT / "build-hip" / "gemtrace", ROOT / "build" / "gemtrace", ROOT / "build" / "gemtrace.exe",
                   ROOT / "build" / "Release" / "gemtrace.exe", ROOT / "gemtrace"]
+    failures = []
     for candidate in candidates:
-        if candidate.is_file():
-            return candidate.resolve()
+        if not candidate.is_file():
+            continue
+        try:
+            check = subprocess.run([str(candidate), "--version"], capture_output=True,
+                                   timeout=8, check=True, text=True)
+            if check.stdout.strip() == "GemTrace " + VERSION:
+                for message in failures:
+                    print("Skipped " + message, file=sys.stderr)
+                return candidate.resolve()
+            detail = check.stdout.strip()[:80]
+        except (OSError, subprocess.SubprocessError) as exc:
+            detail = str(exc)
+        failures.append(f"{candidate} ({detail})")
+    if failures:
+        raise ValueError(f"Need GemTrace v{VERSION}. Rebuild with make or make hip. Found " + ", ".join(failures))
     raise ValueError("Build GemTrace first, or pass --binary /path/to/gemtrace.")
 
 
@@ -778,12 +947,23 @@ GLOW_SCENES = {
                  uv_power=.30, visible_scale=.45, quantum_yield=.8, exposure=.4,
                  light_fill=0, light_size=1.25),
 }
-OEC_PRESETS = ("rock-oec", "rock-round", "rock-oec-view", "rock-round-view", "rock-oec-local", "rock-round-local", "oec-fire", "oec-refine", "oec-finalist", "oec-open")
-START_PRESETS = (*OEC_PRESETS, "pride", "pride-side", "glow", "lift", *GLOW_SCENES)
+OEC_PRESETS = ("multi-oec", "multi-round", "multi-oec-view", "multi-round-view",
+               "multi-oec-local", "multi-round-local", "rock-oec", "rock-round", "rock-oec-view", "rock-round-view", "rock-oec-local", "rock-round-local", "oec-fire", "oec-refine", "oec-finalist", "oec-open")
+PAPER_PRESETS = ("paper-gia", "paper-sasian", "paper-rd01", "paper-aperture", "paper-oec", "paper-round")
+START_PRESETS = ("refinement", "convergence", "research", "experiments", "tungsten-6h", *PAPER_PRESETS, *OEC_PRESETS, "pride", "pride-side", "glow", "lift", *GLOW_SCENES)
 
 
 def starting_view(name, compare=False):
-    if not name or name in OEC_PRESETS or name in ("pride", "pride-side"):
+    if name == "tungsten-6h":
+        return {"preset": name, "values": {
+            "cut": "round", "material": "moissanite-6h", "birefringence": "uniaxial",
+            "backend": "cpu", "precision": "double", "polarization": "on", "max-depth": 256,
+            "illuminant": "a", "light": "soft-window", "background": "dark", "elevation": 24,
+            "yaw": 25, "exposure": -3.2, "resolution": 512, "spp": 512, "seed": 271,
+        }}
+    if name in ("refinement", "convergence", "research", "experiments"):
+        return {"preset": name}
+    if not name or name in PAPER_PRESETS or name in OEC_PRESETS or name in ("pride", "pride-side"):
         return {"preset": name}
     values = dict(GLOW_SCENES["eclipse" if name in ("glow", "lift") else name])
     if name in ("glow", "lift"):
@@ -799,7 +979,7 @@ def main():
     parser.add_argument("--binary", help="Path to the compiled GemTrace executable")
     parser.add_argument("--port", type=int, default=8765, help="Local HTTP port (default: 8765; 0 chooses a free port)")
     parser.add_argument("--preset", choices=START_PRESETS,
-                        help="Open a rocking or fixed cut study, pride map, fluorescence search or glow experiment")
+                        help="Open spatial, angular and spectral refinement, sampling uncertainty, the research report, a four-objective search, paper benchmark, rocking or fixed cut study, pride map, fluorescence search or glow experiment")
     parser.add_argument("--compare", action="store_true",
                         help="Start a glow experiment with the three UV views in Measure")
     parser.add_argument("--no-browser", action="store_true", help="Print the URL without opening a browser")
@@ -827,6 +1007,8 @@ def main():
             server.server_close()
             parser.error(f"Selected {binary} is v{version}. Rebuild it for v{VERSION} or use --binary to select a matching build.")
         url = f"http://127.0.0.1:{server.server_port}/"
+        if args.preset in ("refinement", "convergence", "research", "experiments"):
+            url += args.preset
         print(f"GemTrace {VERSION} viewer: {url}\nRenderer: {binary}\nPress Ctrl+C to stop.", flush=True)
         if not args.no_browser:
             threading.Timer(0.3, lambda: webbrowser.open(url)).start()

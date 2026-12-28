@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>GemTrace · Rocking study</title>
+<title>GemTrace · Four optical objectives</title>
 <style>
 :root{color-scheme:dark;--bg:#101519;--panel:#182126;--line:#344148;--muted:#a6b6bc;--old:#efc083;--new:#81dbce}
 *{box-sizing:border-box}
@@ -50,11 +50,19 @@ section{margin-top:28px}
 .note{padding-left:13px;border-left:2px solid #657882;margin:16px 0;color:#bdcbd0;font-size:14px}
 footer{border-top:1px solid var(--line);color:var(--muted);margin-top:26px;padding-top:14px;font-size:13px}
 @media(max-width:690px){.grid{grid-template-columns:1fr 1fr}.stones{gap:6px}figure{padding:9px}figure .row{gap:0;display:block}strong{display:block}select,button{padding:8px 6px;font-size:13px}main{width:94%}.rail{gap:5px}#play{min-width:57px}output{width:57px}th,td{font-size:13px;padding:6px 3px}.panel{padding:10px}figcaption,.meta{font-size:12px}#plot{min-height:115px}h2{font-size:21px}}
+#weights input{accent-color:var(--new);display:block;width:95%;margin:12px 0}
+#weights output{float:right;text-align:right;color:white}
+#weights .bar{display:block;height:4px;margin-top:7px;background:#324048;border-radius:3px}
+#weights .bar span{height:100%;display:block;background:currentColor;border-radius:3px}
+#weights table{table-layout:fixed}
+#weights th,#weights td{overflow-wrap:anywhere}
+#pool-pass{max-width:19em}
+#weights .row{margin-bottom:10px}
 </style>
 </head>
 <body>
 <main>
-<header><div class="brand">GEMTRACE &nbsp; / &nbsp; 0.9.0</div><small>Optical study &nbsp; · &nbsp; 27 Dec 2026</small></header>
+<header><div class="brand">GEMTRACE &nbsp; / &nbsp; 0.16.0</div><!--jump--><small>Optical study &nbsp; · &nbsp; 27 Dec 2026</small></header>
 <h1>Old European vs modern brilliant</h1>
 <p id="finding"></p>
 <div class="grid">
@@ -70,10 +78,21 @@ footer{border-top:1px solid var(--line);color:var(--muted);margin-top:26px;paddi
 <div class="rail"><button id="play">Play</button><button id="back" aria-label="Previous angle">−</button><input id="angle" type="range" min="0" max="6" step="1" value="3" aria-label="Viewing angle"><button id="next" aria-label="Next angle">+</button><output id="degrees" for="angle"></output></div>
 <div id="hint" class="meta"></div>
 <div class="panel">
-<div class="row"><h2>Along this arc</h2><select id="metric" aria-label="Plot metric"><option value="fire">Fire · Δu′v′</option><option value="return">Internal return</option><option value="motion">Facet motion</option><option value="flash_area">Flash area</option><option value="brightness">Luminance Y</option><option value="extinction">Extinction</option><option value="window">Direct window</option></select></div>
+<div class="row"><h2>Along this arc</h2><select id="metric" aria-label="Plot metric"><option value="fire">Fire · Δu′v′</option><option value="forward">Forward spread &gt;6.4 mm</option><option value="return">Internal return</option><option value="motion">Facet motion</option><option value="flash_area">Flash area</option><option value="brightness">Luminance Y</option><option value="extinction">Extinction</option><option value="window">Direct window</option></select></div>
 <svg id="plot" viewBox="0 0 850 178" role="img" aria-label="Metric by tilt for the two cuts"></svg>
 <div class="row"><small class="oec" id="read0"></small><small class="round" id="read1"></small></div>
 </div>
+<section id="weights" class="panel" hidden>
+<div class="row"><h2>Which trade-off do you prefer?</h2><label>Spread scale<select id="spread-scale"><option value="figure">Fig. 19 · 113</option><option value="index">Index only · 108.857</option></select></label><button id="without-spread">Omit forward spread</button><button id="equal">Reset weights</button></div>
+<div class="grid" id="sliders"></div>
+<table><thead><tr><th>42-pane utility</th><th class="oec">Old European</th><th class="round">Brilliant</th></tr></thead><tbody id="breakdown"></tbody></table>
+<p class="note" id="lead"></p>
+<div id="weighted-shortlist"><div class="row"><strong>Re-rank within each search</strong>
+<select id="pool-pass" aria-label="Candidate pass"><option value="confirmation">Rechecked cuts only</option><option value="metrics">Surviving grid cuts</option></select></div>
+<div class="stones"><figure id="choice0"></figure><figure id="choice1"></figure></div>
+<p class="meta">This explores previously traced cuts. Changing the weights leaves the films above on the original finalists. Run a new optimization in the viewer to recheck a different shortlist.</p></div>
+<p class="note">The scale above changes the scores and shortlist only. Geometry, original constraints and recorded measurements stay fixed. Weights are relative. Each utility reaches half credit at 0.25 WLR, 15% forward spread, 0.010 scene fire or 10% motion. Before scaling we give the mean 75% weight and the weakest view or transition 25%. WLR is independent of the view.</p>
+</section>
 <section><h2 id="whole">Across the whole study</h2>
 <p id="setup" class="meta"></p>
 <table><thead><tr><th>Measure</th><th class="oec">Old European</th><th class="round">Brilliant</th></tr></thead><tbody id="summary"></tbody></table>
@@ -86,11 +105,13 @@ footer{border-top:1px solid var(--line);color:var(--muted);margin-top:26px;paddi
 <p class="meta">Twelve one-at-a-time checks shift crown and pavilion by ±0.2° or table, culet, girdle and lower halves by ±0.5 percentage points. These coarser checks use 18 panes at 24 × 24 and 32 spp. Ranges cover perturbed designs only.</p>
 <table><thead><tr><th>Check</th><th class="oec">Old European</th><th class="round">Brilliant</th></tr></thead><tbody id="tolerances"></tbody></table>
 </section>
+<!--papers-->
 <section><h2>Reading the measurements</h2>
+<p class="note">WLR weights the diffuse D65 light emerging through the crown by the squared cosine of the exit angle. Spread measures the whole projected area above 6.4 mm at the eye. GemTrace traces 519 and 521 nm through matching facets and multiplies the separation by 113, calibrated on Sasián Fig. 19. The index-only option uses 108.857 from diamond dispersion. Fig. 19 masks low and high directions. Both estimates describe idealized geometry.</p>
 <p class="note">Fire is the luminance-weighted chromaticity change between dispersive and frozen-index renders. The scalar 550 nm return probe excludes first reflections. Extinction is the share of interior pixels at or below one tenth of each pane’s mean luminance.</p>
 <p class="note">Motion compares adjacent views of the same visible facets with the same light and rocking direction. The ratio is the sum of absolute luminance changes divided by the sum of both luminances, weighted by shared projected area. Flash area requires a twofold change and at least 0.10 Y. Smaller steps, low sample counts and hidden facets affect the values. Playback is a sequence of measured views. Its speed is arbitrary.</p>
 </section>
-<footer>GemTrace v0.9.0 · CPU double precision · 6.5 mm clear diamonds · 3% girdle · 15° observer cone at 75% opacity · no fluorescence. The model uses idealized geometry. These results apply to this study and are not a grading report.</footer>
+<footer>GemTrace v0.16.0 · CPU double precision · 6.5 mm clear diamonds · 3% girdle · 15° observer cone at 75% opacity · no fluorescence. The model uses idealized geometry. These results apply to this study and are not a grading report.</footer>
 </main>
 <script type="application/json" id="data">__STUDIES__</script>
 <script>
@@ -128,10 +149,74 @@ function table(id,rows){
         return tr;
     }));
 }
+const scales=[.25,.15,.01,.10],names=["WLR","Forward spread","Scene fire","Facet motion"];
+const sliders=names.map((name,i)=>{
+    const label=document.createElement("label"),number=document.createElement("output"),range=document.createElement("input");
+    range.type="range";range.min=0;range.max=100;range.value=25;range.id="goal"+i;range.setAttribute("aria-label",name+" weight");
+    number.textContent=range.value;number.htmlFor.add(range.id);
+    label.append(number,document.createTextNode(name),range);$("sliders").append(label);
+    range.oninput=()=>{number.textContent=range.value;rankCuts()};
+    return range;
+});
+$("spread-scale").onchange=rankCuts;
+function utility({mean,low,index}){
+    if(index && $("spread-scale").value==="index"){
+        mean=[...mean];low=[...low];mean[1]=index[0];low[1]=index[1];
+    }
+    return mean.map((x,i)=>{const raw=.75*x+.25*low[i];return raw/(scales[i]+raw)});
+}
+function rankCuts(){
+    const enabled=cuts.every(c=>c.m.optics);
+    $("weights").hidden=!enabled;
+    if(!enabled)return;
+    const weights=sliders.map(s=>Number(s.value)),total=weights.reduce((a,b)=>a+b,0);
+    const score=u=>total?u.reduce((s,x,i)=>s+x*weights[i],0)/total:0;
+    const utilityPair=cuts.map(({m})=>utility({
+        index:[m.optics.index_forward??m.optics.forward,Math.min(...m.optics.views.map(v=>v.index_forward??v.forward))],
+        mean:[m.optics.wlr,m.optics.forward,m.fire,m.rocking.motion],
+        low:[m.optics.wlr,m.optics.min_forward,m.rocking.min_fire,m.rocking.min_motion]}));
+    const scores=utilityPair.map(score),rows=$("breakdown");rows.replaceChildren();
+    for(let i=0;i<5;i++){
+        const tr=rows.insertRow();tr.insertCell().textContent=names[i]||"Weighted score";
+        for(let col=0;col<2;col++){
+            const v=i===4?scores[col]:utilityPair[col][i],td=tr.insertCell();
+            td.className=col?"round":"oec";td.textContent=i===4&&!total?"—":f(v,4);
+            const meter=document.createElement("span"),bar=document.createElement("span");
+            meter.className="bar";bar.style.width=100*v+"%";meter.append(bar);td.append(meter);
+        }
+    }
+    $("lead").textContent=!total?"Give at least one metric a positive weight.":Math.abs(scores[0]-scores[1])<.00005?
+        "The two scores agree to within 0.00005.":(scores[0]>scores[1]?"The OEC":"The brilliant")+
+        " leads by "+f(Math.abs(scores[0]-scores[1]),4)+" at these weights. Check the limits below separately.";
+    $("weighted-shortlist").hidden=!total||!cuts.every(c=>c.pool);
+    if($("weighted-shortlist").hidden)return;
+    for(const [i,cut] of cuts.entries()){
+        const rows=cut.pool.filter(x=>x.stage===$("pool-pass").value);
+        const sorted=rows.map(x=>({...x,s:score(utility(x))})).sort((a,b)=>b.s-a.s||a.id-b.id);
+        const best=sorted[0],box=$("choice"+i);box.replaceChildren();
+        if(!best){box.textContent="No eligible rechecks";continue}
+        const title=document.createElement("strong");
+        title.textContent=(i?"Brilliant":"OEC")+" #"+best.id+" · "+f(best.s,4);
+        const desc=document.createElement("p");
+        desc.textContent=pct(best.table)+" table · "+angle(best.crown)+" crown · "+angle(best.pavilion)+" pavilion · "+
+             pct(best.culet)+" culet · "+pct(best.lower_half)+" lower halves";
+        const details=document.createElement("small");details.textContent=rows.length+" eligible · "+
+             (best.id===cut.search.winner_id?"original selection":"different from original selection");
+        box.append(title,desc,details);
+    }
+}
+$("pool-pass").onchange=rankCuts;
+function setWeights(useSpread){
+    sliders.forEach((s,i)=>{s.value=useSpread||i!==1?25:0;s.parentElement.querySelector("output").textContent=s.value});
+    rankCuts();
+}
+$("equal").onclick=()=>setWeights(true);
+$("without-spread").onclick=()=>setWeights(false);
 const pass=m=>m.return>=.70&&m.extinction<=.08&&m.worst_window<=.01;
 function selectPair(){
     stop();cuts=studies[$("pair").value];
     const [a,b]=cuts.map(c=>c.m),r=a.rocking;
+    rankCuts();
     const rigs=[...new Set(r.panes.map(p=>p.light))];
     options("light",rigs.map(k=>[k,title[k]||k]));
     options("axis",Array.from({length:r.axes},(_,i)=>[i,angle(cuts[0].render.yaw+i*90)+" yaw"]));
@@ -146,6 +231,9 @@ function selectPair(){
     $("setup").textContent=rigs.length+" lights × "+r.axes+" arcs × "+r.frames+" angles · "+r.transitions+
         " transitions per cut · "+c.width+" × "+c.height+" px · "+c.spp+" spp · seed "+c.seed+" · yaw "+angle(c.yaw);
     table("summary",[
+        ["Weighted light return",c=>f(c.m.optics?.wlr,5)],["WLR standard error",c=>f(c.m.optics?.wlr_se,5)],
+        ["Index-only spread",c=>pct(c.m.optics?.index_forward)],
+        ["Forward >6.4 mm",c=>pct(c.m.optics?.forward)],["Lowest forward",c=>pct(c.m.optics?.min_forward)],
         ["Mean fire",c=>f(c.m.fire,6)],["Weakest fire",c=>f(c.m.rocking.min_fire,6)],
         ["Internal return",c=>pct(c.m.return)],["Lowest return",c=>pct(c.m.rocking.min_return)],
         ["Mean Y",c=>f(c.m.brightness,4)],["Mean extinction",c=>pct(c.m.extinction)],
@@ -161,14 +249,16 @@ function selectPair(){
         ["Depth",c=>f(c.g.height_mm,3)+" mm"],["Nominal mass",c=>f(c.g.nominal_carat_estimate,3)+" ct"]]);
     $("search").textContent=cuts[0].search?
         "Grid passes · "+cuts.map(c=>c.search.grid_feasible+" / "+c.search.n+" (winner #"+c.search.winner_id+")").join(" and ")+
-        ". The score uses 75% mean fire and 25% lowest fire before scaling. The five leading feasible challengers are checked again with fresh samples. Values above come from a separate denser measurement.":
+        (cuts[0].search.objective==="multi"?". The search gives WLR, forward spread, fire and motion equal weights.":
+        ". The score uses 75% mean fire and 25% lowest fire before scaling.")+" The five leading feasible challengers are checked again with fresh samples. Values above come from a separate denser measurement.":
         $("pair").value.includes("yaw")?"The same selected stones were measured with the starting yaw shifted by 11.25° and a new seed.":"These reference cuts were measured using the same angular sampling as the selected cuts.";
     $("sensitivity").hidden=!cuts[0].tolerance;
     if(cuts[0].tolerance){
         function range(c,k,fmt){const xs=c.tolerance.cases.filter(x=>!x.invalid).map(x=>x[k]);return fmt(Math.min(...xs))+" – "+fmt(Math.max(...xs))}
         table("tolerances",[
             ["Return",c=>range(c,"return",pct)],["Fire",c=>range(c,"fire",x=>f(x,5))],
-            ["Worst window",c=>range(c,"worst_window",pct)],["Within limits",c=>c.tolerance.cases.filter(x=>!x.invalid&&pass(x)).length+" / 12"]]);
+            ["Worst window",c=>range(c,"worst_window",pct)],["Within limits",c=>c.tolerance.cases.filter(x=>!x.invalid&&pass(x)).length+" / "+c.tolerance.cases.filter(x=>!x.invalid).length],
+            ["Invalid geometries",c=>c.tolerance.cases.filter(x=>x.invalid).length]]);
     }
     selectArc();
 }

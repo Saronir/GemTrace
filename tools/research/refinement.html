@@ -1,0 +1,1351 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>GemTrace · Resolution study</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      :root {
+        --ink: #143237;
+        --dim: #496268;
+        --teal: #006f60;
+        --copper: #aa4920;
+        --line: #d4e1dc;
+        --paper: #f3f5f1;
+        --dark: #0d1e25;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          15px/1.52 system-ui,
+          -apple-system,
+          sans-serif;
+      }
+      main,
+      .frame {
+        width: min(1180px, 94%);
+        margin: auto;
+      }
+      header {
+        background: var(--dark);
+        color: #f7faf5;
+        border-bottom: 3px solid #dcaa68;
+      }
+      header .frame {
+        display: flex;
+        align-items: center;
+        gap: 34px;
+        padding: 24px 0;
+        justify-content: space-between;
+      }
+      .heading {
+        max-width: 680px;
+      }
+      h1,
+      h2 {
+        font-family: Georgia, "Times New Roman", serif;
+        font-weight: 400;
+        line-height: 1.1;
+        letter-spacing: -0.025em;
+      }
+      h1 {
+        font-size: clamp(34px, 4vw, 56px);
+        margin: 11px 0 14px;
+      }
+      h2 {
+        font-size: clamp(26px, 3.1vw, 36px);
+        margin: 10px 0;
+      }
+      p {
+        margin: 8px 0 12px;
+      }
+      header p {
+        color: #d4e3e3;
+        max-width: 63ch;
+      }
+      .kicker,
+      h3,
+      .eyebrow {
+        font:
+          700 11.5px/1.5 system-ui,
+          sans-serif;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--teal);
+        margin: 0;
+      }
+      .kicker {
+        color: #f1c789;
+      }
+      header a {
+        color: #f5cd93;
+        margin-right: 20px;
+        text-underline-offset: 4px;
+        font-size: 13px;
+      }
+      .gems,
+      .strip {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+      figure {
+        margin: 0;
+        text-align: center;
+        min-width: 0;
+      }
+      figcaption {
+        font-size: 12px;
+        color: #dbebe7;
+        margin-top: 3px;
+      }
+      canvas {
+        width: 100%;
+        height: auto;
+        display: block;
+        max-width: 178px;
+        image-rendering: pixelated;
+        aspect-ratio: 1;
+      }
+      .gems figure {
+        width: clamp(130px, 15vw, 178px);
+      }
+      article {
+        margin: 18px 0;
+        padding: 24px 26px;
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        min-width: 0;
+      }
+      .row,
+      .controls,
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+      }
+      .row {
+        justify-content: space-between;
+      }
+      nav {
+        gap: 6px;
+        background: #eaf0ec;
+        padding: 5px;
+        border-radius: 9px;
+        width: fit-content;
+      }
+      label,
+      small,
+      .small,
+      footer {
+        font-size: 13px;
+        color: var(--dim);
+      }
+      select,
+      input,
+      button {
+        border: 1px solid #b7cbc5;
+        border-radius: 7px;
+        padding: 8px 11px;
+        background: white;
+        color: var(--ink);
+        font: 550 14px system-ui;
+        max-width: 100%;
+      }
+      input,
+      select {
+        display: block;
+        margin-top: 4px;
+      }
+      input[type="number"] {
+        width: 135px;
+      }
+      button,
+      select,
+      summary {
+        cursor: pointer;
+      }
+      button:hover,
+      select:hover,
+      input:focus {
+        border-color: var(--teal);
+      }
+      button:focus-visible,
+      select:focus-visible,
+      input:focus-visible,
+      summary:focus-visible {
+        outline: 3px solid #e7ad60;
+      }
+      nav button {
+        background: transparent;
+        border-color: transparent;
+      }
+      button[aria-pressed="true"],
+      button.primary {
+        background: var(--teal);
+        border-color: var(--teal);
+        color: white;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: wait;
+      }
+      .controls {
+        align-items: end;
+        margin: 18px 0 11px;
+      }
+      .two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 26px;
+        margin: 20px 0 0;
+      }
+      .two > div {
+        min-width: 0;
+      }
+      svg {
+        width: 100%;
+        display: block;
+        overflow: visible;
+      }
+      svg text {
+        font: 13px system-ui;
+        fill: var(--ink);
+      }
+      .key {
+        display: flex;
+        gap: 14px;
+        flex-wrap: wrap;
+        margin-top: 4px;
+        font-size: 12px;
+        color: var(--dim);
+      }
+      .key span:before {
+        content: "";
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        background: var(--c);
+        border-radius: 50%;
+        margin-right: 5px;
+      }
+      .statement {
+        border-left: 4px solid #c69755;
+        background: #f9f5ec;
+        border-radius: 2px;
+        padding: 12px 16px;
+        margin: 18px 0;
+      }
+      #interpret {
+        font-size: 14px;
+      }
+      .scroll {
+        overflow: auto;
+        margin: 12px 0;
+      }
+      table {
+        white-space: nowrap;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+        width: 100%;
+        font-size: 13px;
+      }
+      td,
+      th {
+        padding: 9px;
+        border-bottom: 1px solid #e1e9e6;
+        text-align: right;
+      }
+      th {
+        background: #edf3f0;
+        font-size: 12px;
+      }
+      tr > :first-child {
+        text-align: left;
+      }
+      tbody tr:hover {
+        background: #f4f8f4;
+      }
+      .yes {
+        font-weight: 700;
+        color: var(--teal);
+      }
+      #results .row {
+        margin-top: 14px;
+      }
+      #arc {
+        display: grid;
+        grid-template-columns: 0.95fr 1.18fr;
+        gap: 30px;
+      }
+      #arc > div {
+        min-width: 0;
+      }
+      .strip {
+        background: var(--dark);
+        padding: 13px;
+        border-radius: 8px;
+        justify-content: space-evenly;
+        gap: 8px;
+      }
+      .strip figure {
+        width: 46%;
+      }
+      .strip canvas {
+        margin: auto;
+        max-width: 150px;
+      }
+      .strip strong {
+        display: block;
+        color: #f2d39f;
+        font: 600 16px system-ui;
+        font-variant-numeric: tabular-nums;
+      }
+      #angle {
+        width: 100%;
+        accent-color: var(--teal);
+        padding: 0;
+        margin: 10px 0;
+      }
+      .samples {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(126px, 1fr));
+        gap: 10px;
+        padding: 14px;
+        background: var(--dark);
+        border-radius: 8px;
+      }
+      .samples figure {
+        display: grid;
+        justify-items: center;
+      }
+      .samples canvas {
+        max-width: 174px;
+      }
+      #position {
+        font-variant-numeric: tabular-nums;
+        font-weight: bold;
+        color: var(--teal);
+      }
+      #status {
+        color: var(--teal);
+        font-weight: 600;
+      }
+      #trajectory {
+        margin-top: 15px;
+      }
+      details {
+        margin-top: 14px;
+      }
+      summary {
+        font-weight: 620;
+      }
+      pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font-size: 12px;
+      }
+      footer {
+        margin: 22px 0 36px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 875px) {
+        .two,
+        #arc {
+          grid-template-columns: 1fr;
+          gap: 20px;
+        }
+        article {
+          padding: 18px;
+        }
+        .gems {
+          gap: 6px;
+        }
+        header .frame {
+          gap: 10px;
+        }
+      }
+      @media (max-width: 700px) {
+        header .frame {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+        .gems {
+          width: 100%;
+          justify-content: space-around;
+        }
+        .gems figure {
+          width: 40%;
+        }
+        .gems canvas {
+          margin: auto;
+        }
+        article {
+          padding: 15px;
+        }
+        nav {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          width: 100%;
+        }
+        .controls label {
+          flex: 1 1 126px;
+        }
+        .controls {
+          gap: 10px;
+        }
+        .controls select,
+        .controls input {
+          width: 100%;
+        }
+        .two {
+          gap: 19px;
+        }
+        .row {
+          gap: 9px;
+        }
+        header .frame {
+          padding: 20px 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="frame">
+        <div class="heading">
+          <div id="tag" class="kicker"></div>
+          <h1>Where do the scores settle?</h1>
+          <p>
+            Change image resolution, viewing angles or spectral sampling. Compare an old European cut and a
+            modern brilliant over the same 16° rocking arc.
+          </p>
+          <p class="kicker" id="totals"></p>
+          <div id="links" hidden>
+            <a href="/">Renderer</a><a href="/convergence">Sampling uncertainty</a
+            ><a href="/research">Optimizer study</a>
+          </div>
+        </div>
+        <div class="gems" aria-label="Pooled face-up images for the selected light">
+          <figure>
+            <canvas id="hero-oec" aria-label="Old European face-up"></canvas>
+            <figcaption>Old European</figcaption>
+          </figure>
+          <figure>
+            <canvas id="hero-round" aria-label="Modern round face-up"></canvas>
+            <figcaption>Modern brilliant</figcaption>
+          </figure>
+        </div>
+      </div>
+    </header>
+    <main>
+      <article id="results">
+        <div class="row">
+          <nav aria-label="Refinement dimension">
+            <button data-axis="spatial">Spatial</button><button data-axis="angular">Angular</button
+            ><button data-axis="spectral">Spectral</button><button data-axis="equal">Equal ray cost</button>
+          </nav>
+          <button id="download">Export both cuts ↓</button>
+        </div>
+        <div class="controls">
+          <label>Lighting<select id="light"></select></label>
+          <label
+            >Response<select id="metric">
+              <option value="fire">Scene fire</option>
+              <option value="motion">Facet motion · 8°</option>
+              <option value="brightness">Mean luminance</option>
+              <option value="extinction">Extinction</option>
+            </select></label
+          >
+          <label
+            ><span id="fixedLabel"></span
+            ><select id="fixed"></select
+          ></label>
+          <label id="detectorLabel"
+            >Detector<select id="detector">
+              <option value="native">Native pixels</option>
+              <option value="common">Common aperture</option>
+            </select></label
+          >
+          <label id="tolerance"
+            >Absolute tolerance<input id="margin" type="number" min="0" max="10" step="any"
+          /></label>
+          <button id="reset">Reset tolerance</button>
+        </div>
+        <p id="design" class="small"></p>
+        <div class="two">
+          <div>
+            <h3 id="estimateTitle">Average score across seeds</h3>
+            <div id="mean"></div>
+            <div id="meanKey" class="key"></div>
+          </div>
+          <div>
+            <h3 id="deltaTitle"></h3>
+            <div id="delta"></div>
+            <div id="deltaKey" class="key"></div>
+          </div>
+        </div>
+        <div id="interpret" class="statement" aria-live="polite"></div>
+        <div class="row">
+          <h3>Individual cut</h3>
+          <label
+            >Table and local test<select id="family">
+              <option value="oec">Old European</option>
+              <option value="round">Modern brilliant</option>
+            </select></label
+          >
+        </div>
+        <div class="scroll" id="curve"></div>
+        <div id="foot" class="small"></div>
+        <section id="wave" hidden>
+          <h2>How much comes from wavelength sampling?</h2>
+          <p>
+            For each seed, the second trace keeps the same camera jitter and transport random numbers. Only the
+            within-stratum wavelength draws change. The curve estimates the typical variation this adds to a
+            single score.
+          </p>
+          <div class="two">
+            <div>
+              <h3>Wavelength component of score SD</h3>
+              <div id="waveChart"></div>
+              <div id="waveKey" class="key"></div>
+            </div>
+            <div>
+              <h3 id="waveTitle"></h3>
+              <div id="waveTable" class="scroll"></div>
+              <p class="small">
+                The estimate is the root mean squared difference between the two arms divided by √2. Intervals
+                resample whole seed pairs. The seed SD above includes other sources of variation, and small
+                samples can give noisy estimates.
+              </p>
+            </div>
+          </div>
+          <div id="sensitivity" hidden>
+            <h3>Does the last level still change?</h3>
+            <p id="deepNote"></p>
+            <div class="scroll" id="deepTable"></div>
+            <p class="small">
+              The difference is the mean at 2,048 minus the mean at 8,192. Its 95% interval resamples the two
+              independent groups separately. The two pooled scores average linear images first. Both budgets are
+              finite.
+            </p>
+          </div>
+        </section>
+        <details>
+          <summary>How much does averaging order matter?</summary>
+          <p>
+            For each sampling level, score every seed separately and take their mean. Then average the linear
+            XYZ fields across seeds and score once. The gap is the first value minus the second. A gap near zero
+            is expected for a linear measurement.
+          </p>
+          <div id="pool" class="scroll"></div>
+        </details>
+      </article>
+
+      <article id="samples" hidden>
+        <div class="eyebrow">Spatial and spectral sampling</div>
+        <h2 id="previewTitle">Face-up images</h2>
+        <p id="previewNote" class="small"></p>
+        <div class="samples" id="previewGrid"></div>
+      </article>
+      <article id="arc">
+        <div>
+          <div class="eyebrow">Angular sampling</div>
+          <h2>Rock the two cuts</h2>
+          <p id="arcNote" class="small"></p>
+          <div class="strip">
+            <figure>
+              <canvas id="frame-oec" aria-label="Old European at the selected angle"></canvas>
+              <figcaption>Old European<strong id="value-oec"></strong></figcaption>
+            </figure>
+            <figure>
+              <canvas id="frame-round" aria-label="Modern brilliant at the selected angle"></canvas>
+              <figcaption>Modern brilliant<strong id="value-round"></strong></figcaption>
+            </figure>
+          </div>
+          <input type="range" id="angle" aria-label="Tilt index" min="0" max="32" step="1" />
+          <div class="row">
+            <button id="play">Play arc</button><span id="position"></span
+            ><label>Views<select id="frames"></select></label>
+          </div>
+        </div>
+        <div>
+          <h3 id="traceTitle"></h3>
+          <div id="trajectory"></div>
+          <div id="traceKey" class="key"></div>
+          <p id="angleInfo" class="small"></p>
+          <p class="small">
+            The preview averages the same poses across seeds and applies a display transform. Scores use linear
+            values. These are the actual sampled views, with no interpolated frames.
+          </p>
+        </div>
+      </article>
+
+      <article id="live" hidden>
+        <div class="eyebrow">Local CPU experiment</div>
+        <h2>Repeat a comparison</h2>
+        <p id="liveNote"></p>
+        <div class="controls">
+          <label id="modeLabel"
+            >Comparison<select id="mode">
+              <option value="levels">Change budget</option>
+              <option value="wave">Only redraw wavelengths</option>
+            </select></label
+          >
+          <label
+            ><span id="startLabel">Start</span
+            ><select id="start"></select></label
+          ><label id="endLabel">End<select id="end"></select></label>
+          <label>Master seed<input id="seed" type="number" min="0" max="2147483647" step="1" /></label>
+          <button class="primary" id="run">Trace pair</button><button id="save" hidden>Save results ↓</button>
+        </div>
+        <p id="status" role="status"></p>
+        <div class="scroll" id="liveResults"></div>
+      </article>
+      <article>
+        <div class="eyebrow">Scope and reproducibility</div>
+        <h2>Reading the evidence</h2>
+        <p id="protocol"></p>
+        <p id="matrix"></p>
+        <p>
+          The comparison uses the same seed identifiers at each level. Pixel locations and wavelength strata
+          change with resolution and budget. Nested angle grids reuse exact views of one dense arc. The
+          reference level is finite and its difference from itself is zero by construction.
+        </p>
+        <p>
+          Each difference interval resamples complete paired seed blocks. Intervals are pointwise. A tolerance
+          describes a numerical choice about the mean, without a guarantee for an individual render or for
+          untested levels.
+        </p>
+        <details>
+          <summary>Geometry, ray counts and executable fingerprint</summary>
+          <pre id="manifest"></pre>
+        </details>
+      </article>
+      <footer>
+        GemTrace · CPU double · Polarized spectral transport · 6.5 mm diamond · Camera paths exclude geometric
+        probes.
+      </footer>
+    </main>
+    <script type="application/json" id="data">
+      __STUDY__
+    </script>
+    <script>
+      (() => {
+        "use strict";
+        const $ = (id) => document.getElementById(id),
+          D = JSON.parse($("data").textContent),
+          C = D.protocol,
+          token = __TOKEN__;
+        const cuts = ["oec", "round"],
+          names = { oec: "Old European", round: "Modern brilliant" },
+          lights = { studio: "Studio", "soft-window": "Soft window", stripboxes: "Stripboxes" };
+        const colors = { oec: "#007664", round: "#ad4925" },
+          gold = "#b88a42",
+          ink = "#294852",
+          gray = "#64777c";
+        const titles = {
+          motion: "Facet motion",
+          brightness: "Mean luminance",
+          fire: "Scene fire",
+          extinction: "Extinction",
+        };
+        const axisNames = {
+          spatial: "Pixels per side",
+          spectral: "Spectral paths per pixel",
+          angular: "Number of views",
+          equal: "Pixels per side",
+        };
+        const units = {
+          spatial: "pixels per side",
+          angular: "views",
+          spectral: "paths per pixel",
+          equal: "pixels per side",
+        };
+        const axisFixed = {
+          spatial: "Paths per pixel",
+          angular: "Paths per pixel",
+          spectral: "Pixels per side",
+          equal: "Paths per base pixel",
+        };
+        const base = C.plan[0][0],
+          top = Math.max(...C.plan.map((p) => p[2])),
+          denseBudget = Math.max(...C.plan.filter((p) => p[0] === base && p[2] === top).map((p) => p[1]));
+        const txt = (id, s) => ($(id).textContent = s),
+          fmt = (v, n = 5) => (v == null ? "—" : v.toFixed(n)),
+          group = (v) => v.toLocaleString("en");
+        const select = (id, options, desired) => {
+          const node = $(id);
+          node.replaceChildren(...options.map(([v, t]) => new Option(t, v)));
+          if (options.some((o) => String(o[0]) === String(desired))) node.value = desired;
+        };
+        const pick = (id) => $(id).value;
+        const list = (id, heads, rows) => {
+          $(id).innerHTML =
+            "<table><thead><tr>" +
+            heads.map((q) => "<th>" + q + "</th>").join("") +
+            "</tr></thead><tbody>" +
+            rows.map((row) => "<tr>" + row.map((q) => "<td>" + q + "</td>").join("") + "</tr>").join("") +
+            "</tbody></table>";
+        };
+        const legend = (id, rows) =>
+          ($(id).innerHTML = rows.map(([s, c]) => '<span style="--c:' + c + '">' + s + "</span>").join(""));
+        const cutLegend = cuts.map((c) => [names[c], colors[c]]);
+        function save(name, data, type) {
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(new Blob([data], { type }));
+          a.download = name;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        }
+        function drawCanvas(id, source, side) {
+          const bytes = atob(source),
+            el = $(id),
+            ctx = el.getContext("2d");
+          el.width = el.height = side;
+          const a = ctx.createImageData(side, side);
+          for (let i = 0, j = 0; i < bytes.length; i += 3, j += 4) {
+            a.data[j] = bytes.charCodeAt(i);
+            a.data[j + 1] = bytes.charCodeAt(i + 1);
+            a.data[j + 2] = bytes.charCodeAt(i + 2);
+            a.data[j + 3] = 255;
+          }
+          ctx.putImageData(a, 0, 0);
+        }
+        // Each line carries data in display order. Angle samples are uniformly spaced in tilt.
+        function chart(id, x, series, label, band = null, guide = null) {
+          const all = series.flatMap((s) =>
+            s.points.flatMap((p) => (p == null ? [] : [p.y, p.low ?? p.y, p.high ?? p.y])),
+          );
+          if (band !== null) all.push(-band, band);
+          let lo = Math.min(...all),
+            hi = Math.max(...all);
+          if (id === "delta") {
+            lo = Math.min(lo, 0);
+            hi = Math.max(hi, 0);
+          }
+          const pad = (hi - lo || Math.abs(hi) * 0.1 || 0.001) * 0.13;
+          hi += pad;
+          lo -= pad;
+          if (id !== "delta") lo = Math.max(0, lo);
+          const X = (i) => 83 + (i * 388) / (x.length - 1),
+            Y = (v) => 209 - (186 * (v - lo)) / (hi - lo);
+          let html = '<svg viewBox="0 0 500 269" role="img" aria-label="' + label + '">';
+          if (band !== null)
+            html +=
+              '<rect x="72" width="412" y="' +
+              Y(band) +
+              '" height="' +
+              (Y(-band) - Y(band)) +
+              '" fill="#dff3e9"/>';
+          for (let i = 0; i <= 4; i++) {
+            const v = lo + (i * (hi - lo)) / 4,
+              y = Y(v);
+            html +=
+              '<path d="M72 ' +
+              y +
+              ' H484" stroke="#dbe6e3"/><text x="65" y="' +
+              (y + 4) +
+              '" text-anchor="end">' +
+              (Math.abs(v) < 1e-11 ? "0" : v.toPrecision(3)) +
+              "</text>";
+          }
+          if (lo < 0 && hi > 0)
+            html += '<path d="M72 ' + Y(0) + ' H484" stroke="' + gray + '" stroke-dasharray="4 4"/>';
+          if (guide !== null)
+            html += '<path d="M' + X(guide) + ' 22 V209" stroke="' + gold + '" stroke-width="1.7"/>';
+          series.forEach((s) => {
+            const pts = s.points
+              .map((p, i) => (p == null ? null : { ...p, x: X(i) + (s.offset || 0) }))
+              .filter(Boolean);
+            const dash = s.dashed ? ' stroke-dasharray="5 4"' : "";
+            html +=
+              '<polyline fill="none" stroke="' +
+              s.color +
+              '" stroke-width="2.3"' +
+              dash +
+              ' points="' +
+              pts.map((p) => p.x + "," + Y(p.y)).join(" ") +
+              '"/>';
+            pts.forEach((p) => {
+              if (p.low != null)
+                html +=
+                  '<path stroke="' +
+                  s.color +
+                  '" stroke-width="1.4" d="M' +
+                  p.x +
+                  " " +
+                  Y(p.low) +
+                  " V" +
+                  Y(p.high) +
+                  " m-4 0 h8 M" +
+                  (p.x - 4) +
+                  " " +
+                  Y(p.low) +
+                  ' h8"/>';
+              html +=
+                '<circle cx="' +
+                p.x +
+                '" cy="' +
+                Y(p.y) +
+                '" r="' +
+                (s.dashed ? 2.4 : 3.7) +
+                '" fill="' +
+                s.color +
+                '"><title>' +
+                s.name +
+                " · " +
+                fmt(p.y, 7) +
+                "</title></circle>";
+            });
+          });
+          x.forEach((v, i) => {
+            if (i % Math.ceil(x.length / 9) === 0 || i === x.length - 1)
+              html += '<text x="' + X(i) + '" y="231" text-anchor="middle">' + v + "</text>";
+          });
+          $(id).innerHTML = html + '<text x="272" y="259" text-anchor="middle">' + label + "</text></svg>";
+        }
+        let axis = "angular",
+          curves = [],
+          live = null,
+          timer = null,
+          playing = 1;
+        const family = () => pick("family"),
+          metric = () => pick("metric"),
+          lamp = () => pick("light"),
+          fixed = () => Number(pick("fixed"));
+        const detector = () => (axis === "equal" ? "common" : axis === "spatial" ? pick("detector") : "native");
+        const rows = (f) => curves.filter((q) => q.family === f),
+          numbers = (a) => a.map((x) => [x, x]);
+        txt("tag", "GemTrace   /   " + C.version + "   /   " + C.profile + "   /   Numerical optics");
+        txt("totals", group(D.counts.arcs) + " arcs   ·   " + group(D.counts.paths) + " camera paths");
+        txt(
+          "protocol",
+          C.replicates +
+            " paired seeds per cut and light. The viewer uses " +
+            group(D.draws) +
+            " paired bootstrap resamples. Brightness, fire and extinction use a normalized trapezoidal mean over −8° to +8°. Motion compares physical facets between poses 8° apart, averaged over the first half of the arc.",
+        );
+        txt(
+          "matrix",
+          group(D.counts.control_arcs) +
+            " of the arcs are wavelength-only controls. The study varies one setting at a time with overlapping combinations. The largest levels may belong to different runs. All comparisons describe these two fixed geometries. A fresh optimization would require its own sampling checks.",
+        );
+        txt(
+          "manifest",
+          JSON.stringify(
+            {
+              settings: C,
+              geometry_order: ["table", "crown", "pavilion", "culet", "lower half", "girdle"],
+              verified: D.counts,
+              bootstrap_seed: D.bootstrap_seed,
+            },
+            null,
+            2,
+          ),
+        );
+        select(
+          "light",
+          C.lights.map((x) => [x, lights[x]]),
+        );
+        $("seed").value = C.master;
+        $("links").hidden = !token;
+        function setAxis(a) {
+          axis = a;
+          document
+            .querySelectorAll("[data-axis]")
+            .forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.axis === a)));
+          const v = [...new Set(D.curves.filter((q) => q.axis === axis).map((q) => q.fixed))].sort(
+            (x, y) => x - y,
+          );
+          select("fixed", numbers(v), axis === "angular" || axis === "equal" ? v.at(-1) : v[0]);
+          txt("fixedLabel", axisFixed[axis]);
+          $("detectorLabel").hidden = axis !== "spatial";
+          $("reset").hidden = $("tolerance").hidden = axis === "equal";
+          refresh(true);
+        }
+        function resetLive() {
+          live = null;
+          txt("status", "");
+          $("liveResults").replaceChildren();
+          $("save").hidden = true;
+        }
+        const wavePair = () => axis === "spectral" && fixed() === base && pick("mode") === "wave";
+        function liveSettings() {
+          const x = rows(family()).map((q) => q.x),
+            wave = wavePair();
+          resetLive();
+          $("endLabel").hidden = wave;
+          txt("startLabel", wave ? "Paths/pixel" : "Start");
+          select("start", numbers(wave ? x : x.slice(0, -1)), x[0]);
+          select("end", numbers(x.slice(1)), x[1]);
+          const test = wave
+            ? "Redraw wavelength jitter only, keeping the camera and transport streams fixed."
+            : axisNames[axis] + " at " + fixed() + " " + axisFixed[axis].toLowerCase() + ".";
+          txt(
+            "liveNote",
+            names[family()] +
+              " · " +
+              lights[lamp()] +
+              " · " +
+              test +
+              " Trace one paired draw on the CPU. Larger budgets may take a minute.",
+          );
+        }
+        $("mode").onchange = liveSettings;
+        function refresh(reset = false) {
+          const support = detector(),
+            k = metric();
+          curves = D.curves.filter(
+            (q) =>
+              q.axis === axis &&
+              q.light === lamp() &&
+              q.metric === k &&
+              q.fixed === fixed() &&
+              q.detector === support,
+          );
+          if (reset || !$("margin").validity.valid || !pick("margin")) $("margin").value = curves[0].margin;
+          const schema = {
+            spatial:
+              "Fixed at " +
+              fixed() +
+              " paths per pixel and 3 poses. " +
+              (support === "common"
+                ? "Fine pixels are averaged in linear XYZ on the same " +
+                  base +
+                  " × " +
+                  base +
+                  " aperture and mask."
+                : "Native masks and detector footprints change with the grid."),
+            spectral:
+              fixed() +
+              " × " +
+              fixed() +
+              " native pixels · 3 poses. More paths refine wavelength strata and add spatial and transport draws.",
+            angular:
+              base +
+              " × " +
+              base +
+              " pixels · " +
+              fixed() +
+              " paths per pixel. Every coarser grid uses a subset of the same " +
+              top +
+              " views.",
+            equal:
+              group(curves[0].paths) +
+              " paths per arc, including both dispersion settings. Every grid is scored on the " +
+              base +
+              " × " +
+              base +
+              " detector after linear pixel averaging.",
+          };
+          txt("design", schema[axis] + " " + C.replicates + " seeds per level.");
+          $("live").hidden = !token || axis === "equal" || support === "common" || C.profile !== "study";
+          $("modeLabel").hidden = axis !== "spectral" || fixed() !== base;
+          $("mode").value = "levels";
+          liveSettings();
+          for (const f of cuts) {
+            const best = D.previews
+              .filter((q) => q.family === f && q.light === lamp())
+              .sort((a, b) => b.side - a.side || b.spp - a.spp)[0];
+            drawCanvas("hero-" + f, best.images[Math.floor(best.images.length / 2)], best.side);
+            $("hero-" + f).title = "Mean linear field at " + best.side + " px and " + best.spp + " paths/pixel";
+          }
+          renderCharts();
+          showSamples();
+          setupArc();
+        }
+        function showSamples() {
+          $("samples").hidden = axis === "angular";
+          if (axis === "angular") return;
+          txt("previewTitle", names[family()] + " under " + lights[lamp()].toLowerCase() + " lighting");
+          txt(
+            "previewNote",
+            "Face-up native pixels with one display transform after pooling " +
+              C.replicates +
+              " linear images. " +
+              (detector() === "common"
+                ? "The chart above uses the common detector after rebinning. These images show the original sampling grids."
+                : "The chart above integrates the three poses. Each preview shows just the centre pose."),
+          );
+          $("previewGrid").replaceChildren();
+          rows(family()).forEach((q) => {
+            const sample = D.previews.find(
+              (a) => a.family === q.family && a.light === q.light && a.side === q.side && a.spp === q.spp,
+            );
+            const fig = document.createElement("figure"),
+              c = document.createElement("canvas"),
+              cap = document.createElement("figcaption");
+            cap.textContent = q.side + " × " + q.side + " · " + group(q.spp) + " spp";
+            c.id = "example-" + q.x;
+            c.setAttribute("aria-label", names[q.family] + ", " + cap.textContent);
+            fig.append(c, cap);
+            $("previewGrid").append(fig);
+            drawCanvas(c.id, sample.images[Math.floor(sample.images.length / 2)], q.side);
+          });
+        }
+        function renderCharts() {
+          const equal = axis === "equal",
+            budget = equal ? null : $("margin").valueAsNumber;
+          const valid = equal || (Number.isFinite(budget) && budget >= 0 && budget <= 10);
+          $("download").disabled = !valid;
+          if (!valid) {
+            txt("interpret", "Enter a tolerance between 0 and 10.");
+            return;
+          }
+          const pass = (q) => q.x !== q.reference && q.low >= -budget && q.high <= budget;
+          const records = rows(family()),
+            x = records.map((q) => q.x),
+            ref = records[0].reference;
+          const series = cuts.map((f) => ({
+            name: names[f],
+            color: colors[f],
+            points: rows(f).map((q) => ({ y: q.mean })),
+          }));
+          const showSteps = axis === "angular" && metric() === "motion";
+          if (showSteps)
+            cuts.forEach((f) =>
+              series.push({
+                name: names[f] + " · adjacent",
+                color: colors[f],
+                dashed: true,
+                points: D.curves
+                  .filter(
+                    (q) =>
+                      q.family === f &&
+                      q.light === lamp() &&
+                      q.axis === axis &&
+                      q.metric === "adjacent" &&
+                      q.fixed === fixed(),
+                  )
+                  .map((q) => ({ y: q.mean })),
+              }),
+            );
+          chart("mean", x, series, axisNames[axis]);
+          legend("meanKey", cutLegend);
+          txt("estimateTitle", titles[metric()] + " · mean across seeds");
+          if (showSteps) $("meanKey").append("Solid lines use 8°. Dashed lines use adjacent views.");
+          txt("deltaTitle", "Difference from " + ref + " " + units[axis]);
+          const diff = cuts.map((f, i) => ({
+            name: names[f],
+            color: colors[f],
+            offset: i ? 4 : -4,
+            points: rows(f).map((q) => ({ y: q.delta, low: q.x === ref ? null : q.low, high: q.high })),
+          }));
+          chart("delta", x, diff, axisNames[axis], budget);
+          legend("deltaKey", [["Paired 95% interval", ink], ...(equal ? [] : [["Tolerance", "#94cab4"]])]);
+          if (equal)
+            txt(
+              "interpret",
+              "Equal-cost comparisons use the lowest-resolution grid as the reference. Differences show the effect of reallocating the same ray count between pixels and paths per pixel.",
+            );
+          else {
+            const messages = cuts.map((f) => {
+              const r = rows(f).filter((q) => q.x !== q.reference),
+                best = r.find((q, i) => r.slice(i).every(pass));
+              return (
+                names[f] +
+                (best
+                  ? " meets the tolerance from " +
+                    best.x +
+                    " " +
+                    units[axis] +
+                    " through the remaining tested comparisons."
+                  : " has no lower level that meets the tolerance at every remaining step.")
+              );
+            });
+            txt("interpret", messages.join(" ") + " The reference is excluded from this test.");
+          }
+          $("wave").hidden = axis !== "spectral" || fixed() !== base;
+          if (!$("wave").hidden) {
+            chart(
+              "waveChart",
+              x,
+              cuts.map((f, i) => ({
+                name: names[f],
+                color: colors[f],
+                offset: i ? 4 : -4,
+                points: rows(f).map((q) => ({ y: q.wave_sd, low: q.wave_low, high: q.wave_high })),
+              })),
+              axisNames.spectral,
+            );
+            const deep = (D.sensitivity?.rows ?? []).filter((a) => a.metric === metric() && a.light === lamp());
+            $("sensitivity").hidden = !deep.length;
+            if (deep.length) {
+              txt(
+                "deepNote",
+                "Compare the six current seeds with four independent archived traces per cut from v" +
+                  D.sensitivity.protocol.version +
+                  ". Both sets use the same three poses, detector mask, facet labels and scoring rule.",
+              );
+              list(
+                "deepTable",
+                [
+                  "Cut",
+                  "Mean at 2,048",
+                  "Mean at 8,192",
+                  "Difference",
+                  "95% interval",
+                  "Pooled 2,048",
+                  "Pooled 8,192",
+                ],
+                deep.map((q) => [
+                  names[q.family],
+                  fmt(q.mean, 6),
+                  fmt(q.deep_mean, 6),
+                  fmt(q.delta, 6),
+                  "[" + fmt(q.low, 6) + ", " + fmt(q.high, 6) + "]",
+                  fmt(q.pooled, 6),
+                  fmt(q.deep_pooled, 6),
+                ]),
+              );
+            }
+            legend("waveKey", cutLegend);
+            txt("waveTitle", names[family()] + " · " + titles[metric()]);
+            list(
+              "waveTable",
+              ["Paths/pixel", "Wavelength SD", "95% interval"],
+              records.map((q) => [
+                q.x,
+                fmt(q.wave_sd, 7),
+                "[" + fmt(q.wave_low, 7) + ", " + fmt(q.wave_high, 7) + "]",
+              ]),
+            );
+          }
+          const label = axis === "equal" ? "Pixels · paths/pixel" : axisNames[axis];
+          list(
+            "curve",
+            [
+              label,
+              "Mean",
+              "Seed SD",
+              "Difference",
+              "95% interval",
+              "Paired RMS",
+              "From previous",
+              ...(equal ? [] : ["In margin"]),
+            ],
+            records.map((q) => [
+              equal ? q.side + " · " + q.spp : q.x,
+              fmt(q.mean),
+              fmt(q.sd),
+              q.x === ref ? "Reference" : fmt(q.delta),
+              q.x === ref ? "—" : "[" + fmt(q.low) + ", " + fmt(q.high) + "]",
+              q.x === ref ? "—" : fmt(q.rms),
+              fmt(q.step),
+              ...(equal ? [] : [q.x === ref ? "—" : pass(q) ? '<span class="yes">Yes</span>' : "No"]),
+            ]),
+          );
+          txt(
+            "foot",
+            "Difference = selected level minus reference. Paired RMS measures disagreement across individual draws. Each increment compares with the previous row. The chart spaces tested levels equally.",
+          );
+          list(
+            "pool",
+            [label, "Mean score", "Score after pooling", "Gap", "Camera paths / seed"],
+            records.map((q) => [
+              equal ? q.side + " · " + q.spp : q.x,
+              fmt(q.mean, 6),
+              fmt(q.pooled, 6),
+              fmt(q.gap, 6),
+              group(q.paths),
+            ]),
+          );
+        }
+        function stop() {
+          clearInterval(timer);
+          timer = null;
+          txt("play", "Play arc");
+        }
+        const arcSpp = () => (axis === "angular" ? fixed() : denseBudget);
+        function setupArc() {
+          stop();
+          const v = [];
+          for (let n = 3; n <= top; n = (n - 1) * 2 + 1) v.push(n);
+          select("frames", numbers(v), top);
+          txt(
+            "arcNote",
+            lights[lamp()] +
+              " · " +
+              base +
+              " × " +
+              base +
+              " native pixels at " +
+              arcSpp() +
+              " paths per pixel. The arc uses the dense trajectory even when the chart above shows another grid.",
+          );
+          resetAngle();
+        }
+        function resetAngle() {
+          stop();
+          $("angle").max = Number(pick("frames")) - 1;
+          $("angle").value = $("angle").max / 2;
+          playing = 1;
+          showFrame();
+        }
+        function showFrame() {
+          const n = Number(pick("frames")),
+            i = Number(pick("angle")),
+            stride = (top - 1) / (n - 1),
+            idx = i * stride,
+            k = metric(),
+            isMotion = k === "motion";
+          const t = (j) => -8 + (16 * j) / (n - 1),
+            h = (n - 1) / 2;
+          const X = Array.from({ length: isMotion ? h + 1 : n }, (_, j) => t(j));
+          const focus = isMotion ? (i > h ? i - h : i) : i;
+          const series = cuts.map((f) => {
+            const matches = (q) =>
+              q.family === f && q.light === lamp() && q.spp === arcSpp() && q.side === base && q.views === top;
+            const poses = D.panes.filter(matches);
+            const images = D.previews.find(matches).images;
+            drawCanvas("frame-" + f, images[idx], base);
+            const points = X.map((a, j) => ({ y: poses[j * stride][isMotion ? "fixed_lag" : k] }));
+            txt("value-" + f, fmt(points[focus].y, 5));
+            return { name: names[f], color: colors[f], points };
+          });
+          const angle = t(i);
+          txt("position", (angle > 0 ? "+" : "") + angle + "° · " + (i + 1) + " / " + n);
+          txt("traceTitle", isMotion ? "Motion over a fixed 8° separation" : titles[k] + " at each pose");
+          chart(
+            "trajectory",
+            X,
+            series,
+            isMotion ? "Start of the 8° pair (degrees)" : "Signed tilt (degrees)",
+            null,
+            focus,
+          );
+          legend("traceKey", cutLegend);
+          txt(
+            "angleInfo",
+            isMotion
+              ? "The image follows the slider. Motion values compare " +
+                  X[focus] +
+                  "° with " +
+                  (X[focus] + 8) +
+                  "°. The vertical line marks the start of this pair."
+              : "The vertical line marks the displayed angle. Angle spacing is " + 16 / (n - 1) + "°.",
+          );
+        }
+        $("angle").oninput = () => {
+          stop();
+          showFrame();
+        };
+        $("frames").onchange = resetAngle;
+        $("play").onclick = () => {
+          if (timer) {
+            stop();
+            return;
+          }
+          txt("play", "Pause");
+          timer = setInterval(() => {
+            const i = Number(pick("angle"));
+            if (i >= Number($("angle").max)) playing = -1;
+            if (i <= 0) playing = 1;
+            $("angle").value = i + playing;
+            showFrame();
+          }, 210);
+        };
+        document.addEventListener("visibilitychange", () => {
+          if (document.hidden) stop();
+        });
+        $("download").onclick = () => {
+          const margin = axis === "equal" ? null : $("margin").valueAsNumber;
+          const data = curves.map((r) => ({
+            ...r,
+            margin,
+            inside: margin == null || r.x === r.reference ? null : Number(r.low >= -margin && r.high <= margin),
+          }));
+          const keys = Object.keys(data[0]);
+          save(
+            "gemtrace-" + lamp() + "-" + axis + "-" + metric() + ".csv",
+            [keys, ...data.map((q) => keys.map((k) => q[k]))].map((a) => a.join(",")).join("\n"),
+            "text/csv",
+          );
+        };
+        document.querySelectorAll("[data-axis]").forEach((b) => (b.onclick = () => setAxis(b.dataset.axis)));
+        for (const id of ["light", "fixed", "family", "detector"]) $(id).onchange = () => refresh();
+        $("metric").onchange = $("reset").onclick = () => refresh(true);
+        $("margin").oninput = renderCharts;
+        $("start").onchange = () => {
+          const q = Number(pick("start"));
+          select(
+            "end",
+            numbers(
+              rows(family())
+                .map((q) => q.x)
+                .filter((x) => x > q),
+            ),
+            pick("end"),
+          );
+          resetLive();
+        };
+        $("end").onchange = $("seed").oninput = resetLive;
+        $("save").onclick = () =>
+          save("gemtrace-paired-comparison.json", JSON.stringify(live, null, 2), "application/json");
+        $("run").onclick = async () => {
+          resetLive();
+          if (!Number.isInteger($("seed").valueAsNumber) || !$("seed").validity.valid) {
+            txt("status", "Use an integer seed from 0 to 2147483647.");
+            return;
+          }
+          const wave = wavePair();
+          const params = {
+            family: family(),
+            light: lamp(),
+            axis: wave ? "wavelength" : axis,
+            fixed: fixed(),
+            start: Number(pick("start")),
+            end: Number(pick(wave ? "start" : "end")),
+            seed: $("seed").valueAsNumber,
+          };
+          const lock = [
+            ...document.querySelectorAll(
+              "#results button,#results select,#results input,#live input,#live select,#run",
+            ),
+          ];
+          lock.forEach((e) => (e.disabled = true));
+          txt("status", "Tracing two native arcs…");
+          try {
+            const response = await fetch("/api/refinement", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "X-GemTrace-Token": token },
+              body: JSON.stringify(params),
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || "The local render failed");
+            live = data;
+            const [a, b] = data.pair;
+            list(
+              "liveResults",
+              [
+                "Response",
+                wave ? "Arm A" : params.start,
+                wave ? "Arm B" : params.end,
+                wave ? "B − A" : "End − start",
+              ],
+              Object.keys(titles).map((k) => [titles[k], fmt(a[k], 6), fmt(b[k], 6), fmt(b[k] - a[k], 6)]),
+            );
+            txt("status", group(a.paths + b.paths) + " camera paths · one paired draw · seed " + params.seed);
+            $("save").hidden = false;
+          } catch (e) {
+            txt("status", e.message);
+          } finally {
+            lock.forEach((e) => (e.disabled = false));
+            renderCharts();
+          }
+        };
+        setAxis("angular");
+      })();
+    </script>
+  </body>
+</html>

@@ -82,6 +82,11 @@ double Material::ior(double wavelength_nm) const {
         // Malitson 1962 ordinary ray, Table I (24 C), lambda in micrometres.
         return sellmeier(wavelength_nm,{1.023798,1.058264,5.280792},
                          {0.06144821,0.1106997,17.92656});
+    case IndexModel::SiC6H: {
+        // Powell, NASA TN D-6635, 6H polytype. Lambda in nm.
+        const double u=1/(wavelength_nm*wavelength_nm);
+        return 2.5617+u*(27210+923500000*u);
+    }
     case IndexModel::SpinelCauchy: {
         // Deliberately approximate educational model, NOT a measured fit.
         const double um=wavelength_nm*1e-3;
@@ -122,6 +127,10 @@ double Material::ior_extraordinary(double wavelength_nm) const {
         return ghosh(wavelength_nm,1.28851804,1.09509924,.0102101864,1.15662475,100);
     case UniaxialModel::CalciteGhosh:
         return ghosh(wavelength_nm,1.35859695,.82427830,.0106689543,.14429128,120);
+    case UniaxialModel::SiC6H: {
+        const double u=1/(wavelength_nm*wavelength_nm);
+        return 2.6001+u*(26940+1477300000*u);
+    }
     case UniaxialModel::IllustrativeCauchy: {
         const double um=wavelength_nm*1e-3;
         return extraordinary_cauchy_a+extraordinary_cauchy_b_um2/(um*um);
@@ -145,7 +154,7 @@ std::vector<std::string> material_names() {
     return {"diamond","yellow-diamond","blue-diamond","sapphire","ruby",
             "pink-spinel","grey-spinel","clear-spinel","fused-silica",
             "quartz","amethyst","citrine","smoky-quartz","calcite",
-            "moissanite","emerald","aquamarine","peridot","garnet","zircon"};
+            "moissanite","moissanite-6h","emerald","aquamarine","peridot","garnet","zircon"};
 }
 
 Material make_material(const std::string& name) {
@@ -210,6 +219,11 @@ Material make_material(const std::string& name) {
         m.uniaxial_model=UniaxialModel::CalciteGhosh;
         m.density_g_cm3=2.71;
         m.description="Clear calcite: Ghosh 1999 ordinary/extraordinary index pair; absorption set to zero";
+    } else if(name=="moissanite-6h") {
+        m.index_model=IndexModel::SiC6H;
+        m.uniaxial_model=UniaxialModel::SiC6H;
+        m.density_g_cm3=3.21;
+        m.description="6H SiC, Powell 1972 prism fit (435.8-650.9 nm, extrapolated outside), zero absorption assumed";
     } else if(name=="moissanite" || name=="zircon") {
         m.index_model=IndexModel::IllustrativeCauchy;
         m.uniaxial_model=UniaxialModel::IllustrativeCauchy;

@@ -1,0 +1,241 @@
+<section id="papers">
+<style>
+#papers{border-top:1px solid var(--line);padding-top:20px}
+#papers .brand{margin-bottom:8px}
+#papers .row label{flex:auto;max-width:100%}
+#papers h2{margin-top:14px}
+#papers h3{font-size:16px;margin:14px 0 4px}
+#papers a{color:var(--new)}
+#papers .scroll{overflow-x:auto}
+#papers details{margin-top:16px}
+#papers summary{cursor:pointer;color:var(--new)}
+#atlasBox{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,29%);gap:14px;margin-top:12px;align-items:start}
+#atlas{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:1px}
+#atlas button{display:block;border:none;padding:0;border-radius:0;background:black;line-height:0}
+#atlas img{width:100%;max-width:none}
+#atlas button[aria-pressed=true],#atlas button:hover{outline:2px solid white;z-index:1}
+#detail{position:sticky;top:14px;overflow-wrap:anywhere}
+#exampleGrid{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px}
+#exampleGrid figcaption{text-align:center;margin-top:6px}
+#papers svg{display:block;width:100%}
+#papers img{background:#000}
+#papers .film img{width:100%;max-width:295px}
+@media(max-width:640px){#atlasBox{grid-template-columns:1fr}#detail{position:static;display:grid;grid-template-columns:36% 1fr;gap:12px}#detail img{width:100%}#papers figure{padding:7px}}
+</style>
+<div class="brand">THE REFERENCE PAPERS &nbsp; / &nbsp; REFINED CUTS</div>
+<h2>Do the other tests pick the same stone?</h2>
+<p class="meta">This section always compares the two refined geometries above, independent of the playback selection. Both retain the native 16-facet girdle. The brightness test uses diffuse illumination, the streak test uses an overhead beam and the angular maps trace one primary path per pixel.</p>
+<div class="panel">
+<label>Face-up test<select id="finalLayer"><option value="forward">Dispersion towards the eye</option><option value="reverse">Dispersion towards the light</option><option value="aset">Primary ASET</option><option value="vfi">Point-source dispersion at infinity</option><option value="rings">Radial scan</option><option value="sectors">Azimuth scan</option></select></label>
+<div class="stones">
+<figure><strong>Old European</strong><div class="film"><img id="oldMap" alt="Refined Old European map"></div></figure>
+<figure><strong>Modern brilliant</strong><div class="film"><img id="newMap" alt="Refined brilliant map"></div></figure>
+</div>
+<p class="meta" id="finalKey"></p>
+<div class="scroll"><table><thead><tr><th>Metric</th><th class="oec">Old European</th><th class="round">Brilliant</th></tr></thead><tbody id="finalNumbers"></tbody></table></div>
+<p class="note"><span id="leader"></span> Spread measures the opportunity to see colour. Whether a flash is visible also depends on the light source, pupil and contrast. Tilt means cover two seven-view arcs to ±8° with equal weights.</p>
+</div>
+<h2>What changes when the lower halves get longer?</h2>
+<p class="meta">Each series holds one finalist’s other proportions fixed. The scene test uses 42 panes at 48 × 48, 64 samples per pixel. The separate point-source calculation is deterministic. No search constraints filter these ten trials.</p>
+<div class="panel">
+<label>Lower-half sweep<select id="sweepMetric"><option value="fire">Scene fire · Δu′v′</option><option value="index">Streak proxy · relative units</option><option value="light_return">Internal return</option><option value="motion">Facet motion</option><option value="worst_window">Worst direct window</option></select></label>
+<svg viewBox="0 0 720 194" id="lengthPlot" role="img" aria-label="Metric against lower half length for the two finalists"></svg>
+<div class="row"><small class="oec">● Old European</small><small>Lower-half length</small><small class="round">● Modern brilliant</small></div>
+<table><thead><tr><th>Lower half</th><th>Old European</th><th>Brilliant</th></tr></thead><tbody id="lengthData"></tbody></table>
+</div>
+<p class="note" id="lengthNote"></p>
+<h2>GIA · weighted light return</h2>
+<p class="meta">Ten clear rounds with a 64-facet girdle. Each uses 524,288 incident samples. The standard error describes sampling only. The original paper gives the reference as 0.283 in the text and 0.282 in Fig. 5.</p>
+<div class="scroll"><table><thead><tr><th>Case</th><th>Published</th><th>Simulated</th><th>Δ</th><th>SE</th></tr></thead><tbody id="wlrTable"></tbody></table></div>
+<p class="note" id="wlrNote"></p>
+<details><summary>Check convergence with a second seed</summary>
+<table><thead><tr><th>Incident paths</th><th>Reference</th><th>23° / 65%</th></tr></thead><tbody id="sampleRows"></tbody></table>
+<p class="meta">Seed 3701. The 1998 text and figure label use 0.288 for the shallow crown. Its caption lists 0.285.</p></details>
+<h2>GIA · dispersed coloured light return</h2>
+<p class="meta">Selected slices through the seven variables in Fig. 10. The proxy uses angular streaks with width proportional to the square root of spot flux and a common visibility threshold. Its scale is specific to GemTrace. The paper leaves the exact streak area and smoothing function unspecified.</p>
+<div class="panel">
+<label>Change one dimension<select id="fireVariable"></select></label>
+<svg viewBox="0 0 720 194" id="firePlot" role="img" aria-label="Point-source streak proxy by parameter"></svg>
+<p id="fireNote" class="meta"></p>
+<details><summary>Show values and alternative integration</summary>
+<table><thead><tr><th>Value</th><th>Streak proxy</th><th>Arc integral</th></tr></thead><tbody id="fireTable"></tbody></table></details>
+</div>
+<h2>Sasián et al. · primary light paths</h2>
+<p class="meta">Face-up Tolkowsky reference at 384 × 384, compared with Fig. 9. Areas are percentages of the projected diamond. Each surface pixel gets one classification regardless of energy.</p>
+<div class="scroll"><table><thead><tr><th>Band</th><th>Published</th><th>Simulated</th><th>Δ in pp</th></tr></thead><tbody id="primaryBands"></tbody></table></div>
+<details><summary>Check convergence with increasing map width</summary>
+<div class="scroll"><table><thead><tr><th>Pixels</th><th>Middle</th><th>High</th><th>Low</th><th>Leakage</th></tr></thead><tbody id="resolutionRows"></tbody></table></div></details>
+<h3>Explore 390 face-up cuts and 525 tilted views</h3>
+<p class="meta">Columns increase in crown angle from 24.5° to 38.5°. Select a cell for its exact proportions and area fractions. The outlined cell starts at the reference cut.</p>
+<div class="panel">
+<div class="row">
+<label>Study<select id="mapGrid"><option value="matrix">Crown × pavilion</option><option value="figure37">Fig. 37 · full tilt series</option><option value="main">Main cutter line × tilt</option><option value="anti">Anti-cutter line × tilt</option></select></label>
+<label>Measurement<select id="mapLayer"><option value="aset">Primary ASET</option><option value="forward">Forward dispersion</option><option value="reverse">Reverse dispersion</option><option value="rings">Radial scan</option><option value="sectors">Azimuth scan</option></select></label></div>
+<p id="gridKey" class="note"></p>
+<p id="matrixRange" class="meta"></p>
+<div id="atlasBox"><div id="atlas"></div><figure id="detail"><img id="magnify" alt="Selected optical map"><figcaption id="gridReadout" aria-live="polite"></figcaption></figure></div>
+<h3>The paper’s four preferred designs</h3>
+<p class="meta">Means over ±15° in seven steps along the main cutter line. The last column ranks by mean leakage alone, from lowest to highest among 15 designs. The authors considered colour pattern and scintillation as well.</p>
+<div class="scroll"><table><thead><tr><th>Crown / pavilion</th><th>Middle</th><th>Spread &gt;6.4 mm</th><th>Leakage</th><th>Rank</th></tr></thead><tbody id="shortlist"></tbody></table></div>
+<h3>Lower halves and stars · Figs. 42–44</h3>
+<p class="meta">The examples below use the selected measurement at the same 34.5° crown and 40.7° pavilion. Each caption gives lower-half length and star length.</p>
+<div id="exampleGrid"></div>
+</div>
+<div id="photo-checks" hidden>
+<h2>How well do the scores track real photographs?</h2>
+<p class="meta">GIA Fig. 1 shows the same ten diamonds twice. Use the aperture and disk controls to see how much the results depend on the measurement. The journal images have unknown exposure and colour processing.</p>
+<div class="panel">
+<div class="row">
+<label>Compare ranks<select id="photo-pair"><option value="model_wlr">WLR and diffuse brightness</option><option value="model_dclr">DCLR and spot saturation</option><option value="legacy_dclr">Legacy DCLR and spot saturation</option></select></label>
+<label>Disk radius<select id="photo-radius"><option value="0.8">80%</option><option value="0.9" selected>90%</option><option value="0.95">95%</option></select></label>
+</div>
+<p id="photo-rho"></p>
+<svg viewBox="0 0 720 194" id="photoPlot" role="img" aria-label="Increasing rank from lowest to highest, with photo ranks overlaid"></svg>
+<p class="note">Gold shows model rank. Teal shows the corresponding photo rank, from dimmest or least saturated (1) to highest (10). DCLR uses the reference scale. All photo values are relative.</p>
+<details><summary>Ten matched stones</summary><table><thead><tr><th>ID</th><th>Model</th><th>Photo</th><th>Photo rank</th></tr></thead><tbody id="photo-table"></tbody></table></details>
+</div>
+<h2>Does a smaller pupil reveal more colour?</h2>
+<p class="meta">Sasián Fig. 50 gives four photographic measurements. Below are simulations of an assumed round under a perforated dome at the same f-stops. The original photographs are on page 14 of the comparison PDF.</p>
+<div class="panel">
+<label>Lens and pupil sampling<select id="photo-camera"><option value="50-64">50 mm · 64 points</option><option value="35-64">35 mm · 64 points</option><option value="85-64">85 mm · 64 points</option><option value="50-128">50 mm · 128 points</option></select></label>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:14px 0" id="pupil-strip"></div>
+<table><thead><tr><th>Stop</th><th>Photo</th><th>Model</th><th>Δ pp</th></tr></thead><tbody id="pupil-table"></tbody></table>
+<p class="note">Saturation is the sum of the RGB ranges divided by the sum of channel maxima. Both tables use the selected disk radius above. The model is too colourful even after doubling the pupil samples.</p>
+</div>
+</div>
+<p class="note">Sources include <a href="https://www.gia.edu/dam/jcr%3Abfcbe501-8614-43ad-9e2c-27d50d638499/Modeling-the-Appearance-of-the-Round-Brilliant-Cut-Diamond-An-Analysis-of-Brilliance.pdf">Hemphill et al. (1998)</a>, <a href="https://www.gia.edu/dam/migrated-assets/docs/doc1/modeling-the-appearance-of-the-round-brilliant-cut-diamond.pdf">Reinitz et al. (2001)</a> and <a href="https://doi.org/10.1117/1.2769018">Sasián et al. (2007)</a>. All maps here are new simulations. See the accompanying methods for geometry, wavelength and projection assumptions.</p>
+<script type="application/json" id="labData">__PAPERS__</script>
+<script>
+(()=>{
+const el=id=>document.getElementById(id), d=JSON.parse(el("labData").textContent);
+const pct=x=>(100*x).toFixed(2)+"%", signed=(x,n=2)=>(x>0?"+":"")+x.toFixed(n);
+function table(id,rows){
+  const body=el(id);body.replaceChildren();
+  for(const row of rows){const tr=body.insertRow();for(const cell of row)tr.insertCell().textContent=cell}
+}
+const keys={
+  aset:"Green covers 0–45° source elevation, red 45–75° and blue 75–90°. Grey marks paths exiting below the horizon.",
+  forward:"From brown to yellow, the 519/521 nm separation scaled by 113 at 250 mm increases through 2.0, 4.2 and 6.4 mm. Forward paths start at the light. The scale was calibrated on Fig. 19.",
+  reverse:"Brown through yellow uses the same three thresholds for reverse paths starting at the eye. Black includes leakage and unavailable endpoint paths.",
+  rings:"Six 5° elevation bands in a 60° source sector. Red, green, blue, cyan, magenta and yellow progress from 45° to 75°.",
+  sectors:"Six 10° azimuth bands within the middle source sector. Red through yellow follows increasing azimuth from −30° to +30°.",
+  vfi:"Overhead D65 projected into outgoing directions. The display emphasizes visible wavelengths. The metric is computed directly from paths."
+};
+function finalMaps(){
+ const layer=el("finalLayer").value;
+ ["oldMap","newMap"].forEach((id,i)=>el(id).src=d.finalists[i].maps[layer]);
+ el("finalKey").textContent=keys[layer];
+}
+el("finalLayer").onchange=finalMaps;finalMaps();
+table("finalNumbers",[
+ ["Weighted light return","wlr",5],["Sampling SE","se",5],["Streak proxy","dclr_proxy",2],
+ ["Face-up middle","middle"],["Face-up high","high"],["Face-up low","low"],["Face-up leakage","leakage"],
+ ["Mean middle","mean_middle"],["Mean spread >6.4 mm","mean_over_6_4"],["Maximum leakage","max_leakage"]
+].map(([label,k,n])=>[label,...d.finalists.map(x=>n?x[k].toFixed(n):pct(x[k]))]));
+const lead=k=>d.finalists[0][k]>d.finalists[1][k]?"OEC":"brilliant";
+el("leader").textContent="The "+lead("wlr")+" leads on weighted return, the "+lead("dclr_proxy")+" on point-source streaks and the "+lead("mean_over_6_4")+" on large spreads towards the eye.";
+const wins=k=>d[k].slice(0,5).filter((row,i)=>{const f=k==="ablation"?"fire":"index";return row[f]>d[k][i+5][f]}).length;
+el("lengthNote").textContent="With lengths matched, the OEC leads in "+wins("lower-halves")+" of 5 point-source trials and "+wins("ablation")+" of 5 scene-fire trials. The selected lengths are "+d.finalists.map(r=>pct(r.lower_half)).join(" and ")+" respectively. Each series retains its own crown, pavilion, table and culet.";
+table("sampleRows",d.sampling.slice(0,4).map((r,i)=>[r.samples.toLocaleString(),r.wlr.toFixed(5),d.sampling[i+4].wlr.toFixed(5)]));
+table("resolutionRows",d.resolution.map(r=>[r.width,...["middle","high","low","leakage"].map(k=>pct(r[k]))]));
+const line=Array.from({length:15},(_,j)=>{
+ const rows=d.tilts.filter(r=>r.line==="main"&&r.crown===24.5+j);
+ const avg=k=>rows.reduce((s,r)=>s+r[k],0)/rows.length;
+ return {point:rows[0].crown+"° / "+rows[0].pavilion+"°",middle:avg("middle"),spread:avg("over_6_4"),leakage:avg("leakage")};
+});
+const ranked=line.slice().sort((a,b)=>a.leakage-b.leakage);
+table("shortlist",line.slice(9,13).map(r=>[r.point,pct(r.middle),pct(r.spread),pct(r.leakage),ranked.indexOf(r)+1]));
+function plot(id,xs,labels,series,precision){
+ const svg=el(id), all=series.flat(), low=Math.min(...all), high=Math.max(...all), gap=(high-low||1)*.12;
+ const X=x=>92+600*(x-xs[0])/(xs.at(-1)-xs[0]), Y=y=>154-138*(y-low+gap)/(high-low+2*gap);
+ svg.replaceChildren();
+ function add(tag,attrs,label){
+    const node=document.createElementNS(svg.namespaceURI,tag);
+    Object.entries(attrs).forEach(([k,v])=>node.setAttribute(k,v));
+    if(label!=null) node.textContent=label; svg.append(node);
+ }
+ for(const v of [low,(low+high)/2,high]){
+    add('line',{x1:84,x2:705,y1:Y(v),y2:Y(v),stroke:"#35434c"});
+    add('text',{x:76,y:Y(v)+5,fill:"#b4cace","text-anchor":"end","font-size":16},v.toFixed(precision));
+ }
+ xs.forEach((x,i)=>add('text',{x:X(x),y:181,fill:"#b4cace","text-anchor":"middle","font-size":16},labels[i]));
+ series.forEach((values,i)=>{
+    const color=["#efc083","#81dbce"][i];
+    add("polyline",{points:values.map((v,j)=>X(xs[j])+","+Y(v)).join(" "),fill:"none",stroke:color,"stroke-width":2.7});
+    values.forEach((v,j)=>add("circle",{cx:X(xs[j]),cy:Y(v),r:4,fill:color}));
+ });
+}
+if(d.aperture){
+ el("photo-checks").hidden=false;
+ function comparePhotos(){
+    const key=el("photo-pair").value,metric=key==="model_wlr"?"diffuse_y":"spot_s",r=Number(el("photo-radius").value);
+    const rows=d["gia-photos"].filter(x=>x.radius===r).sort((a,b)=>a[key]-b[key]);
+    const ranks=rows.map(x=>1+rows.filter(y=>y[metric]<x[metric]).length);
+    const seq=rows.map((x,i)=>i+1);
+    const data=d["gia-ranks"].find(x=>x.radius===r&&x.predictor===key&&x.measured===metric);
+    el("photo-rho").textContent="Spearman ρ = "+data.spearman.toFixed(3)+" · omit one stone at a time, range "+
+        data.omit_min.toFixed(3)+" to "+data.omit_max.toFixed(3);
+    plot("photoPlot",seq,rows.map(x=>x.stone),[seq,ranks],1);
+    table("photo-table",rows.map((x,i)=>[x.stone,x[key].toFixed(4),x[metric].toFixed(4),ranks[i]]));
+    const frames=d.aperture.filter(x=>x.radius===r&&x.lens+"-"+x.samples===el("photo-camera").value);
+    el("pupil-strip").replaceChildren(...frames.map(x=>{
+        const img=document.createElement("img");img.src=x.png;img.alt="f/"+x.stop;img.style.width="100%";return img;
+    }));
+    table("pupil-table",frames.map(x=>["f/"+x.stop,pct(x.photo),pct(x.model),signed(100*x.difference)]));
+ }
+ for(const id of ["photo-pair","photo-camera","photo-radius"])el(id).onchange=comparePhotos;
+ comparePhotos();
+}
+function lengthPlot(){
+ const key=el("sweepMetric").value, data=key==="index"?d["lower-halves"]:d.ablation, n=key==="index"?2:5;
+ const cuts=["oec","round"].map(k=>data.filter(m=>m.name===k)), xs=cuts[0].map(r=>r.lower_half);
+ const series=cuts.map(rows=>rows.map(m=>m[key])), labels=xs.map(x=>Math.round(x*100)+"%");
+ plot("lengthPlot",xs,labels,series,n===2?0:4);
+ table("lengthData",labels.map((x,i)=>[x,...series.map(a=>a[i].toFixed(n))]));
+}
+el("sweepMetric").onchange=lengthPlot;lengthPlot();
+const cases=["Reference","Crown 25°","Crown 35°","Crown 45°","Pavilion 38°","Pavilion 43°","23° / 65% table","Australian","Watermeyer","Suzuki"];
+table("wlrTable",d.wlr.map((v,i)=>[cases[i],v.published.toFixed(3),v.wlr.toFixed(5),signed(v.difference,5),v.se.toFixed(5)]));
+el("wlrNote").textContent="Mean absolute deviation "+(d.wlr.reduce((s,v)=>s+Math.abs(v.difference),0)/d.wlr.length).toFixed(5)+". The largest discrepancy occurs at the shallow 23° crown and exceeds sampling uncertainty.";
+const variables={lower_half:"Lower half",table:"Table",culet:"Culet",crown:"Crown angle",pavilion:"Pavilion angle",star:"Star",girdle:"Girdle"};
+for(const [key,v] of Object.entries(variables))el("fireVariable").add(new Option(v,key));
+function firePlot(){
+ const key=el("fireVariable").value, ratio=["star","girdle"].includes(key);
+ const rows=d.fire.concat(d.additional).filter(r=>r.parameter===key);
+ const xs=rows.map(r=>r.percent??r.value*(ratio?100:1)), labels=xs.map(x=>Number(x.toFixed(1))+(["crown","pavilion"].includes(key)?"°":"%"));
+ plot("firePlot",xs,labels,[rows.map(r=>r.index)],0);
+ table("fireTable",rows.map((r,i)=>[labels[i],r.index.toFixed(2),r.integral.toFixed(3)]));
+ el("fireNote").textContent=({lower_half:"The highest sampled value occurs at 85%. The score falls 5.7% by 95% lower halves. GIA’s plotted drop is about 6.4%.",table:"The 54% table leads here. The rise at 66–68% departs from the published decline.",culet:"The revised proxy loses 4.7% at a 20% culet. GIA’s plotted loss is around 21%."})[key]||"This is a sparse one-variable slice at the GIA reference proportions. Exact peaks can fall between sampled values.";
+}
+el("fireVariable").onchange=firePlot;firePlot();
+table("primaryBands",d.aset.map(v=>[v.band,pct(v.published),pct(v.area),signed(v.delta_pp)]));
+let selected=null;
+function grid(reset){
+ const mode=el("mapGrid").value, layer=el("mapLayer").value, face=mode==="matrix";
+ const full=mode==="figure37";
+ const rows=(face?d.matrix.slice():full?d.figure37.slice():d.tilts.filter(x=>x.line===mode)).sort(
+     (a,b)=>(face?b.pavilion-a.pavilion:full?a.tilt-b.tilt:b.tilt-a.tilt)||a.crown-b.crown);
+ el("gridKey").textContent=keys[layer];
+ el("matrixRange").textContent=face?"Top to bottom · pavilion 43.5° to 38.5° in 0.2° steps":full?"Top to bottom · tilt −30° to +30° in 3° steps":"Top to bottom · tilt +15° to −15° in 5° steps";
+ const host=el("atlas");host.replaceChildren();
+ if(reset)selected=rows.find(r=>r.crown===34.5&&r.pavilion===40.7&&(r.tilt||0)===0);
+ const describe=r=>"Crown "+r.crown+"° · pavilion "+r.pavilion+"° · tilt "+(r.tilt||0)+"°";
+ function show(r,cell){
+   host.querySelector('[aria-pressed=true]')?.setAttribute("aria-pressed","false");
+   selected=r;cell.setAttribute("aria-pressed","true");el("magnify").src=r.maps[layer];
+   el("gridReadout").textContent=describe(r)+". Middle "+pct(r.middle)+", high "+pct(r.high)+", low "+pct(r.low)+", leakage "+pct(r.leakage)+". Forward spread above 6.4 mm covers "+pct(r.over_6_4)+".";
+ }
+ for(const r of rows){
+   const button=document.createElement("button"), image=new Image();
+   button.title=describe(r);image.alt=button.title;image.src=r.maps[layer];button.append(image);button.onclick=()=>show(r,button);
+   host.append(button);if(r===selected)show(r,button);
+ }
+ el("exampleGrid").replaceChildren(...d.examples.map((x,i)=>{
+   const item=document.createElement("figure"), image=new Image(), cap=document.createElement("figcaption");
+   image.src=x[layer];image.alt=cap.textContent=["60% / 35%","80% / 50%","90% / 50%"][i];item.append(image,cap);return item;
+ }));
+}
+el("mapGrid").onchange=()=>grid(true);el("mapLayer").onchange=()=>grid(false);grid(true);
+})();
+</script>
+</section>

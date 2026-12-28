@@ -216,6 +216,9 @@ Vec3 path_color(double value) {
 } // namespace
 
 void validate_render_config(const RenderConfig& c) {
+    if(c.wavelength_seed && (c.backend!="cpu" || c.precision=="float" ||
+                             c.mode!="beauty" || c.birefringence!="off" || c.spp%8))
+        throw std::invalid_argument("Wavelength seed requires CPU double, scalar-index beauty and whole packets of 8");
     if(c.width<1||c.height<1||c.width>8192||c.height>8192||c.spp<1||c.spp>1048576||
        c.max_depth<2||c.max_depth>4096||c.threads<0||c.threads>1024 ||
        !std::isfinite(c.absorption_scale)||c.absorption_scale<0 ||
@@ -292,13 +295,17 @@ RenderResult render_cpu(const Mesh& mesh,const Material& material,const RenderCo
                 for(int x=0;x<c.width;++x) {
                     const auto index=static_cast<std::size_t>(y)*c.width+x;
                     Rng rng(c.seed+UINT64_C(0xd1b54a32d192ed03)*(index+1));
+                    Rng spectrum_rng(c.wavelength_seed.value_or(0)+UINT64_C(0x94d049bb133111eb)*(index+1));
                     Vec3 sum{};
                     Stokes polarization_sum;
                     double path_sum=0, path_weight=0;
                     for(int base=0;base<c.spp;) {
                         const int group_size=c.mode=="beauty" ? std::min(8,c.spp-base) : 1;
-                        const double shift=group_size==8 ?
-                            (base/8+rng.uniform())/(c.spp/8) : rng.uniform();
+                        // Consume the legacy draw even in the independent spectrum experiment.
+                        // Pixel jitter and path seeds then stay identical for the same camera seed.
+                        const double old_shift=rng.uniform();
+                        const double offset=c.wavelength_seed ? spectrum_rng.uniform() : old_shift;
+                        const double shift=group_size==8 ? (base/8+offset)/(c.spp/8) : offset;
                         // Sequence RNG draws explicitly. Y then X preserves the
                         // v0.2 GCC stream and is now consistent on HIP/Clang too.
                         const double jitter_y=rng.uniform();

@@ -33,6 +33,62 @@ int main(){
             return r;
         };
         SearchSettings s;
+        {
+            SearchSettings four;
+            four.weights=preset_weights("multi");
+            four.crown_span=four.pavilion_span=0;
+            four.confirm=2; four.wlr_samples=2048; four.dispersion_width=24;
+            ProbeSettings arc;
+            arc.frames=3; arc.axes=2; arc.rotation_deg=0;
+            auto trial=[&]{return optimize("round",base,material,c,arc,four);};
+            reject([&]{run(four);});
+            four.risk=.25;
+            const auto result=trial();
+            expect(result.wlr_paths==3*2048*5&&result.optical_pixels==3*6*24*24*5,
+                   "Recheck work counters");
+            expect(result.winner>=0&&result.rows[result.winner].confirmed_pareto,"Dominated winner");
+            for(const auto& cand:result.rows) {
+                expect(cand.metrics&&cand.confirmation,"Missing optical recheck");
+                for(bool second:{false,true}) {
+                    const auto& m=*(second?cand.confirmation:cand.metrics);
+                    const auto& o=m.optics.value();
+                    const auto& a=m.rocking.value();
+                    expect(o.seed==c.seed+second&&o.samples==(second?8192:2048)&&o.views.size()==6,
+                           "Wrong optical seed or budget");
+                    double total=0,minimum=1;
+                    for(const auto& view:o.views) {
+                        expect(view.spread+view.leakage+view.unpaired<=1.00000001,"Invalid projected area");
+                        total+=view.spread;
+                        minimum=std::min(minimum,view.spread);
+                    }
+                    expect(std::abs(total/6-o.forward)<1e-12&&o.min_forward==minimum,"View reduction");
+                    auto gain=[](double mean,double low,double k){
+                        double x=.75*mean+.25*low;
+                        return x/(k+x);
+                    };
+                    double expected=.25*(gain(o.wlr,o.wlr,.25)+gain(o.forward,minimum,.15)+
+                                         gain(m.fire,a.min_fire,.01)+gain(a.motion,a.min_motion,.1));
+                    expect(std::abs(expected-(second?cand.confirmed_score:cand.score))<1e-12,"Four objectives");
+                }
+            }
+            four.confirm=0;
+            const auto& initial=result.rows.front().metrics->optics.value();
+            four.min_wlr=initial.wlr;
+            four.min_dispersion=initial.forward;
+            expect(trial().rows.front().rejection.empty(),"Exact optical floors");
+            four.worst_limits=true;
+            expect(initial.forward>initial.min_forward&&!trial().rows.front().rejection.empty(),"Worst spread");
+            four.min_dispersion=0; four.min_wlr=1;
+            expect(trial().winner<0,"WLR floor inactive");
+            four.min_wlr=0; four.min_dispersion=1;
+            four.weights=preset_weights("fire");
+            expect(trial().winner<0,"Floor without optical weights");
+            four.min_dispersion=1.01;reject(trial);
+            four.min_dispersion=.1;four.wlr_samples=257;reject(trial);
+            four.wlr_samples=256;four.dispersion_width=11;reject(trial);
+            four.dispersion_width=513;four.confirm=1;reject(trial);
+            four.dispersion_width=12;arc.tilt_deg=31;reject(trial);
+        }
         const auto r=run(s);
         expect(r.feasible==27&&r.rows.size()==27&&r.winner>=0,"3D grid");
         int ncheck=0;
