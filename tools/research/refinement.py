@@ -10,7 +10,7 @@ from statistics import mean
 
 from .convergence import get_record, record_path, stream
 from .design import CONTROLS, LIGHTS, NAMES
-from .engine import VERSION, arguments, atomic, check, digest
+from .engine import VERSION, arguments, atomic, check, digest, supported
 from .run import save
 
 MASTER = 16012026
@@ -43,10 +43,11 @@ PROFILES = {
 }
 
 
-def protocol(profile, master, binary_hash):
+def protocol(profile, master, binary_hash, version=VERSION):
+    check(supported(version, 16), "Unsupported refinement archive")
     n, lights, plan = PROFILES[profile]
     return {
-        "version": VERSION,
+        "version": version,
         "protocol": 1,
         "profile": profile,
         "master": master,
@@ -114,14 +115,14 @@ def control_jobs(cfg):
             yield control_task(cfg, row["family"], row["light"], row["rep"], row["spp"])
 
 
-def validate(d, flags):
+def validate(d, flags, expected_version=VERSION):
     """Check native inputs, per-pane angles, energy and path counts before caching."""
     r, m = d["render"], d["performance"]
     rock = m["rocking"]
     views = rock["panes"]
     n = flags["frames"]
     check(
-        d["version"] == VERSION and d["material"] == "diamond" and d["cut"] == flags["cut"],
+        d["version"] == expected_version and d["material"] == "diamond" and d["cut"] == flags["cut"],
         "Wrong executable or family",
     )
     check(d["geometry"]["watertight"] and d["geometry"]["convex"], "Invalid geometry")
@@ -201,7 +202,13 @@ def validate(d, flags):
 
 
 def record(out, cfg, flags, binary=None):
-    return get_record(out, cfg, flags, binary, reduce_report=validate)
+    return get_record(
+        out,
+        cfg,
+        flags,
+        binary,
+        reduce_report=lambda d, f: validate(d, f, cfg["version"] if binary is None else VERSION),
+    )
 
 
 def run(out, profile, master, binary, workers, *, control_only=False):

@@ -10,7 +10,12 @@ from statistics import mean
 
 from .design import NAMES, manufacture, utility
 
-VERSION = "0.16.0"
+VERSION = "0.29.0"
+
+
+# Archive lineage for CPU scene reports whose numeric layout has stayed compatible.
+def supported(version, first=15):
+    return version in {f"0.{n}.0" for n in range(first, int(VERSION.split(".")[1]) + 1)}
 
 
 def digest(data):
@@ -179,6 +184,7 @@ def trace(binary, binary_id, cache, family, geometry, spec, scene, expected_vers
             "Modified cached record",
         )
     else:
+        check(binary is not None, f"Missing cached optical run {key}")
         with tempfile.TemporaryDirectory(prefix="gt-study-") as tmp:
             output = Path(tmp) / "study.json"
             cmd = [
@@ -208,6 +214,7 @@ def trace(binary, binary_id, cache, family, geometry, spec, scene, expected_vers
     m = record["performance"]
     return {
         "key": key,
+        "seconds": m["seconds"],
         "metrics": summarize(record, flags, expected_version),
         "panes": m["rocking"]["panes"],
         "views": m["optics"]["views"],

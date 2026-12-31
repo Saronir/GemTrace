@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GemTrace · Certification</title>
+<style>
+__CSS__
+</style></head>
+<body>
+<header><div><div class="row"><svg width="28" height="26" viewBox="0 0 40 40" fill="none" stroke="#82dfbd" stroke-width="1.7"><path d="M2 16 11 5h18l9 11-18 21zM2 16h36M11 5l9 32L29 5M13 16 20 5l7 11"/></svg><strong>GEMTRACE</strong><small>0.29.0 &nbsp; / &nbsp; Numerical studies</small></div><a href="/" id="home" target="_blank" rel="noopener" hidden>Open renderer ↗</a></div></header>
+<main>
+<div class="row"><h1>Optical certification</h1><div role="status" id="status">Loading</div></div>
+<div class="row"><p id="sub"></p><label id="source-wrap" hidden>Dataset<select id="source">
+<option value="">Current run</option><option value="steep">Short N2 +0.2° · 95-view audit</option><option value="p008">P008 · 95-view audit</option><option value="audit">N2 · 95-view audit</option><option value="smoke">Four studies · example</option>
+</select></label></div><p id="notice"></p><div id="summary"></div>
+<nav aria-label="Studies" id="tabs"></nav>
+<section><div class="row"><h2 id="title"></h2><button id="export">Save CSV</button></div><p id="desc"></p><div class="filters" id="filters"></div><div id="map"></div><div class="charts" id="charts"></div>
+<p id="insight" class="hint"></p><div id="table" class="table"></div><div id="extra"></div></section>
+<footer>All values describe simulations of idealized diamonds. Spp means spectral samples per pixel. OEC means Old European cut. A pass applies to the finite views and resolution tested. Measure links open geometry and camera settings for inspection. They use the interactive sampling controls.</footer>
+</main>
+<script>
+"use strict";
+const live=__LOCAL__;
+let data=__DATA__;
+const $=id=>document.getElementById(id), colors=["#00786c","#365fba","#bd6022","#943c70","#637785","#7560a7"];
+const esc=x=>String(x).replace(/[&<>"']/g,k=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[k]));
+const unique=a=>[...new Set(a)],num=(x,d=5)=>x==null?"—":Number(x).toFixed(d),pct=x=>x==null?"—":num(100*x,3)+"%",integer=x=>Number(x||0).toLocaleString("en-US");
+const labels={angles:"Directional audit",fire:"Fire prediction",detector:"Detector sampling",search:"Search budgets"};
+__JS__
+function opticalCell(rows){
+    const name=select("scene","Cut",unique(rows.map(r=>r.name)),cutName);
+    const z=rows.filter(r=>r.name===name);
+    const light=select("light","Light",unique(z.map(r=>r.light)));
+    return z.filter(r=>r.light===light);
+}
+function fire(){
+    heading("Does the correction transfer to unseen cases?","Calibration chooses one rule for each budget and horizon. The locked rule travels unchanged to the held-out light and cut. Errors compare against fresh finite targets.");
+    if(!data.fire?.length)return;
+    const partitions=unique(data.fire.map(r=>r.split)).sort().reverse();
+    const split=select("partition","Sample",partitions,k=>k==="holdout"?"Held out":"Calibration");
+    const d=opticalCell(data.fire.filter(r=>r.split===split));
+    const ratio=+select("ratio","Target",sorted(d.map(r=>r.ratio)),r=>r+"× inputs");
+    const z=d.filter(r=>r.ratio===ratio);
+    const methods={pool:"Pooled",locked:"Locked rule",finite_half:"Finite ½",finite_one:"Finite 1",cancel_half:"Cancellation ½",finite_cancel:"Finite cancellation"};
+    const method=select("method","Against pooling",Object.keys(methods).slice(1),k=>methods[k]);
+    const series=k=>["pool",method].map(key=>[methods[key],points(z.filter(r=>r.method===key),"spp",k,1000)]);
+    plot("Root mean squared error × 1,000","Input spp · log scale",series("rmse"),null,true);
+    plot("Mean signed error × 1,000","Input spp · log scale",series("bias"),0,true);
+    const cmp=z.filter(r=>r.method===method);
+    const wins=cmp.filter(r=>r.paired_mse_delta<0).length;
+    note(methods[method]+" had lower mean squared error than pooling at "+wins+" of "+cmp.length+" input budgets for this case. Negative paired differences favour the correction. Trial-level standard errors describe the paired differences. Target horizons reuse inputs.");
+    table(["Method","Rule applied","Input spp","Target spp","Trials","Estimate","Target","Bias","RMSE","Paired ΔMSE × 10⁶","Std. error × 10⁶"],z.map(r=>[
+        esc(methods[r.method]),esc(methods[r.choice]),integer(r.spp),integer(r.spp*r.ratio),integer(r.n),num(r.estimate,7),num(r.reference,7),num(r.bias,7),num(r.rmse,7),scaled(r.paired_mse_delta,1e6),scaled(r.paired_mse_se,1e6)]));
+}
+function detector(){
+    heading("Does optical blur converge at a fixed detector?","The internal film resolves the optical point spread function before linear colour is integrated into the final pixels. The native series keeps every acquisition pixel. Each width uses the same path budget.");
+    if(!data.detector?.length)return;
+    const d=opticalCell(data.detector);
+    const metric=select("metric","Metric",["fire","brightness","motion","extinction"]);
+    const s=d.filter(r=>r.metric===metric);
+    const blur=+select("fwhm","Blur",sorted(s.map(r=>r.fwhm)).reverse(),v=>v+"′ FWHM");
+    const z=s.filter(r=>r.fwhm===blur);
+    const series=k=>["fixed","native"].map(v=>[v==="fixed"?"Fixed pixels":"Native pixels",points(z.filter(r=>r.detector===v),"factor",k)]);
+    plot("Mean "+metric,"Internal sampling factor per axis",series("value"));
+    plot("Difference from finest fixed detector","Internal sampling factor per axis",series("bias"),0);
+    note("FWHM is the full width at half maximum in arcminutes. Blur change compares identical paths with and without the optical filter. Its residual is measured relative to the finest fixed footprint. This reference also has finite resolution.");
+    table(["Detector","Factor","Input px","Output px","Pitch (′)","Input spp","Mean","Std. error","Reference","Bias","Blur change","Blur residual"],
+      z.map(r=>[esc(r.detector),integer(r.factor),integer(r.width),integer(r.side),num(r.pitch,3),integer(r.spp),num(r.value,7),num(r.se,7),num(r.reference,7),num(r.bias,7),num(r.blur_delta,7),num(r.blur_bias,7)]));
+}
+function search(){
+    heading("How often does the selected cut survive?","Both methods start with the same population around N2. At each budget the ordinary and guarded policies select from the same proposals. Every candidate is rescored on independent audit paths.");
+    if(!data.search?.length)return;
+    const methodNames={random:"Random",nsga2:"NSGA-II"};
+    const d=data.search;
+    const block=select("block","Start",["all",...sorted(d.map(r=>r.block))],k=>k==="all"?"All starts":"Start "+(k+1));
+    const z=d.filter(r=>block==="all"||r.block===+block);
+    const scores={global_regret:"Full-pool regret",regret:"Within-budget regret",audit_rank:"Audit rank",false_accepts:"False acceptances",false_rejects:"False rejections"};
+    const metric=select("score","Diagnostic",Object.keys(scores),k=>scores[k]);
+    const budgets=sorted(z.map(r=>r.budget));
+    const mean=values=>values.length?values.reduce((a,b)=>a+b,0)/values.length:null;
+    const series=k=>{
+        const lines=[];
+        for(const method of Object.keys(methodNames))for(const policy of ["ordinary","guarded"]){
+            const group=z.filter(r=>r.method===method&&r.policy===policy);
+            const line=budgets.map(b=>[b,mean(group.filter(r=>r.budget===b&&r[k]!=null).map(r=>k==="eligible"?100*Number(r[k]):r[k]))]);
+            lines.push([methodNames[method]+" · "+policy,line,policy==="ordinary"]);
+        }
+        return lines;
+    };
+    plot("Selections passing both screens (%)","Proposals per start",series("eligible"));
+    const lines=series(metric);
+    if(lines.some(line=>line[1].some(p=>p[1]!=null))){
+        plot(scores[metric],"Proposals per start",lines);
+    }else{
+        $("charts").insertAdjacentHTML("beforeend",'<div class="chart"><h3>'+esc(scores[metric])+'</h3><p>No eligible selection. A regret comparison requires a selection that passes both screens.</p></div>');
+    }
+    note("Each curve averages the selected starts. A guarded selection also checks two extra views. Regret is the lost audit utility among eligible selections. NSGA-II is the Non-dominated Sorting Genetic Algorithm II. The full pool combines both methods at the largest budget of that start. The within-budget comparison uses one method at the displayed budget. This local audit uses fewer views than the directional study.");
+    table(["Selected cut","Start","Method","Policy","Budget","Lower","Selection","Audit","First screen","Audit screen","Rank","Regret","Full regret","False accepts","False rejects","Feasible","Min return","Window","Extinction"],
+      z.map(r=>[link(r.name,r.geometry),integer(r.block+1),esc(methodNames[r.method]),esc(r.policy),integer(r.budget),pct(r.lower),num(r.selected_score,6),num(r.audit_score,6),badge(r.selected_pass),badge(r.audit_pass),integer(r.audit_rank),
+        num(r.regret,6),num(r.global_regret,6),integer(r.false_accepts),integer(r.false_rejects),integer(r.feasible),pct(r.min_return),pct(r.window),pct(r.max_extinction)]));
+}
+function renderTab(){
+    for(const id of ["filters","map","charts","table","extra","insight"])$(id).replaceChildren();
+    csv=[];
+    for(const button of $("tabs").children){
+        button.hidden=["audit","p008","steep","p093","n2"].includes(data.protocol.profile)&&button.dataset.tab!=="angles";
+        button.setAttribute("aria-pressed",String(button.dataset.tab===tab));
+    }
+    ({angles,fire,detector,search})[tab]();
+    if(!csv.length)note("No rows from this study yet. The monitor follows completed portions of the run.");
+    $("export").disabled=!csv.length;
+}
+for(const [id,label] of Object.entries(labels)){
+    const button=document.createElement("button");button.dataset.tab=id;button.textContent=label;
+    button.onclick=()=>{tab=id;renderTab()};$("tabs").append(button);
+}
+const sample=live?new URLSearchParams(location.search).get("sample"):null;
+$("source-wrap").hidden=!live;
+$("source").value=sample||"";
+$("source").onchange=()=>{location.href="/certification"+($("source").value?"?sample="+$("source").value:"")};
+function refresh(){
+    const m=data.protocol,info=data.progress||data.counts||{};
+    if(["audit","p008","steep","p093","n2"].includes(m.profile))tab="angles";
+    $("status").textContent=(data.example?"Saved · ":"")+m.profile+" · "+(info.phase||data.status);
+    $("sub").textContent=m.width?"Seed "+m.master+"  ·  "+m.field+"° field  ·  "+m.blur+"′ Gaussian blur  ·  "+m.width+" × "+m.width+" primary detector":"Waiting for the selected study directory.";
+    let notice="";
+    if(m.profile==="pending")notice="Waiting for the first snapshot.";
+    if(m.profile==="smoke"||m.profile==="pilot")notice="Reduced profile for checking the workflow. Use the work profile for inference.";
+    if(["audit","p008","steep","p093","n2"].includes(m.profile))notice="Directional audit only. The other studies run under the work profile.";
+    if(data.example&&!sample)notice="Showing the bundled example until the default study starts. "+notice;
+    $("notice").textContent=notice;
+    if(live&&!["audit","p008","steep","p093","n2"].includes(m.profile)){
+        const a=document.createElement("a");
+        a.href="/certification?sample=audit";a.textContent="Inspect the 95-view N2 audit ↗";
+        $("notice").append(" ",a);
+    }
+    const total=(m.tilts?.length||0)*Object.values(m.yaws||{}).flat().length*Object.keys(m.anchors||{}).length;
+    const cards=[["Three-view captures",integer(info.arcs)],["Spectral paths",integer(info.paths)],["Directional grids",integer(info.grids??data.counts?.grids)],["Views assessed",integer(data.angles?.length)+(total?" / "+total:"")]];
+    $("summary").innerHTML=cards.map(([a,b])=>'<div class="card"><small>'+a+'</small><b>'+b+'</b></div>').join("");
+    renderTab();
+}
+refresh();
+async function poll(){
+    if(document.hidden)return;
+    try{
+        const res=await fetch("/api/certification-results",{cache:"no-store"});
+        if(!res.ok)throw Error("Study read failed");
+        const fresh=await res.json();
+        if(JSON.stringify(fresh)!==JSON.stringify(data)){
+            const focus=document.activeElement.id,tableScroll=[$("table").scrollTop,$("table").scrollLeft];
+            if(fresh.protocol.profile!==data.protocol.profile)prefs={};
+            data=fresh;refresh();
+            $("table").scrollTop=tableScroll[0];$("table").scrollLeft=tableScroll[1];
+            if(focus)$(focus)?.focus({preventScroll:true});
+        }else if($("status").dataset.stale)refresh();
+        delete $("status").dataset.stale;
+    }catch{$("status").textContent="Monitor disconnected · retrying";$("status").dataset.stale="1"}
+}
+if(live&&!sample)setInterval(poll,8000);
+</script></body></html>

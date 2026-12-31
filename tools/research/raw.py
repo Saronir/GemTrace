@@ -8,7 +8,7 @@ from contextlib import nullcontext
 from pathlib import Path
 
 from .analyze import read
-from .engine import check, digest, summarize
+from .engine import check, digest, summarize, supported
 
 
 def source(root, pack):
@@ -24,7 +24,7 @@ def source(root, pack):
 def process(root, pack):
     manifest = json.loads((root / "manifest.json").read_text())
     binary = manifest["binary"]
-    check(manifest["version"] in ("0.14.0", "0.15.0", "0.16.0"), "Unsupported study version")
+    check(supported(manifest["version"], 14), "Unsupported study version")
     tables = [root / "runs.csv"]
     if (root / "confirm").is_dir():
         tables.extend(

@@ -16,8 +16,12 @@ struct ProbeSettings {
     // Interior pixels in native camera order, before tone mapping or playback roll.
     // Arguments: pane, linear pixel index, physical facet ID, XYZ and fixed-index XYZ.
     std::function<void(int,std::size_t,int,Vec3,Vec3)> signal_writer{};
+    // Angular FWHM of a Gaussian detector PSF in arcminutes. Zero is identity.
+    double detector_fwhm=0;
     bool ensemble() const {return frames>1 || !lights.empty();}
 };
+double detector_pitch(double vertical_fov_deg, int height);
+void apply_detector(RenderResult&, double vertical_fov_deg, double fwhm_arcmin);
 struct DirectionalSample {
     bool hit=false, table=false, direct=false;
     double upper=0, lower=0, glare=0, absorbed=0, residual=0;
@@ -46,12 +50,20 @@ struct Transition {
 };
 using Signals=std::vector<FacetSignal>;
 Transition compare_facets(const Signals&,const Signals&);
+struct Influence {
+    int x=0, y=0, sample=0, hits=0, tir=0;
+    double wavelength_nm=0, path_mm=0, inverse_survival=1;
+    double share=0, squared_share_sum=0, effective_paths=0;
+    double omitted_brightness=0, omitted_extinction=0, omitted_fire=0, omitted_motion=0;
+    std::size_t interior_pixels=0, changed_pixels=0, dark_flips=0;
+};
 struct Pane {
     std::string rig;
     int axis=0, frame=0;
     double tilt=0, yaw=0, elevation=0;
     double upper=0, window=0, extinction=0, brightness=0, fire=0, scintillation=0;
     std::optional<Transition> change;
+    std::optional<Influence> influence;
 };
 struct MotionStudy {
     int frames=0,axes=0,transitions=0;
@@ -85,6 +97,8 @@ struct Performance {
     std::array<WindowView,5> sweep;
     double worst_window=0;
     std::uint64_t paths=0, depth_terminated=0;
+    std::uint64_t surface_hits=0, tir_events=0, roulette_terminated=0;
+    double render_seconds=0;
     std::uint64_t replayed_pixels=0, float_medium_errors=0;
     double seconds=0;
 };
@@ -106,6 +120,9 @@ MapSet render_maps(const Mesh&,const Material&,const RenderConfig&,const ProbeSe
 struct Measurement {
     Performance metrics;
     RenderResult beauty, paths, window, uv_off, emission;
+    // Transient counterfactual for one pane. Consumed by the rocking reducer.
+    RenderResult omitted;
+    std::optional<Influence> influence;
 };
 DirectionalSample trace_directional(const Bvh&,Ray,double index,double sigma,
                                     double epsilon,int max_depth,bool window_only=false);

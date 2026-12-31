@@ -6,10 +6,11 @@ paths, including extraordinary walk-off and reflected conversion between
 crystal eigenmodes. It does not treat a crystal as an isotropic stone with a
 randomly chosen index.
 
-This is an experimental transport path. The default remains `--birefringence
-off`, preserving existing renders. GPU transport is currently the isotropic
-path; explicit HIP, float precision or a specific GPU selection with uniaxial
-transport is rejected. Automatic backend selection reports that this mode is
+This is an experimental transport path. All pre-v0.22 presets preserve their
+isotropic default. The CLI and viewer enable uniaxial transport for
+`pink-sapphire` and `tourmaline` unless explicitly switched off.
+GPU transport supports isotropic materials. Uniaxial mode rejects explicit
+HIP, float precision or a specific GPU selection. Automatic backend selection reports that this mode is
 using CPU double.
 
 ## Use it
@@ -108,10 +109,11 @@ Subsequent propagating branches are sampled in proportion to their computed
 power, with explicit sampling compensation and Russian roulette. Every launched
 wavelength path retains exactly one terminal outcome.
 
-Bulk attenuation is the existing scalar Beer law over the distance travelled
-along the energy ray. The same absorption spectrum is applied to both crystal
-modes. It is an absorption model for appearance, not a complex dielectric
-tensor or a model of pleochroism/dichroism.
+Bulk attenuation follows the Beer law over the distance travelled along
+the energy ray. Existing profiles use a shared spectrum. The [two pleochroic
+profiles](pleochroism.md) project the local electric field onto the axis and
+use both principal absorption coefficients. `--pleochroism off` gives both
+modes the perpendicular loss. Boundaries still use the real indices.
 
 The JSON counters provide evidence of actual crystal execution:
 
@@ -138,7 +140,7 @@ coherence model near that limit.
 
 There is also no biaxial solver, quartz optical activity, stress-induced
 birefringence, spatially varying crystal axis, scattering, inclusions or
-anisotropic absorption. This mode supports one homogeneous uniaxial convex
+complex absorbing-interface solve. This mode supports one homogeneous uniaxial convex
 solid in air. An infinite uniform environment cannot reveal the lateral
 double image of a plane-parallel plate on a finite printed target, because
 GemTrace has no such receiving target; the core separately verifies the

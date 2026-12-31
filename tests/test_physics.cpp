@@ -77,7 +77,12 @@ int main() {
         near(make_material("fused-silica").ior(589.3),1.4584,0.0001,"Fused-silica sodium-D index");
         for (const auto& name:material_names()) {
             const auto material=make_material(name);
-            require(material.ior(400)>material.ior(700),"Normal visible dispersion for "+name);
+            if(name=="tourmaline") {
+                for(double nm:{380.,550.,780.}) {
+                    near(material.ior_ordinary(nm),1.64,1e-14,"Rosina proxy n_o");
+                    near(material.ior_extraordinary(nm),1.62,1e-14,"Rosina proxy n_e");
+                }
+            } else require(material.ior(400)>material.ior(700),"Normal visible dispersion for "+name);
             for (int w=380;w<=780;++w) {
                 require(material.ior(w)>=1 && std::isfinite(material.ior(w)),"Finite physical index for "+name);
                 require(material.absorption(w)>=0 && std::isfinite(material.absorption(w)),"Finite nonnegative absorption for "+name);

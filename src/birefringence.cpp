@@ -165,6 +165,16 @@ Wave isotropic_wave(Vec3 direction,Field electric,double index) {
     ModeField mode;mode.q=field(d*index);
     return propagated_wave(mode,electric,Mode::Isotropic);
 }
+double segment_absorption(const Wave& wave,Vec3 axis,double perpendicular,double parallel) {
+    // For axial propagation both transverse polarizations see E perpendicular
+    // to c. Away from the axis the extraordinary field generally has BOTH
+    // components. Use the Hermitian intensity projection, not the wave normal.
+    if(perpendicular==parallel || wave.mode==Mode::Ordinary || wave.mode==Mode::Degenerate)
+        return perpendicular;
+    const double overlap=std::norm(dot(wave.electric,axis))/norm2(wave.electric);
+    return std::lerp(perpendicular,parallel,std::clamp(overlap,0.0,1.0));
+}
+
 Wave eigenwave(const Medium& input,Vec3 wave_normal,Mode mode) {
     const auto m=checked(input);
     if(mode!=Mode::Ordinary&&mode!=Mode::Extraordinary) throw std::invalid_argument("Choose a crystal eigenmode");

@@ -1,0 +1,870 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>GemTrace · Fire lab</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --fg: #f0f2f3;
+      --muted: #adc0ca;
+      --a: #7fe8d3;
+      --hot: #ffb37c;
+      --bg: #0b141c;
+      --sheet: #13212c;
+      --rule: #2c424f;
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      color: var(--fg);
+      background: var(--bg);
+      font:
+        15px/1.52 system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 1260px;
+      margin: auto;
+      padding: 18px 4vw 56px;
+    }
+    header,
+    .row,
+    nav {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    header {
+      border-bottom: 1px solid var(--rule);
+      padding-bottom: 16px;
+      margin-bottom: 28px;
+      justify-content: space-between;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0 0 10px;
+    }
+    h1 {
+      font-size: clamp(30px, 5vw, 48px);
+      letter-spacing: -0.04em;
+      line-height: 1.1;
+    }
+    h2 {
+      font-size: 21px;
+      letter-spacing: -0.02em;
+    }
+    p,
+    small,
+    summary,
+    label {
+      color: var(--muted);
+    }
+    small {
+      font-size: 13px;
+    }
+    a,
+    b,
+    summary {
+      color: var(--a);
+    }
+    a {
+      text-underline-offset: 4px;
+    }
+    label {
+      font-size: 13px;
+      display: grid;
+      gap: 5px;
+    }
+    button,
+    input,
+    select {
+      border: 1px solid var(--rule);
+      border-radius: 7px;
+      background: #0d1a24;
+      color: inherit;
+      font: inherit;
+      padding: 8px 11px;
+    }
+    button,
+    summary,
+    select {
+      cursor: pointer;
+    }
+    button:hover,
+    button:focus-visible,
+    select:focus-visible,
+    input:focus-visible {
+      border-color: var(--a);
+    }
+    button:disabled {
+      opacity: 0.65;
+    }
+    nav {
+      margin: 26px 0 16px;
+      gap: 6px;
+    }
+    button[aria-pressed="true"],
+    #trace {
+      background: var(--a);
+      color: var(--bg);
+      font-weight: 650;
+    }
+    section,
+    details {
+      margin-top: 18px;
+      background: var(--sheet);
+      border: 1px solid var(--rule);
+      border-radius: 13px;
+      padding: clamp(12px, 2vw, 25px);
+    }
+    #status {
+      color: var(--hot);
+      font-size: 14px;
+      margin: 12px 0;
+    }
+    #info {
+      margin: 6px 0 14px;
+    }
+    #chart {
+      max-height: 570px;
+      overflow: auto;
+      margin-top: 14px;
+    }
+    .bar {
+      display: grid;
+      grid-template-columns: minmax(100px, 1fr) 3fr minmax(85px, 0.7fr);
+      gap: 12px;
+      align-items: center;
+      margin: 4px 1px;
+      font-size: 13px;
+    }
+    .bar span:first-child {
+      overflow-wrap: anywhere;
+    }
+    .bar span:last-child {
+      text-align: right;
+      font: 13px monospace;
+    }
+    .track {
+      position: relative;
+      height: 14px;
+      background: #0e1b25;
+      border-radius: 2px;
+    }
+    .fill,
+    .zero {
+      position: absolute;
+      height: 100%;
+      background: var(--a);
+      border-radius: 2px;
+    }
+    .zero {
+      width: 1px;
+      background: #68889a;
+    }
+    .neg {
+      background: var(--hot);
+    }
+    .scroll {
+      overflow: auto;
+      max-height: 440px;
+      margin-top: 22px;
+    }
+    table {
+      border-collapse: collapse;
+      white-space: nowrap;
+      min-width: 100%;
+      font:
+        13px/1.6 ui-monospace,
+        monospace;
+    }
+    th,
+    td {
+      text-align: right;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--rule);
+    }
+    td:first-child,
+    th:first-child {
+      text-align: left;
+    }
+    th {
+      background: #172b39;
+      position: sticky;
+      top: 0;
+      color: var(--a);
+    }
+    #filters {
+      align-items: end;
+      margin: 16px 0;
+    }
+    #axes {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+      gap: 12px;
+      margin: 14px 0;
+    }
+    #axes input,
+    #axes select {
+      width: 100%;
+      min-width: 0;
+    }
+    #compare {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+      gap: 16px;
+      margin: 20px 0 0;
+    }
+    figure {
+      margin: 0;
+    }
+    figure img {
+      width: 130px;
+      border-radius: 6px;
+      image-rendering: pixelated;
+      float: left;
+      margin: 0 14px 8px 0;
+    }
+    figcaption {
+      font-size: 14px;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    #load {
+      max-width: 235px;
+      font-size: 12px;
+    }
+    #notice {
+      color: var(--hot);
+    }
+    #open {
+      font-size: 13px;
+    }
+    @media (max-width: 600px) {
+      main {
+        padding: 16px;
+      }
+      button,
+      select {
+        font-size: 13px;
+      }
+      .bar {
+        grid-template-columns: 104px 1fr 76px;
+        gap: 6px;
+      }
+      figure img {
+        width: 100px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <strong>GEMTRACE &nbsp; / &nbsp; 0.29.0</strong>
+      <div class="row">
+        <a id="home" href="/">Renderer</a><button id="refresh">Refresh</button
+        ><label>Open summary.json<input id="load" type="file" accept=".json" /></label>
+      </div>
+    </header>
+    <h1>Fire lab</h1>
+    <p>How do light, sampling and cut change the colour we measure?</p>
+    <div id="status" role="status"></div>
+    <div class="row" id="filters">
+      <label hidden
+        >Release results<select id="dataset">
+          <option value="0">Workflow check</option>
+          <option value="1">Lower-half pilot</option>
+          <option value="2">High-spp OEC</option>
+        </select></label
+      ><label>Specimen<select id="specimen"></select></label
+      ><label
+        >Cut<select id="family">
+          <option value="oec">Old European</option>
+          <option value="round">Modern round</option>
+        </select></label
+      >
+      <label
+        >Lighting<select id="light">
+          <option>studio</option>
+          <option>soft-window</option>
+          <option>stripboxes</option>
+        </select></label
+      >
+    </div>
+    <nav id="tabs" aria-label="Study"></nav>
+    <section>
+      <h2 id="title"></h2>
+      <p id="info"></p>
+      <div class="row">
+        <label>Measure<select id="metric"></select></label
+        ><label>Paths per pixel<select id="spp"></select></label>
+      </div>
+      <div id="chart"></div>
+      <div class="scroll"><table id="numbers"></table></div>
+      <p id="foot"></p>
+    </section>
+    <details id="live">
+      <summary>Trace a live comparison · CPU double</summary>
+      <p>
+        Compare the selected specimen with a modified copy under the same rig, seed and total path
+        budget. The integrated panel radiance stays fixed before fill and obstruction. Each image
+        shows the centre of a three-view arc at 48 × 48 pixels.
+      </p>
+      <form>
+        <div id="axes"></div>
+        <div class="row">
+          <button id="trace">Trace both</button
+          ><button type="button" id="reset">Restore defaults</button
+          ><a id="open" href="/">Open modified proportions in renderer</a>
+        </div>
+      </form>
+      <p id="notice" role="status"></p>
+      <div id="compare"></div>
+    </details>
+    <details>
+      <summary>Reading the estimates</summary>
+      <p>
+        One sample per pixel (spp) is one spectral path in each pass. Each arc traces two passes at
+        −8°, 0° and +8°. Fire is a brightness-weighted chromatic distance between dispersive and
+        fixed-index images. The score gives 75% weight to the mean of the three views and 25% to the
+        lowest.
+      </p>
+      <p>
+        Root mean square error (RMSE) and signed error use independent, finite references. SD is the
+        scatter of replicate scores. SE is the estimated standard error of their mean. Paired
+        changes reuse seeds. Missing values appear as a dash. A single group cannot estimate its own
+        uncertainty.
+      </p>
+      <p>
+        Local order is log₂ of two consecutive positive drops at successive doublings. Overlapping
+        pools and rotated folds share data. Read these orders as diagnostics. The full equations and
+        protocol are in docs/fire-lab.md.
+      </p>
+    </details>
+  </main>
+  <script>
+    "use strict";
+    const token = __TOKEN__;
+    let data = __RESULTS__;
+    const $ = (id) => document.getElementById(id),
+      val = (id) => $(id).value,
+      put = (id, t) => ($(id).textContent = t);
+    function el(tag, text, parent) {
+      let e = document.createElement(tag);
+      e.textContent = text;
+      parent.append(e);
+      return e;
+    }
+    function options(id, items, chosen) {
+      const x = $(id);
+      x.replaceChildren();
+      for (const v of items) x.add(new Option(labels[v] || v, v));
+      x.value = items.map(String).includes(String(chosen)) ? chosen : items[0];
+    }
+    const labels = {
+      fire: "Mean fire",
+      sd: "SD",
+      se: "SE",
+      spp: "spp",
+      paired_delta: "Paired Δ",
+      paired_se: "Paired SE",
+      power: "Panel integral",
+      radiance: "Panel 1 radiance",
+      width_deg: "Width °",
+      height_deg: "Height °",
+      order: "Local p",
+      early_order: "Earlier p",
+      order_end: "p at spp",
+      variance_ratio: "Variance ratio",
+      efficiency: "Time efficiency",
+      mean_error: "Mean error",
+      rmse: "RMSE",
+      mae: "MAE",
+      reference: "Reference",
+      ref_spp: "Ref spp",
+      camera: "Positions",
+      packet: "Wavelengths",
+      seconds: "Seconds",
+      score: "Utility",
+      train_score: "Train utility",
+      lower: "Lower half %",
+      lower_pp: "Δ lower (pp)",
+      both_feasible: "Both feasible",
+      same_geometry: "Same geometry",
+      best_inside: "Best inside",
+      best: "Best overall",
+      failures: "Failed cases",
+      wlr: "WLR",
+      delta: "Δ utility",
+      prediction_error: "Prediction error",
+      predicted: "Next doubling",
+      pooled: "Pool mean",
+      difference: "Single − pool",
+      groups: "Groups",
+      inside: "In range",
+      n: "Cases",
+      generation: "Generation",
+    };
+    const spread = [
+      "fire",
+      "sd",
+      "se",
+      "mean_error",
+      "rmse",
+      "mae",
+      "paired_delta",
+      "paired_se",
+      "reference",
+      "ref_spp",
+    ];
+    const methods = [
+      "method",
+      "camera",
+      "packet",
+      ...spread,
+      "variance_ratio",
+      "efficiency",
+      "seconds",
+    ];
+    const scores = [
+      "score",
+      "failures",
+      "n",
+      "violation",
+      "fire",
+      "motion",
+      "spread",
+      "wlr",
+      "return",
+      "extinction",
+      "window",
+    ];
+    const tabs = {
+      illumination: [
+        "A · Lighting",
+        "One lighting change at a time",
+        "Compare a panel change with the base rig at the same budget. Each lighting setting has its own reference. Width, height and radiance describe the first panel. The order columns use pooled repeats of the highest budget only.",
+        [
+          "variant",
+          ...spread,
+          "width_deg",
+          "height_deg",
+          "radiance",
+          "power",
+          "early_order",
+          "order",
+          "order_end",
+        ],
+        "paired_delta",
+      ],
+      allocation: [
+        "B · Allocation",
+        "Positions versus wavelengths",
+        "Each packet shares a camera position. At fixed cost, increasing wavelengths per packet reduces the number of sampled positions. Signed differences are relative to eight wavelengths per position.",
+        methods,
+        "rmse",
+      ],
+      variance: [
+        "C · Samplers",
+        "Spatial and spectral sampling",
+        "Compare camera jitter, spatial stratification and digitally shifted Sobol positions. Variance ratio divides baseline variance by method variance. Time efficiency accounts for measured seconds per arc. Values above one favour the method.",
+        methods,
+        "variance_ratio",
+      ],
+      depth: [
+        "D · Depth",
+        "Convergence of pooled linear fields",
+        "Average linear XYZ before scoring. Groups are disjoint within each level and nested across levels. The predictor uses the previous two levels and an assumed order of ½.",
+        ["spp", "groups", "fire", "sd", "se", "order", "predicted", "prediction_error"],
+        "fire",
+      ],
+      native: [
+        "Single renders",
+        "Single render versus pooled exposures",
+        "Only OEC under studio lighting and modern round under stripboxes have single-render checks. Independent seeds and different wavelength partitions can both contribute to a difference.",
+        ["spp", "fire", "pooled", "difference", "seconds"],
+        "difference",
+      ],
+      forecast: [
+        "Prediction",
+        "Predicting a finite doubling",
+        "Each test uses four captures and targets the other eight within a block. The three rotations overlap. The asymptotic corrections are sensitivity checks against this finite target.",
+        ["method", "spp", "folds", "blocks", "mean_error", "rmse", "mae"],
+        "rmse",
+      ],
+      lower: [
+        "Lower halves",
+        "Change one facet length",
+        "All three lights. Only the projected lower-half percentage changes. Δ utility compares each row with the selected best point inside its original interval. Selection and scoring use the same sweep. Check failed cases before comparing utility.",
+        ["lower", "inside", "best_inside", "best", "delta", "paired_se", ...scores],
+        "score",
+      ],
+      contrasts: [
+        "Matched tests",
+        "Paired differences on fresh rays",
+        "Each row compares two search winners from one restart. Positive values favour the first term for utility. Verdict uses constraints first, then utility. A tie is zero. The SE reflects rays within a restart. Compare blocks to assess search variability.",
+        [
+          "effect",
+          "arm",
+          "block",
+          "delta",
+          "lower_pp",
+          "paired_se",
+          "both_feasible",
+          "verdict",
+          "same_geometry",
+        ],
+        "delta",
+      ],
+      restarts: [
+        "Restarts",
+        "Where did the search land?",
+        "Both methods start with identical populations in each block and domain. The shared interval is 40–85%. Other bounds stay specific to each family. Columns show fresh validation rays unless marked train.",
+        [
+          "domain",
+          "method",
+          "block",
+          "lower",
+          "inside",
+          "generation",
+          "train_score",
+          "train_failures",
+          ...scores,
+        ],
+        "lower",
+      ],
+    };
+    let tab = "illumination",
+      geometry,
+      imported = false;
+    const fmt = (v) =>
+      v === "1 wavelengths"
+        ? "1 wavelength"
+        : v == null
+          ? "—"
+          : typeof v === "boolean"
+            ? v
+              ? "yes"
+              : "no"
+            : typeof v === "number"
+              ? Number.isInteger(v)
+                ? v.toLocaleString("en-US")
+                : Number(v.toPrecision(6)).toString()
+              : String(v);
+    function summarize(rows) {
+      return [...new Set(rows.map((r) => r.method))].map((method) => {
+        const group = rows.filter((r) => r.method === method),
+          avg = (f) => group.reduce((s, r) => s + f(r.error), 0) / group.length;
+        return {
+          method,
+          spp: group[0].spp,
+          folds: group.length,
+          blocks: new Set(group.map((r) => r.block)).size,
+          mean_error: avg((x) => x),
+          rmse: Math.sqrt(avg((x) => x * x)),
+          mae: avg(Math.abs),
+        };
+      });
+    }
+    function selectTab(k) {
+      tab = k;
+      if (k === "native") $("light").value = val("family") === "oec" ? "studio" : "stripboxes";
+      for (const e of $("tabs").children) e.setAttribute("aria-pressed", e.dataset.tab === k);
+      put("title", tabs[k][1]);
+      put("info", tabs[k][2]);
+      options(
+        "metric",
+        tabs[k][3].filter(
+          (x) =>
+            ![
+              "method",
+              "variant",
+              "inside",
+              "best_inside",
+              "best",
+              "domain",
+              "effect",
+              "arm",
+              "same_geometry",
+              "both_feasible",
+            ].includes(x),
+        ),
+        tabs[k][4],
+      );
+      update();
+    }
+    function update() {
+      const staticCut = ["lower", "restarts", "contrasts"].includes(tab);
+      $("light").disabled = staticCut || data.focus === "depth";
+      $("specimen").disabled = ["restarts", "contrasts"].includes(tab);
+      let rows = (data[tab] || []).filter(
+        (r) =>
+          r.family === val("family") &&
+          (["restarts", "contrasts"].includes(tab) || r.specimen === val("specimen")) &&
+          (staticCut || r.light === val("light")),
+      );
+      const budget = ["illumination", "allocation", "variance"].includes(tab);
+      $("spp").parentElement.hidden = !budget || !rows.length;
+      if (budget && rows.length) {
+        let ns = [...new Set(rows.map((r) => r.spp))].sort((x, y) => x - y);
+        options("spp", ns, ns.includes(+val("spp")) ? +val("spp") : ns.at(-1));
+        rows = rows.filter((r) => r.spp === +val("spp"));
+      }
+      if (tab === "forecast") rows = summarize(rows);
+      const chart = $("chart"),
+        table = $("numbers"),
+        cols = tabs[tab][3],
+        metric = val("metric");
+      chart.replaceChildren();
+      table.replaceChildren();
+      put("foot", "");
+      if (!rows.length) {
+        put("chart", "No results yet for this selection.");
+        return;
+      }
+      const value = (r, k) => (k === "lower" ? 100 * r[k] : r[k]);
+      let vs = rows.map((r) => value(r, metric)).filter(Number.isFinite),
+        lo = Math.min(0, ...vs),
+        hi = Math.max(0, ...vs),
+        scale = 100 / (hi - lo || 1);
+      let tr = el("tr", "", el("thead", "", table));
+      for (const k of cols) el("th", labels[k] || k, tr);
+      const body = el("tbody", "", table);
+      for (const r of rows) {
+        const label = r.effect
+          ? [r.effect, r.arm, "#" + r.block].join(" ")
+          : r.domain
+            ? [r.domain, r.method, "#" + r.block].join(" ")
+            : r.variant ||
+              r.method ||
+              (tab === "lower" ? fmt(r.lower * 100) + "%" : fmt(r.spp) + " spp");
+        let row = el("div", "", chart);
+        row.className = "bar";
+        el("span", label, row);
+        let t = el("div", "", row);
+        t.className = "track";
+        const v = value(r, metric);
+        let z = el("div", "", t);
+        z.className = "zero";
+        z.style.left = -lo * scale + "%";
+        if (Number.isFinite(v)) {
+          let b = el("div", "", t);
+          b.className = "fill" + (v < 0 ? " neg" : "");
+          b.style.left = (Math.min(v, 0) - lo) * scale + "%";
+          b.style.width = Math.abs(v) * scale + "%";
+        }
+        el("span", fmt(v), row);
+        tr = el("tr", "", body);
+        for (const k of cols) {
+          let td = el("td", fmt(value(r, k)), tr);
+          if (k === "lower" && token) {
+            td.replaceChildren();
+            let a = el("a", fmt(value(r, k)), td);
+            a.href = link(r.geometry);
+            a.title = "Open geometry in renderer";
+          }
+        }
+      }
+      put(
+        "foot",
+        staticCut
+          ? "Original lower halves are 40–60% for OEC and 75–85% for modern round. Utility combines WLR, forward spread, scene fire and motion."
+          : budget
+            ? "Each value uses " +
+              rows[0].reps +
+              " repeated arcs. Each arc includes three views and both dispersion passes."
+            : "",
+      );
+    }
+    function link(g) {
+      return "/?" + new URLSearchParams({ decision: val("family"), geometry: g.join(",") });
+    }
+    function resetCut() {
+      geometry = data.protocol.specimens[val("specimen")][val("family")];
+      $("lower").value = geometry[4];
+      $("compare").replaceChildren();
+      put("notice", "");
+      openLink();
+      if (tab === "native") $("light").value = val("family") === "oec" ? "studio" : "stripboxes";
+      update();
+    }
+    function openLink() {
+      let g = geometry.slice();
+      g[4] = +val("lower");
+      $("open").href = link(g);
+    }
+    function refresh(d) {
+      data = d;
+      const focused = d.focus === "depth";
+      if (focused) {
+        $("family").value = "oec";
+        $("light").value = "studio";
+      }
+      $("family").disabled = focused;
+      for (const b of $("tabs").children) b.hidden = !!d.focus && !d[b.dataset.tab]?.length;
+      if (d.focus && !d[tab]?.length) selectTab(d.focus);
+      const p = d.protocol,
+        c = d.progress || d.counts;
+      put(
+        "status",
+        [
+          d.example ? "Bundled smoke test · workflow example only" : p.profile + " · " + d.status,
+          c?.phase,
+          c ? fmt(c.arcs) + " arcs · " + fmt(c.paths) + " camera paths" : "",
+          p.settings ? p.settings.side + " × " + p.settings.side + " pixels" : "",
+        ]
+          .filter(Boolean)
+          .join("   /   "),
+      );
+      const before = val("specimen");
+      options("specimen", Object.keys(p.specimens), before);
+      if (
+        !geometry ||
+        val("specimen") !== before ||
+        String(geometry) !== String(p.specimens[val("specimen")][val("family")])
+      )
+        resetCut();
+      else update();
+    }
+    const inputs = [
+      ["sppLive", "Paths per pixel", [32, 64, 128, 256], 64],
+      ["pixel", "Positions", ["iid", "stratified", "sobol"], "iid"],
+      ["wave", "Spectrum", ["packet", "jittered", "iid"], "packet"],
+      ["packet", "Packet size", [1, 2, 4, 8, 16, 32], 8],
+      ["seed", "Seed", [0, 2147483647, 1], 2301],
+      ["lower", "Lower fraction", [0.25, 0.9, 0.001], 0.6],
+      ["box-width", "Width ×", [0.25, 4, 0.01], 1],
+      ["box-height", "Height ×", [0.25, 4, 0.01], 1],
+      ["box-balance", "Panel 1 ×", [0.25, 4, 0.01], 1],
+      ["light-softness", "Softness (blank auto)", [0, 1, 0.01], ""],
+      ["light-fill", "Fill ×", [0, 4, 0.01], 1],
+      ["observer", "Observer °", [0, 60, 0.1], 15],
+    ];
+    for (const [id, label, range, initial] of inputs) {
+      const l = el("label", label, $("axes")),
+        num = range.length === 3 && typeof range[0] === "number";
+      let e = el(num ? "input" : "select", "", l);
+      e.id = id;
+      if (num) {
+        e.type = "number";
+        [e.min, e.max, e.step] = range;
+        e.value = initial;
+        e.required = id !== "light-softness";
+      } else options(id, range, initial);
+    }
+    $("lower").step = "any";
+    $("lower").oninput = openLink;
+    $("reset").onclick = () => {
+      for (let [id, , , v] of inputs) $(id).value = v;
+      resetCut();
+    };
+    $("live").hidden = $("home").hidden = $("refresh").hidden = !token;
+    document.querySelector("form").onsubmit = async (e) => {
+      e.preventDefault();
+      $("trace").disabled = true;
+      put("notice", "Tracing both three-view arcs…");
+      $("compare").replaceChildren();
+      const body = { family: val("family"), geometry, light: val("light"), spp: +val("sppLive") };
+      for (const [id] of inputs.slice(1))
+        body[id] = ["pixel", "wave"].includes(id) ? val(id) : val(id) === "" ? "auto" : +val(id);
+      try {
+        let res = await fetch("/api/fire-lab", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-GemTrace-Token": token },
+          body: JSON.stringify(body),
+        });
+        const obj = await res.json();
+        if (!res.ok) throw Error(obj.error || "Preview failed");
+        for (const [name, r] of [
+          ["Baseline", obj.base],
+          ["Modified", obj.selected],
+        ]) {
+          let f = el("figure", "", $("compare"));
+          let img = el("img", "", f);
+          img.alt = name + " centre pane";
+          img.src = "data:image/png;base64," + r.png;
+          const cap = el("figcaption", "", f);
+          el("b", name + " · fire " + fmt(r.fire), cap);
+          el(
+            "p",
+            r.camera +
+              " positions × " +
+              body.spp / r.camera +
+              " wavelengths · panel integral " +
+              fmt(r.power),
+            cap,
+          );
+          el("small", r.poses.map(fmt).join(" / ") + " · " + fmt(r.seconds) + " s", cap);
+        }
+        put(
+          "notice",
+          body.family +
+            " · " +
+            body.light +
+            " · Δ fire " +
+            fmt(obj.selected.fire - obj.base.fire) +
+            " · one realization",
+        );
+      } catch (e) {
+        put("notice", e.message);
+      } finally {
+        $("trace").disabled = false;
+      }
+    };
+    for (let [k, v] of Object.entries(tabs)) {
+      const b = el("button", v[0], $("tabs"));
+      b.dataset.tab = k;
+      b.onclick = () => selectTab(k);
+    }
+    for (let id of ["metric", "spp"]) $(id).onchange = update;
+    for (let id of ["family", "specimen"]) $(id).onchange = resetCut;
+    $("light").onchange = () => {
+      $("compare").replaceChildren();
+      put("notice", "");
+      update();
+    };
+    async function reload() {
+      try {
+        const r = await fetch("/api/fire-results", { cache: "no-store" });
+        if (!r.ok) throw Error("Unable to read the study");
+        const fresh = await r.json();
+        $("dataset").parentElement.hidden = !fresh.extras;
+        $("dataset").value = "0";
+        refresh(fresh);
+        imported = false;
+      } catch (e) {
+        put("status", e.message);
+      }
+    }
+    $("refresh").onclick = reload;
+    $("load").onchange = async (e) => {
+      try {
+        const d = JSON.parse(await e.target.files[0].text());
+        if (d.protocol?.schema !== "firelab-1") throw Error("Select a Fire lab summary.json");
+        refresh(d);
+        $("dataset").parentElement.hidden = true;
+        imported = true;
+      } catch (e) {
+        put("status", e.message);
+      }
+    };
+    const catalog = [data, ...(data.extras || [])];
+    $("dataset").parentElement.hidden = catalog.length < 2;
+    $("dataset").onchange = () => {
+      imported = false;
+      data = catalog[+val("dataset")];
+      selectTab(data.focus || "illumination");
+      refresh(data);
+    };
+    selectTab(data.focus || tab);
+    refresh(data);
+    if (token)
+      setInterval(() => {
+        if (!imported && !data.example && ["running", "waiting"].includes(data.status)) reload();
+      }, 20000);
+  </script>
+</html>

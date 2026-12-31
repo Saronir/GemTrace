@@ -9,7 +9,7 @@ acts along the physical distance travelled **inside** the stone. The renderer
 then integrates the spectral result into CIE XYZ and converts it to display RGB.
 
 This description covers the default **isotropic** transport path. Version 0.5
-also supplies an opt-in CPU uniaxial geometric renderer, documented separately
+introduced a CPU uniaxial geometric renderer, documented separately
 in [birefringence.md](birefringence.md). It uses Maxwell boundary modes and
 Poynting directions instead of scalar Snell branches. New principal-index
 equations and material provenance are in [materials-v0.5.md](materials-v0.5.md).
@@ -92,7 +92,10 @@ With `--birefringence off`, sapphire and ruby use this ordinary curve as one
 isotropic scalar index. With `--birefringence uniaxial`, v0.5 uses a matched
 Malitson–Dodge pair and genuinely separate geometric modes; see
 [materials-v0.5.md](materials-v0.5.md) for its distinct coefficient provenance.
-Neither mode fits chromium-dependent index changes or pleochroism.
+Neither fit includes chromium-dependent index shifts. The legacy `sapphire`
+and `ruby` presets retain scalar absorption. In v0.22 the separate
+`pink-sapphire` and `tourmaline` presets implement [uniaxial pleochroism](pleochroism.md)
+using the electric field on each segment and digitized polarized spectra.
 
 ### Spinel
 
@@ -122,7 +125,7 @@ Fused Silica*, JOSA **55**, 1205–1209 (1965),
 
 ## Absorption and colour presets
 
-The built-in coloured materials use a nonnegative baseline plus Gaussian bands:
+The illustrative colours below use a nonnegative baseline plus Gaussian bands.
 
 \[
 \sigma_a(\lambda)=b+\sum_j a_j\exp\!\left[-\frac12
@@ -148,8 +151,9 @@ and absorption are modelled independently over this narrow visible band.
 
 The eleven new v0.5 presets and their complete absorption/index coefficients
 are tabulated in [materials-v0.5.md](materials-v0.5.md). Every new coloured band
-has the same illustrative status. Crystal transport applies the same scalar
-absorption to both modes, along their separate physical energy-ray distances.
+introduced in v0.5 has the same illustrative status. Those presets use the same
+scalar absorption on both modes, along their separate energy-ray distances.
+For the paired profiles in v0.22, see the [source spectra](../data/pleochroism/README.md).
 
 Preset densities are nominal bulk values used only for approximate mass:
 diamond 3.515, sapphire/ruby 4.00, spinel 3.60 and fused silica 2.20 g/cm³.

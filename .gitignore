@@ -4,11 +4,6 @@ __pycache__/
 *.pyc
 .DS_Store
 /renders/local/
-
-# Local build and render outputs
-/build/
-/build-hip/
-/renders/local/
+/results/
 /renders/gpu-benchmark-*/
-__pycache__/
-*.pyc
+.venv*/

@@ -23,8 +23,8 @@ void reference(const std::string& name,double ordinary,double extraordinary) {
 int main() {
     try {
         const auto names=material_names();
-        require(names.size()==21 && std::set<std::string>(names.begin(),names.end()).size()==names.size(),"Material catalogue missing names or contains duplicates");
-        const std::set<std::string> uniaxial{"sapphire","ruby","quartz","amethyst","citrine","smoky-quartz","calcite","moissanite","moissanite-6h","emerald","aquamarine","zircon"};
+        require(names.size()==23 && std::set<std::string>(names.begin(),names.end()).size()==names.size(),"Material catalogue missing names or contains duplicates");
+        const std::set<std::string> uniaxial{"sapphire","pink-sapphire","tourmaline","ruby","quartz","amethyst","citrine","smoky-quartz","calcite","moissanite","moissanite-6h","emerald","aquamarine","zircon"};
         for(const auto& name:names) {
             const auto m=make_material(name);
             require(m.name==name && !m.description.empty(),"Missing material metadata");
@@ -35,7 +35,7 @@ int main() {
                 require(std::isfinite(a)&&a>=0,name+" invalid visible absorption");
                 if(!m.is_uniaxial()) require(no==n&&ne==n,name+" isotropic principal-index limit");
                 if(name=="quartz"||name=="moissanite"||name=="moissanite-6h"||name=="zircon") require(ne>no,name+" expected positive model");
-                if(name=="calcite"||name=="sapphire"||name=="ruby"||name=="emerald"||name=="aquamarine") require(ne<no,name+" expected negative model");
+                if(m.is_pleochroic()||name=="calcite"||name=="sapphire"||name=="ruby"||name=="emerald"||name=="aquamarine") require(ne<no,name+" expected negative model");
                 if(name=="quartz"||name=="calcite"||name=="moissanite"||name=="moissanite-6h"||name=="zircon") require(a==0,name+" clear-reference absorption");
             }
             for(double invalid:{379.,781.,std::numeric_limits<double>::infinity(),std::numeric_limits<double>::quiet_NaN()}) {
@@ -63,7 +63,7 @@ int main() {
         }
         require(make_material("fused-silica").ior(550)!=make_material("quartz").ior(550),"Fused silica confused with crystalline quartz");
         require(make_material("sapphire").ior(550)!=make_material("sapphire").ior_ordinary(550),"Legacy sapphire curve was replaced");
-        std::cout<<"PASS 21 materials: full visible finite/passive coefficients, principal-index signs, support classification and domain rejection\n"
+        std::cout<<"PASS 23 materials: full visible finite/passive coefficients, principal-index signs, support classification and domain rejection\n"
                  <<"PASS independent decimal reference values for quartz, calcite and paired sapphire/ruby\n"
                  <<"PASS quartz variants, fused-silica distinction and retained legacy sapphire index\n";
         return 0;

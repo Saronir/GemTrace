@@ -1,5 +1,109 @@
 # Changelog
 
+## 0.29.0 — 2026-12-30 · Frozen N2 comparison
+
+- Added a [four-study protocol](docs/paired29.md) for original N2 and Steep. The paired suite freezes nominal dimensions and keeps the earlier optimizer available separately.
+- Added [same-ray fire convergence and transport controls](docs/fire29.md) with one, two and four groups, independent reference ladders, matched surface work, local powers and paired uncertainty estimates.
+- Added [fixed-calibration movies](docs/movie29.md) on two separate arcs. Compare simultaneous complete flashes, onset counts, duration and luminance across angular steps, three thresholds and three readouts. Existing movie analyses retain their default calibration.
+- Added [decision replay](docs/decision29.md) with 64 shared cutting perturbations, a separate mirrored pavilion diagnostic, paired bootstrap comparisons and explicit ties, unresolved gates and winner reversals.
+- Added `--preset paired`, `--paired-results`, offline reports, CSV export, direct cut transfer to Measure and an earlier-evidence panel. The overnight launcher builds, detaches, resumes, verifies and packages the compact archive. Added a standalone plot script and [release checks](docs/validation-v0.29.0.md).
+
+## 0.28.0 — 2026-12-30 · Optical precision and cut selection
+
+- Added a [research path](docs/focus28.md) and Focus dashboard with live monitoring, offline tables, plots, CSV export and links into Measure. The workday launcher accepts `focus` with resumable smoke, pilot and work budgets.
+- Added opt-in [continuation through total internal reflection](docs/transport28.md) on CPU double, paired independent seed blocks, a separate cost calibration, approximate surface-hit matching and a finite pooled reference. Standard roulette remains the default.
+- Added single-path influence diagnostics after optical blur. Expose luminance share, concentration, path history and the effects of omitting a contribution on extinction, brightness, fire and motion. Keep historical outliers separate from fresh trials.
+- Added [fixed-exposure movies](docs/detector28.md) through 1/64° with native, paired and spatially binned detectors at equal ray budgets. Include score-first and clipped-readout controls, pixel variability and simultaneous complete flashes. No clipped score enters optimization.
+- Added the [joint 4 × 4 cut study](docs/cuts28.md). Lock nominal and robust choices after training, use shared six-coordinate errors on a new audit and refine marginal directional probes.
+- Added `oec-steep` and a [verified 95-view audit](docs/validation-v0.28.0.md) with 69.4573% minimum return, 1.1249% maximum windowing and 16.8831% maximum extinction. Added standalone profiles for P093, original N2 and the steeper cut, plus `examples/render-oec-steep.sh`. The bundled four-study example is a smoke run.
+
+## 0.27.0 — 2026-12-30 · Optical validation
+
+- Added the frozen P008 geometry and [95-view audit](docs/validation-v0.27.0.md) with the same gates as the N2 study. All 95 poses passed, with a minimum return of 68.0648%. Six initial rejections changed after refinement. Exposed the stored P008 panel in both Validation and Certification. Added a P008 renderer preset at 10° yaw and 2° tilt.
+- Added [adaptive finalist resampling](docs/adaptive27.md). Compare a paired, uncertainty-aware shortlist with equal allocation at three matched budgets, then measure selection regret and rank on fresh rays.
+- Added [local optimization under cutting tolerances](docs/tolerance27.md). Train nominal and yield-based choices over 21 designs and audit their locked choices with 32 new shared perturbations of all six dimensions.
+- Extended [rocking convergence](docs/temporal27.md) to 0.0625° and 0.03125° using two sampling phases, two spectral budgets, finite exposure, shared and independent motion estimates, stationary controls and separate flash statistics.
+- Added [camera preparation and comparison](docs/calibrate27.md) for registered linear luminance, dark and flat corrections, measured proportions, matched shutter predictions, silhouette checks and relative residuals. Simulated repeat comparisons remain separate. No physical recordings are included.
+- Added a five-tab local viewer with live progress, geometry links, filtered table downloads, a saved example and offline reports. Shared the direction panel, cache inventory checks and replay logic between suites. Added a [detached Linux launcher](docs/validation27.md), resume and verified review ZIP export.
+
+## 0.26.0 — 2026-12-30 · Optical certification and scintillation
+
+- Added a [95-view joint audit](docs/certification.md) for N2 at 53.75% lower halves. Bundled the simulated panel and a four-study smoke example. The work profile repeats this panel and audits four controls.
+- Extended `direction` with `--transport full` for independent upper return, leakage, glare, absorption and residual measurements. The default first-exit command is unchanged. Combined shifted grids by hit counts, refined tied extrema and near-limit views, and separated unresolved decisions from passes and failures.
+- Crossed three diamond geometries with three lights for [fire prediction and detector sensitivity](docs/certification-optics.md). Locked forecast choices on calibration cells before evaluating a held-out cut and light. Compared Gaussian filtering on internal grids up to 192 pixels per axis before integration onto a fixed 24-pixel detector.
+- Added [paired constrained searches](docs/certification-search.md) near N2. Random and NSGA-II searches share starts and compare ordinary and guarded selection at four nested budgets. Saved proposal histories, independent audit observations, feasibility reversals, ranks and conditional regret.
+- Added the four-tab Certification viewer, clickable angle matrix, convergence plots, CSV export, offline reports and the `n2-5375` renderer preset. Kept the previous numerical reference files at their original versions.
+- Added an optional [scintillation study](docs/scintillation.md) and viewer. Compare 24–384 pixels at equal path budgets, seven nested angular steps from 0.125° to 8°, independent stationary controls, flash frequency, area, intensity, duration and contrast. Re-rank three geometries across 165 objective weights and three brightness thresholds.
+- Added [matched camera comparison](docs/flashes.md) with finite exposure handling, metadata checks and separate output. The supplied data are simulations. Laboratory validation requires calibrated measurements.
+- Added `examples/scintillation-work.sh` and a shared job budget for `examples/workday.sh both`. Each sweep has its own cache, log, report and verified export.
+- Added `examples/workday.sh` and `examples/certification-work.sh` for detached launch, status, pause and resume, replay and verified review export. See [validation](docs/validation-v0.26.0.md) for completed checks and limits.
+
+## 0.25.0 — 2026-12-29 · Optical robustness
+
+- Added an angular detector model to Measure and Optimize. The box-integrated linear film passes through an adjustable Gaussian point spread function before scoring. Added central pitch readout, an inverse pitch option for analysis and detector metadata. The default blur stays at zero.
+- Added the `direction` command with controllable subpixel phase and raw hit counts. The [new studies](docs/robustness.md) split a 45° sector into selection and interleaved audit views. They test grid shifts, refine each apparent peak and check windowing, return and extinction jointly.
+- Added a prospective fire prediction with fixed half-power scaling at 2×, 8× and 32× the input budget. Saved disjoint finite targets, individual forecasts, signed errors and paired loss differences.
+- Added shared and independent stationary controls alongside measured rocking steps. Recorded apparent motion, noise-floor crossings and scene ordering errors for pooled, extrapolated and clipped estimates.
+- Profiled lower halves with four fixed controls, a denser shared interval and an exploratory short interval. Reoptimized four remaining coordinates with paired random and NSGA-II starts, independent selection and audit scores, ranks, regret and a final direction check. Existing production cut bounds and objectives are unchanged.
+- Added a five-tab **Robustness** viewer with an example, live progress, an offline report, CSV export and geometry links. The Linux launcher `examples/robustness-night.sh` supports a local benchmark, detached runs, soft time limits, resume, verified review archives and replay using the same worker controls as Stability. See [validation](docs/validation-v0.25.0.md) for completed checks and outstanding tests.
+
+## 0.24.0 — 2026-12-29 · Optical stability
+
+- Added [four numerical studies](docs/stability.md) with smoke, pilot and work profiles. The fixed panel includes both historical controls, the lower-half comparisons and both failed OEC confirmations from the v0.23.0 night report.
+- Compared native and common detectors at matched samples per pixel and matched total paths. Rebinning integrates linear XYZ before evaluating fire, motion, brightness and extinction.
+- Added independent reference stacks with paired changes and uncertainty through 262,144 spp. Seven estimators predict fresh finite targets and are also evaluated against a separate deep mean.
+- Added paired random and NSGA-II restarts, independent audit spectra and deterministic window and return probes through 768 samples per axis. Equal-density tests separate grid effects from spectral sampling. Saved all proposals, rejections and per-constraint failures.
+- Added fixed-pool re-ranking over 165 four-objective weight vectors and 41 motion priorities. The selected geometry stays locked through audit. Production scoring and the optimizer defaults are unchanged.
+- Added the **Stability** viewer, interactive weights, saved geometry links, partial progress and offline HTML. The Linux launcher `examples/stability-work.sh` supports detached runs, time budgets, resume and automatic replay. The [validation record](docs/validation-v0.24.0.md) includes the two OEC grid checks.
+
+## 0.23.0 — 2026-12-28 · Fire lab and lower-half diagnostics
+
+- Added four [convergence studies](docs/fire-lab.md) on the historical OEC and modern round, with optional locked finalists. The night profile includes 65,536, 131,072 and 262,144 spp single-render checks and a separate ladder of pooled linear XYZ estimates.
+- Added independent panel width, height and first-panel balance, with optional integrated-radiance normalization. Added CPU double sampling controls for 1–32 wavelengths per position, jittered cells, digitally shifted 2D Sobol positions and independent spectral jitter.
+- Added disjoint test and target captures within a fold, finite-doubling predictions, local orders, variance ratios, paired errors, and uncertainty fields that remain blank when there is only one group.
+- Added fixed-geometry sweeps, paired NSGA-II and random-search restarts, original versus shared lower-half ranges, fresh confirmation rays and matched contrasts. The production cut ranges and fire score retain their previous defaults.
+- Added the `fire-lab` viewer preset with live paired previews, saved-study filters, geometry links and a portable HTML report. Added `examples/fire-night.sh` for planning, benchmarking, resumption and replay verification.
+- [Validation](docs/validation-v0.23.0.md) covers the full smoke workflow, a separate lower-half pilot, a 12 × 12 high-depth OEC check, and a timed night-profile restart. The full 24 × 24 campaign remains a separate run. HIP execution was unavailable.
+
+### Trans pride sapphire carried forward from the v0.22.0 add-on
+
+- Added a [tricolour emerald cut](README.md#trans-pride-sapphire) with built-in colour zoning, adjustable rutile silk and a backlit studio surround. Open the `trans-sapphire` viewer preset or run `bash examples/trans-sapphire.sh`.
+- Added render-only `--zoning trans` and `--silk` controls for uniaxial pink sapphire. The pink absorption uses the existing polarized spectra. Blue absorption and the silk scattering model are illustrative.
+- Added checks for path subdivision, replay across thread counts, uniform-field scattering, CLI and viewer controls, and material changes. The preset uses CPU double precision.
+
+## 0.22.0 — 2026-12-28 · Uniaxial pleochroism
+
+- Added `pink-sapphire` and `tourmaline` with [digitized polarized spectra](data/pleochroism/README.md) from a synthetic Cr-bearing wafer and the Rosina OGR overgrowth. The tourmaline uses constant index proxies from another specimen. Blue `sapphire` and `ruby` keep their previous models.
+- Applied polarization-dependent Beer attenuation along each energy-ray segment, including after mode conversion. The two profiles automatically select CPU double uniaxial transport in the CLI and viewer. `--pleochroism off` keeps both ray modes and applies the perpendicular loss to both.
+- Added [viewer presets and controls](docs/pleochroism.md) for crystal yaw, elevation, alignment to the table or camera, angle to view and wavelength-resolved transmission through 1 mm. Added five-column spectrum export, source and model details in render reports, an offline table generator and reproducible rotation comparisons.
+- [Validated](docs/validation-v0.22.0.md) the sapphire wafer combination against 26 readings of the same figure's unpolarized curve. Mean absolute transmission error was 0.607 percentage points. Six matched renders traced 150,994,944 paths with zero medium errors or depth stops. All 19 host suites, 130 Python tests and seven browser workflows passed. Native HIP was unavailable. The crystal model remains CPU-only.
+
+## 0.21.0 — 2026-12-28 · Equal-cost adaptive sampling
+
+- Added uniform, randomized and adaptive confirmation of the same design slate. Two pilot measurements, precommitted path allocations, pooled linear camera signals and fresh evaluation scenes keep the cost and decision sequence inspectable.
+- Added **Allocation** with linked geometries and an independent repeat switch. Each policy consumed 995,328 training paths per family and block. Adaptive and uniform chose identical OECs in all 16 blocks. The modern brilliant's mean utility gain fell from 0.00368 to 0.00133 in the repeat, whose interval reached zero.
+- Completed 12,522 distinct arcs and 812,077,056 camera paths across the [five studies](docs/decisions.md) and extra repeat. Passed the [CPU, viewer and archive checks](docs/validation-v0.21.0.md). Native HIP execution remains unverified.
+
+## 0.20.0 — 2026-12-28 · Independent Pareto audit
+
+- Added separate comparator selection and evaluation panels at 128 spp for all 322 designs locked within a family and block. Stored signed utility contrasts, scene pass rates, feasible hypervolume, front retention and paired training-budget effects.
+- Added **Audit** with selectable objective axes, full four-objective classifications, linked geometry and a table of high-minus-low differences. Of 96 training fronts, 16 were empty. They contribute zero volume and are excluded from the retention denominator.
+
+## 0.19.0 — 2026-12-28 · Paired optimizer repetitions
+
+- Added matched camera budgets for grid, random search and NSGA-II with common training scenarios, eight independent blocks per cut and method, and 16 proposals per arm. Saved every proposal, the representative and the complete feasible nondominated set.
+- Added **Searches** with proposal and front overlaps by physical geometry. Raising camera samples from 8 to 64 changed the selected geometry in 8 of 24 OEC comparisons and 18 of 24 modern-brilliant comparisons.
+
+## 0.18.0 — 2026-12-28 · Feasibility near a threshold
+
+- Added a random design cohort and an independently screened cohort. Fresh paired seeds separate between-budget changes from repeat disagreement. The **Feasibility** viewer includes primary and strict joint limits.
+- Measured 936 arcs under three lights. Six of 288 primary paired comparisons went from fail to pass, all in the studio. Studio repeat disagreement at 8 spp accounted for four changes in 48 comparisons.
+
+## 0.17.0 — 2026-12-28 · Nonlinear estimator error
+
+- Added [decision experiments](docs/decisions.md), restartable records, strict replay, complete-block intervals, CSV output and a portable viewer. Open **Decisions** with `--preset decisions`. Retained compatibility with earlier convergence archives.
+- Compared one long render, averaged scores, pooled XYZ and a split-pool correction in 384 fresh arcs. The correction improved fire RMSE in 10 of 12 settings relative to one long render. Seven corrected extinction estimates left the physical range. The estimator remains diagnostic.
+
 ## 0.16.0 — 2026-12-28 · Spatial, angular and spectral convergence
 
 - Added the [resolution study](docs/refinement.md) with native and common detectors, nested angle grids, independently jittered wavelengths, linear-field pooling, equal camera path allocations and paired bootstrap intervals. Reproduce it with `python3 -m tools.research.refinement --profile study --output results/refinement` and `python3 -m tools.research.refine_analysis --data results/refinement`.

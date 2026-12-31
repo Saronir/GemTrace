@@ -362,7 +362,10 @@ def reference_check(path, cfg, targets, samples):
 
 def analyze(root):
     cfg = json.loads((root / "protocol.json").read_text())
-    check(cfg == protocol(cfg["profile"], cfg["master"], cfg["binary"]), "Study protocol changed")
+    check(
+        cfg == protocol(cfg["profile"], cfg["master"], cfg["binary"], cfg["version"]),
+        "Study protocol changed",
+    )
     rows, table, tasks = checked_batches(root, cfg, "calls", jobs)
     controls, indices, pairs = checked_batches(root, cfg, "controls", control_jobs)
     check(not set(indices).intersection(table), "Repeated wavelength arm")

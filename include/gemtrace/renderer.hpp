@@ -22,6 +22,9 @@ struct RenderConfig {
     // Experimental incoherent uniaxial transport is explicitly selected.
     // The optic axis uses the same world yaw/elevation convention as the camera.
     std::string birefringence="off";
+    // auto uses paired spectra when available in uniaxial transport. "off"
+    // holds the ordinary absorption fixed without changing boundary physics.
+    std::string pleochroism="auto";
     double optic_axis_yaw_deg=0, optic_axis_elevation_deg=90;
     std::string light="studio", background="dark", mode="beauty";
     // Rotation is around world +Y; size scales source tangent-plane extents.
@@ -33,7 +36,18 @@ struct RenderConfig {
     FluorescenceSettings fluorescence;
     // Independent jitter within wavelength strata. Default retains the original stream.
     std::optional<std::uint64_t> wavelength_seed{};
+    int packet_size=8;
+    std::string pixel_sampler="iid", wave_sampler="packet";
+    // Scale panel tangents and relative radiance of the first panel.
+    double box_width=1, box_height=1, box_balance=1;
+    std::string box_power="native";
     double observer_deg=0, observer_opacity=1; // angular radius of the observer around the lens
+    // Optional illustrative growth zones and rutile bundles for sapphire beauty renders.
+    bool trans_zoning=false;
+    double silk=0;
+    // Experimental CPU continuation rule. Influence collects per-pixel
+    // diagnostics without modifying the ordinary image or random stream.
+    bool keep_tir=false, influence=false;
 };
 struct RenderStats {
     std::uint64_t paths=0, primary_hits=0, surface_hits=0, tir_events=0;
@@ -47,6 +61,12 @@ struct RenderStats {
     double seconds=0;
     int threads=0;
 };
+struct PixelInfluence {
+    int sample=-1, hits=0, tir=0;
+    double wavelength_nm=0, path_mm=0, inverse_survival=1;
+    double peak_y=0, squared_y=0;
+    Vec3 omitted_rgb;
+};
 struct RenderResult {
     int width=0, height=0;
     std::vector<Vec3> linear_rgb;
@@ -57,6 +77,8 @@ struct RenderResult {
     std::string backend_message;
     int device_id=-1;
     PumpBudget pump;
+    // Empty on normal renders. Retain only one candidate per source pixel.
+    std::vector<PixelInfluence> leaders;
 };
 Illuminant illuminant_for_config(const RenderConfig&);
 void validate_render_config(const RenderConfig&);

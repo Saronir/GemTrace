@@ -334,7 +334,7 @@ def apertures(args):
     meta = json.loads(path.read_text())
     series = meta["literature"]["aperture"]
     if (
-        meta["version"] != "0.16.0"
+        meta["version"] != "0.29.0"
         or meta["profile"] != "sasian"
         or series["samples"] != 64
         or series["lens_mm"] != 50
@@ -376,7 +376,7 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     args.binary = args.binary.resolve()
     data = dict(
-        version="0.16.0", **radiometry(args), **dispersion(args), **flare_study(args), **apertures(args)
+        version="0.29.0", **radiometry(args), **dispersion(args), **flare_study(args), **apertures(args)
     )
     camera_controls(args, data)
     for row in data["scores"][-3:]:

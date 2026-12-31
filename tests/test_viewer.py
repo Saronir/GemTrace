@@ -207,6 +207,42 @@ class RequestTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     self.request(supplied)
 
+    def test_pleochroism_presets_and_invalid_combinations(self):
+        for name in viewer.pleochroism.PROFILES:
+            self.assertIn(name, viewer.START_PRESETS)
+            self.assertEqual(self.request({"material": name})[1]["birefringence"], "uniaxial")
+            values = viewer.starting_view(name)["values"]
+            del values["resolution"]
+            params = self.request(values)[1]
+            self.assertEqual(params["material"], name)
+            self.assertEqual(params["pleochroism"], "auto")
+            self.assertEqual(params["optic-axis-yaw"], 90)
+            self.assertEqual(params["analyzer"], "0")
+            for invalid in ({"backend": "hip"}, {"device": "1"}, {"precision": "float"},
+                            {"mode": "normals"}, {"polarization": "off"}, {"pleochroism": 0},
+                            {"birefringence": "off", "pleochroism": "on"}):
+                with self.assertRaises(ValueError):
+                    self.request({"material": name, **invalid})
+        with self.assertRaises(ValueError):
+            self.request({"material": "quartz", "birefringence": "uniaxial", "pleochroism": "on"})
+
+    def test_trans_sapphire_preset(self):
+        values = viewer.starting_view("trans-sapphire")["values"]
+        del values["resolution"]
+        parameters = self.request(values)[1]
+        self.assertEqual(parameters["birefringence"], "uniaxial")
+        self.assertEqual(parameters["material"], "pink-sapphire")
+        cmd = viewer.render_command("gemtrace", parameters, "sapphire.png")
+        for key, value in (("zoning", "trans"), ("silk", "0.24"), ("background", "backlit")):
+            self.assertEqual(cmd[cmd.index("--" + key) + 1], value)
+        for change in ({"silk": -1}, {"silk": 3.1}, {"zoning": "bad"}, {"material": "tourmaline"},
+                       {"birefringence": "off"}, {"backend": "hip"}):
+            with self.assertRaises(ValueError):
+                self.request({**values, **change})
+        for key in ("analyze", "optimize", "maps"):
+            with self.assertRaisesRegex(ValueError, "illustrative sapphire"):
+                viewer.validate_study(key, {"parameters": values})
+
     def test_crystal_command_preserves_filters_and_axis(self):
         supplied = {"cut": "asscher", "material": "calcite", "birefringence": "uniaxial",
                     "source-polarizer": "45", "analyzer": "135", "optic-axis-yaw": 31,
@@ -263,7 +299,7 @@ class ApiTests(unittest.TestCase):
     def test_config_exposes_new_controls_and_preview_choices(self):
         status, report = self.call("GET", "/api/config")
         self.assertEqual(status, 200)
-        self.assertEqual(report["version"], "0.16.0")
+        self.assertEqual(report["version"], "0.29.0")
         self.assertEqual(report["defaults"]["preview-spp"], 64)
         self.assertEqual(report["options"]["preview-spp"], [24, 64, 128, 256])
         self.assertEqual(report["defaults"]["light-softness"], "auto")
@@ -526,7 +562,7 @@ class UiTests(unittest.TestCase):
         cls.controls = ControlMarkup(cls.html).controls
 
     def test_html_catalog_matches_server_and_version(self):
-        self.assertIn("v0.16.0", self.html)
+        self.assertIn("v0.29.0", self.html)
         for name, values in viewer.ENUMS.items():
             if name == "polarization":
                 continue
@@ -1138,10 +1174,10 @@ class CliTests(unittest.TestCase):
     def test_version_help_and_device_report_match_release(self):
         version = self.cli("--version")
         self.assertEqual(version.returncode, 0, version.stderr)
-        self.assertEqual(version.stdout.strip(), "GemTrace 0.16.0")
+        self.assertEqual(version.stdout.strip(), "GemTrace 0.29.0")
         help_text = self.cli("--help")
         self.assertEqual(help_text.returncode, 0, help_text.stderr)
-        self.assertIn("GemTrace 0.16.0", help_text.stdout)
+        self.assertIn("GemTrace 0.29.0", help_text.stdout)
         for flag in ("--light-rotation", "--light-size", "--light-fill", "--light-softness",
                      "--source-polarizer", "--birefringence", "--optic-axis-yaw", "--optic-axis-elevation", "--corner"):
             self.assertIn(flag, help_text.stdout)
@@ -1150,13 +1186,13 @@ class CliTests(unittest.TestCase):
         device_path = self.directory / "devices.json"
         devices = self.cli("devices", "--output", device_path)
         self.assertEqual(devices.returncode, 0, devices.stderr)
-        self.assertEqual(json.loads(device_path.read_text())["version"], "0.16.0")
+        self.assertEqual(json.loads(device_path.read_text())["version"], "0.29.0")
 
     def test_cli_default_preserves_classic_studio_and_requested_auto(self):
         result, path = self.render()
         self.assertEqual(result.returncode, 0, result.stderr)
         report = json.loads(path.read_text())
-        self.assertEqual(report["version"], "0.16.0")
+        self.assertEqual(report["version"], "0.29.0")
         settings = report["render"]
         self.assertEqual(settings["light"], "studio")
         self.assertEqual(settings["background"], "dark")
@@ -1208,6 +1244,83 @@ class CliTests(unittest.TestCase):
         repeated, _ = self.render("--light-size", "1", "--light-size", "2")
         self.assertNotEqual(repeated.returncode, 0)
         self.assertIn("Repeated option", repeated.stderr)
+
+    def test_polarized_spectrum_and_independent_green_trace(self):
+        def spectrum(name, *extra):
+            path = self.directory / (name + ".csv")
+            proc = self.cli("spectrum", "--material", name, "--output", path, *extra)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            with path.open() as f:
+                return list(csv.DictReader(f))
+
+        tables = viewer.pleochroism
+        self.assertEqual(tables.header(), tables.HEADER.read_text())
+        for name in tables.PROFILES:
+            out = spectrum(name)
+            self.assertEqual(len(out), 401)
+            for nm, a, b in tables.pairs(name):
+                point = out[nm - 380]
+                self.assertEqual(int(point["wavelength_nm"]), nm)
+                self.assertAlmostEqual(float(point["alpha_perp_per_mm"]), a, places=9)
+                self.assertAlmostEqual(float(point["alpha_parallel_per_mm"]), b, places=9)
+            old = spectrum(name, "--birefringence", "off", "--wavelengths", "550")[0]
+            self.assertEqual(old["absorption_per_mm"], out[170]["alpha_perp_per_mm"])
+        self.assertEqual(set(spectrum("sapphire", "--birefringence", "uniaxial")[0]),
+                         {"wavelength_nm", "n_o", "n_e", "absorption_per_mm"})
+        # The unpolarized curve is not used to build either principal spectrum.
+        # Normal to wafer, perpendicular to c. No air/wafer Fresnel losses here.
+        from math import exp
+        out = spectrum("pink-sapphire")
+        errors = []
+        with (tables.DATA / "unpolarized.csv").open() as f:
+            for row in csv.DictReader(f):
+                point = out[int(row["nm"]) - 380]
+                prediction = sum(exp(-2.754 * float(point[f"alpha_{k}_per_mm"]))
+                                 for k in ("perp", "parallel")) / 2
+                errors.append(abs(prediction - exp(-.2754 * float(row["unpolarized_cm_inv"]))))
+        self.assertEqual(len(errors), 26)
+        self.assertLess(sum(errors) / len(errors), .01)
+        self.assertLess(max(errors), .03)
+
+    def test_trans_sapphire_cli(self):
+        args = ("--material", "pink-sapphire", "--cut", "emerald", "--background", "backlit")
+        result, path = self.render(*args, "--zoning", "trans", "--silk", .24)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = json.loads(path.read_text())
+        self.assertEqual(report["render"]["zoning"], "trans")
+        self.assertEqual(report["render"]["silk"], .24)
+        self.assertFalse(report["sapphire_art"]["calibrated"])
+        self.assertEqual(report["statistics"]["medium_errors"], 0)
+        for invalid in (("--material", "tourmaline", "--silk", 1), ("--zoning", "trans"),
+                        (*args, "--silk", 3.1), (*args, "--zoning", "other"),
+                        ("--background", "backlit")):
+            self.assertNotEqual(self.render(*invalid)[0].returncode, 0)
+        self.assertNotEqual(self.cli("analyze", "--silk", 1).returncode, 0)
+
+    def test_pleochroic_cli_modes_and_controls(self):
+        for material in viewer.pleochroism.PROFILES:
+            result, path = self.render("--material", material, "--optic-axis-elevation", 32)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            report = json.loads(path.read_text())
+            self.assertTrue(report["crystal"]["pleochroism_active"])
+            self.assertIn("Fig.", report["crystal"]["absorption_source"])
+            self.assertEqual(report["render"]["optic_axis_elevation_deg"], 32)
+            self.assertEqual(report["render"]["birefringence"], "uniaxial")
+            self.assertEqual(report["compute"]["precision"], "double")
+            result, path = self.render("--material", material, "--pleochroism", "off")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            report = json.loads(path.read_text())
+            self.assertFalse(report["crystal"]["pleochroism_active"])
+            self.assertGreater(report["statistics"]["crystal_extraordinary_segments"], 0)
+        for args in (("--material", "tourmaline", "--pleochroism", "invalid"),
+                     ("--material", "sapphire", "--birefringence", "uniaxial", "--pleochroism", "on"),
+                     ("--material", "pink-sapphire", "--birefringence", "off", "--pleochroism", "on"),
+                     ("--material", "tourmaline", "--precision", "float"),
+                     ("--material", "pink-sapphire", "--polarization", "off")):
+            result, path = self.render(*args)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertFalse(path.exists())
+
 
     def test_viewer_material_and_crystal_support_catalog_matches_executable(self):
         result = self.cli("materials")

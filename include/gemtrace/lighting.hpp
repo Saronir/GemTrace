@@ -8,6 +8,7 @@
 
 namespace gemtrace {
 struct RenderConfig;
+double box_solid_angle(double half_width,double half_height,double softness);
 
 namespace lighting {
 enum class EnvironmentMode : int { Studio, Daylight, Uniform, LightTent, DarkField };

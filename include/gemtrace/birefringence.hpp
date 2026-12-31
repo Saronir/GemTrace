@@ -38,6 +38,9 @@ struct BoundaryResult {
     double power_sum=0, transmitted_power=0, max_boundary_residual=0;
 };
 
+// Intensity loss along the current energy segment. Axis and Wave follow the
+// same normalization contract as scatter_boundary. Evaluated after each split.
+double segment_absorption(const Wave&,Vec3 axis,double perpendicular,double parallel);
 Field field(Vec3 vector);
 Complex dot(const Field&,const Field&); // bilinear, not Hermitian
 Complex dot(const Field&,Vec3);

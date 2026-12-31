@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Replay the matched v0.16.0 diamond searches and their independent checks."""
+"""Replay the matched v0.29.0 diamond searches and their independent checks."""
 import argparse
 import csv
 import json
@@ -36,7 +36,7 @@ def verify_run(path, result, mode, options, yaw):
     geometry = (p["table_ratio"], p["crown_angle_deg"], p["pavilion_angle_deg"], p["culet_ratio"], p["lower_half_ratio"])
     expected = [float(flags["--" + k]) for k in KEYS]
     c = result["maps" if mode == "maps" else "render"]
-    ok = (result["version"] == "0.16.0" and result["cut"] == flags["--cut"]
+    ok = (result["version"] == "0.29.0" and result["cut"] == flags["--cut"]
           and result["material"] == "diamond" and p["diameter_mm"] == 6.5 and p["girdle_ratio"] == .03
           and all(math.isclose(a, b, abs_tol=1e-12) for a, b in zip(geometry, expected))
           and c["width"] == c["height"] == int(flags["--width"]) and c["yaw"] == yaw and c["elevation"] == 89.9)
@@ -79,7 +79,7 @@ def main():
     parser.add_argument("--refine", action="store_true", help="Refine table, crown and pavilion around both winners")
     parser.add_argument("--objective", choices=("multi", "fire"), default="multi")
     parser.add_argument("--repeat", action="store_true", help="Test both winners with a new seed and azimuth")
-    parser.add_argument("--resume", action="store_true", help="Reuse completed v0.16.0 JSON in this experiment directory")
+    parser.add_argument("--resume", action="store_true", help="Reuse completed v0.29.0 JSON in this experiment directory")
     args = parser.parse_args()
     root = args.output
     root.mkdir(parents=True, exist_ok=True)

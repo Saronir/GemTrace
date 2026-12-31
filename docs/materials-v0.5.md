@@ -1,15 +1,15 @@
-# Material catalogue and paired-index provenance — updated for v0.13.0
+# Material catalogue and paired-index provenance — updated for v0.22.0
 
-GemTrace now has **21 presets**. Twelve expose an ordinary/extraordinary index
-pair for the optional CPU uniaxial renderer. The default remains isotropic
-transport so an existing command does not silently change its optical model.
+GemTrace has **23 presets**. Fourteen expose an ordinary/extraordinary index
+pair for the CPU uniaxial renderer. Only `pink-sapphire` and `tourmaline`
+default to uniaxial transport in the CLI and viewer.
 `gemtrace materials` prints the legacy scalar index, both crystal indices and
 the supported mode for every preset.
 
-All coloured absorption presets are **illustrative**. A published host-crystal
-index equation does not make the colour a measured prediction for a particular
-gemstone. Densities are nominal modelling constants used for approximate mass,
-not a contribution to light transport.
+The [two paired absorption profiles](../data/pleochroism/README.md) use digitized
+spectra from specific specimens. Other coloured presets have illustrative
+absorption. Nominal densities only affect mass estimates. The additions
+use 4.00 g/cm³ for pink sapphire and 3.05 g/cm³ for tourmaline.
 
 ## Catalogue
 
@@ -25,6 +25,8 @@ published fits, as explained below.
 | `blue-diamond` | Existing Turri relation | 2.421032 | 2.421032 | No | Illustrative blue |
 | `sapphire` | Published sapphire pair | 1.770446 | 1.762325 | Yes | Illustrative blue |
 | `ruby` | Same sapphire pair | 1.770446 | 1.762325 | Yes | Illustrative red |
+| `pink-sapphire` | Same sapphire pair | 1.770446 | 1.762325 | Yes | Cr-bearing wafer, principal spectra |
+| `tourmaline` | White-light elbaite proxy | 1.640000 | 1.620000 | Yes | Rosina OGR, apparent principal losses |
 | `pink-spinel` | Existing approximate Cauchy | 1.722479 | 1.722479 | No | Illustrative pink |
 | `grey-spinel` | Existing approximate Cauchy | 1.722479 | 1.722479 | No | Illustrative grey |
 | `clear-spinel` | Existing approximate Cauchy | 1.722479 | 1.722479 | No | Clear |
@@ -113,9 +115,17 @@ conference abstract. It notes that the formula was published by M. J. Dodge in
 CRC Press (1986), p. 30. Coefficient records:
 [ordinary](https://refractiveindex.info/?shelf=main&book=Al2O3&page=Malitson-o),
 [extraordinary](https://refractiveindex.info/?shelf=main&book=Al2O3&page=Malitson-e).
-The pair is not misattributed to the 1962 ordinary-only fit. Ruby shares the
-host-sapphire equation; chromium-dependent index changes and pleochroic
-absorption are not separately modelled.
+The legacy ruby and blue sapphire models share the host index equations and
+each has a single absorption curve. `pink-sapphire` uses a distinct pair of
+absorption curves with the same index equations. All three omit
+chromium-dependent changes to the real index.
+
+## Tourmaline
+
+`tourmaline` uses a constant 1.64 / 1.62 pair implemented as Cauchy models
+with zero wavelength term. They approximate white-light measurements on
+a different elbaite specimen from the same locality. This model supports
+walk-off and [dichroism](pleochroism.md) but lacks index dispersion.
 
 ## Illustrative Cauchy models
 
@@ -136,7 +146,7 @@ not a complete causal complex-permittivity material model.
 
 ## New illustrative absorption curves
 
-As in prior versions, absorption is a nonnegative baseline plus Gaussian
+For the illustrative presets below, absorption is a baseline plus Gaussian
 bands: `sigma_a(l)=baseline+sum amplitude*exp(-0.5*((l-centre)/width)^2)`.
 Wavelengths and widths in this table are in nm; baseline and amplitude are in
 mm⁻¹. The same scalar absorption acts on both crystal modes; this is not
@@ -161,15 +171,14 @@ pleochroism.
   --output renders/local/calcite-principal-indices.csv
 ```
 
-The paired diagnostic export has header
-`wavelength_nm,n_o,n_e,absorption_per_mm`. The ordinary `spectrum` command
-retains its original three-column output. **The four-column diagnostic export
-is not an input format for `--material-csv`**; that importer remains explicitly
-isotropic and requires exactly three columns. Custom tensor/paired CSV import
-is future work.
+The calcite example exports `wavelength_nm,n_o,n_e,absorption_per_mm`.
+The two paired absorption presets export a five-column diagnostic with
+`alpha_perp_per_mm` and `alpha_parallel_per_mm` in place of the last column.
+The `--material-csv` importer requires the three-column scalar format, which
+`spectrum --birefringence off` provides.
 
-`--dispersion-scale 0` freezes each principal index at its own 550 nm value.
-It removes wavelength variation, not birefringence. Use `--birefringence off`
+`--dispersion-scale 0` freezes each principal index at its own 550 nm value
+and preserves birefringence. Use `--birefringence off`
 to select scalar-index transport. `--absorption-scale 0` removes bulk
 attenuation in either mode. See [birefringence.md](birefringence.md) for axis
 coordinates, interface physics, supported configurations and incoherence limits.

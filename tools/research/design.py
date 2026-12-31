@@ -156,7 +156,7 @@ def breed(pop, rng):
     return tuple(child)
 
 
-def search(family, method, seed, block, population, generations, evaluate):
+def search(family, method, seed, block, population, generations, evaluate, *, lower_bounds=None):
     """evaluate(batch) returns one aggregate per design, in the same order."""
     rng = Random(f"gemtrace.search.1/{seed}/{family}/{block}")
     size = population * generations
@@ -175,6 +175,9 @@ def search(family, method, seed, block, population, generations, evaluate):
             else:
                 u = tuple(rng.random() for _ in range(5))
             geom = physical(family, u)
+            if lower_bounds is not None:
+                lo,hi = lower_bounds
+                geom = (*geom[:4], round(lo + (hi-lo)*u[4],10), geom[5])
             if geom in seen:
                 continue
             seen.add(geom)

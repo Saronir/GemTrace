@@ -18,7 +18,7 @@ from .design import (
     search,
     violation,
 )
-from .engine import VERSION, arguments, atomic, check, digest, trace
+from .engine import VERSION, arguments, atomic, check, digest, supported, trace
 from .run import LIMITS, STRICT, columns, save, stats
 
 # Paired methods within a block, independent randomization across blocks.
@@ -31,7 +31,7 @@ def run(out, profile, seed, binary, jobs, replay=False):
     path = out / "protocol.json"
     archive = json.loads(path.read_text()) if replay else None
     version = archive["version"] if replay else VERSION
-    check(version in ("0.15.0", VERSION), "Unsupported restart archive")
+    check(supported(version), "Unsupported restart archive")
     fp = archive["binary"] if replay else digest(binary.read_bytes())
     cfg = {
         "version": version,

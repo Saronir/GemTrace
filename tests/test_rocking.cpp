@@ -57,6 +57,75 @@ int main() try {
     ProbeSettings s;
     s.frames=3;s.axes=2;s.rotation_deg=0;s.lights={"studio","stripboxes"};
     {
+        // Compare the interior-mask transpose against direct application of
+        // the same PSF to every source pixel. A broad kernel reaches the
+        // replicated image edges so a symmetric gather would be incorrect.
+        auto study=c;
+        study.influence=true;
+        auto probe=s;
+        probe.axes=1;probe.lights.clear();
+        std::vector<std::size_t> mask;
+        probe.signal_writer=[&](int pane,std::size_t i,int,Vec3,Vec3) {
+            if(pane==1)mask.push_back(i);
+        };
+        const auto raw=render_cpu(mesh,mat,study);
+        expect(raw.leaders.size()==256,"Missing wavelength diagnostics");
+        for(double blur:{0.,600.}) {
+            probe.detector_fwhm=blur;
+            mask.clear();
+            const auto arc=measure(mesh,mat,study,probe);
+            const auto& pane=arc.metrics.rocking->panes[1];
+            const auto& d=pane.influence.value();
+            expect(d.interior_pixels==mask.size(),"Influence silhouette");
+            double peak=-1,squares=0;
+            int index=-1;
+            for(int j=0;j<256;++j) {
+                RenderResult impulse;
+                impulse.width=impulse.height=16;
+                impulse.linear_rgb.resize(256);
+                impulse.linear_rgb[j]={1,0,0};
+                apply_detector(impulse,study.fov_deg,blur);
+                double mass=0;
+                for(auto i:mask)mass+=impulse.linear_rgb[i].x;
+                const auto& candidate=raw.leaders[j];
+                squares+=mass*mass*candidate.squared_y;
+                if(candidate.peak_y*mass>peak) {
+                    peak=candidate.peak_y*mass;
+                    index=j;
+                }
+            }
+            const double total=pane.brightness*mask.size();
+            expect(index==16*d.y+d.x && d.sample==raw.leaders[index].sample,"Detector leader");
+            near(d.share,peak/total);
+            near(d.squared_share_sum,squares/(total*total));
+            near(d.effective_paths*d.squared_share_sum,1.);
+            near(d.omitted_brightness,pane.brightness*(1-d.share));
+            expect(d.omitted_motion>=0 && d.omitted_motion<=1 && d.tir<=d.hits &&
+                   d.inverse_survival>=1 && d.changed_pixels>0 && d.dark_flips<=mask.size(),"Influence bounds");
+            auto plain=study;
+            plain.influence=false;
+            plain.threads=1;
+            const auto control=measure(mesh,mat,plain,probe);
+            expect(control.metrics.surface_hits==arc.metrics.surface_hits &&
+                   control.metrics.roulette_terminated==arc.metrics.roulette_terminated &&
+                   control.metrics.tir_events==arc.metrics.tir_events,"Diagnostics changed the path stream");
+            for(std::size_t j=0;j<256;++j)
+                near(length(arc.beauty.linear_rgb[j]-control.beauty.linear_rgb[j]),0);
+            near(arc.metrics.fire,control.metrics.fire);
+            near(arc.metrics.rocking->motion,control.metrics.rocking->motion);
+        }
+        study.keep_tir=true;
+        const auto changed=measure(mesh,mat,study,probe);
+        expect(changed.metrics.paths==6*16*16*8 && changed.metrics.surface_hits>0,
+               "Continuation changed the path count");
+        study.backend="auto";reject([&]{validate_render_config(study);});
+        study.backend="cpu";study.birefringence="uniaxial";reject([&]{validate_render_config(study);});
+        study.birefringence="off";
+        probe.frames=1;probe.signal_writer={};reject([&]{measure(mesh,mat,study,probe);});
+        probe.frames=3;probe.rotation_deg=1;reject([&]{measure(mesh,mat,study,probe);});
+        probe.rotation_deg=0;study.dispersion_scale=0;reject([&]{measure(mesh,mat,study,probe);});
+    }
+    {
         auto probe=s;
         probe.axes=1;
         probe.lights.clear();

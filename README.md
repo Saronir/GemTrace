@@ -2,19 +2,20 @@
 
 **A C++20 spectral path tracer for gemstone materials and faceted geometry.**
 
-Version **0.16.0** traces visible wavelengths through a polished gemstone,
+Version **0.29.0** traces visible wavelengths through a polished gemstone,
 including dispersion, full Stokes polarization, Fresnel reflection, total
 internal reflection with phase shifts, and distance-dependent absorption.
 Official CIE observer and D65/D50/A source tables support controlled colour
-comparisons. It includes eleven procedural cut families, twenty-one material presets,
+comparisons. It includes eleven procedural cut families, twenty-three material presets,
 convex OBJ import, a command-line renderer, a local browser viewer, and an
 optional AMD HIP compute backend targeting the RX 9070's `gfx1201` architecture.
 Lighting includes a soft window, a catalogue-style light tent, stripboxes and
 an annular dark-field environment. Independent source and camera polarizers
 support parallel/crossed-filter experiments. The CPU and HIP backends evaluate
-the same lighting and source-polarizer model. An explicit **experimental CPU
+the same lighting and source-polarizer model. An **experimental CPU
 uniaxial mode** adds ordinary/extraordinary ray paths, energy walk-off and
-interface mode conversion; separated modes are summed incoherently.
+interface mode conversion. It sums separated modes incoherently and supports
+polarization-dependent absorption in pink sapphire and tourmaline.
 
 The CPU build has **no third-party runtime dependencies**. The optional GPU
 build requires AMD's HIP development SDK and a compatible runtime/driver. The
@@ -25,6 +26,239 @@ models, construction details, and validation results are documented separately.
 
 The figure is the retained **v0.2 CPU reference**; its provenance and source
 images are unchanged.
+
+## Frozen N2 comparison in v0.29.0
+
+The [overnight study](docs/paired29.md) freezes the geometry search at original N2 and Steep. Compare [fire pooling and ray transport](docs/fire29.md), [flash activity](docs/movie29.md) and [decision errors](docs/decision29.md). The [validation record](docs/validation-v0.29.0.md) distinguishes release checks from the planned overnight run.
+
+```bash
+# In this release directory, with Python 3.10+ and NumPy
+bash examples/paired-overnight.sh plan
+GEMTRACE_JOBS=8 bash examples/paired-overnight.sh launch
+bash examples/paired-overnight.sh status
+bash examples/paired-overnight.sh view
+```
+
+Launch builds the CPU executable, then starts or resumes a detached worker. Allow about 25 GiB of free space. Closing the viewer leaves the job running. A verified run automatically writes `results/paired-overnight-review.zip`. For a short check, prefix each invocation with `GEMTRACE_PROFILE=smoke`.
+
+The viewer provides the Paired studies tab and `--preset paired`. The v0.28 evidence is displayed separately. With Matplotlib installed, run `python3 tools/plot_evidence29.py` to reproduce the earlier findings and open questions. Keep earlier raw runs in their original release directory for replay.
+
+## Optical precision and cut selection in v0.28.0
+
+Start with the [research path](docs/focus28.md) and [validation record](docs/validation-v0.28.0.md). Short N2 with a 0.2° steeper pavilion passed all 95 simulated viewing positions. Its minimum return was 69.4573%. The question now is how well it handles cutting errors.
+
+```bash
+make -j"$(nproc)"
+# Render this exact Old European cut at 512 × 512 and 2,048 samples per pixel.
+bash examples/render-oec-steep.sh
+# Open the research path and the saved audit.
+python3 tools/viewer.py --binary build/gemtrace --port 0 --preset focus
+```
+
+Use `--preset oec-steep` for the interactive geometry. For P093, the previous utility leader, use `GEMTRACE_OEC=p093 bash examples/render-oec-steep.sh` for the same lighting and sampling settings. The Focus dashboard links the full directional audit and a **reduced** example of four studies. They measure the variance and cost of continuing through total internal reflection, identify influential wavelength samples, compare equal-budget detector arrays and test all 16 pavilion and lower-half combinations under common cutting errors.
+
+```bash
+# Linux, C++20 and Python 3.10+ with NumPy. Run from this directory.
+GEMTRACE_JOBS=12 bash examples/workday.sh focus
+bash examples/focus-work.sh status
+bash examples/focus-work.sh view
+# After verification
+bash examples/focus-work.sh pack
+```
+
+The full ceiling is 12.03 billion spectral paths plus probes. The worker runs independently of the viewer. Use `GEMTRACE_PROFILE=smoke` with each command for a much smaller test. Rebuild after changing versions and use a fresh results folder for a new study.
+
+## Optical validation in v0.27.0
+
+Inspect the **P008 · 95-view audit** and the four new studies in the Validation viewer. P008 is the highest-scoring eligible Old European cut from the previous limited screen. Its lower halves measure 50.6528%. The viewer also has a **P008** renderer preset for a close look at the narrow return margin near 2° tilt.
+
+```bash
+# Build, plan and detach one full CPU worker on Linux
+GEMTRACE_JOBS=12 bash examples/workday.sh validation
+bash examples/validation-work.sh status
+bash examples/validation-work.sh view
+
+# After status reports verified
+bash examples/validation-work.sh pack
+```
+
+Use Python 3.10+ with NumPy. The full run includes a repeat of the P008 audit, paired adaptive and equal-budget finalist selection, optimization under cutting tolerances, temporal sampling through 0.03125° and matched exposure comparisons. The camera panel uses simulation repeats until you supply calibrated recordings. The default plan has a ceiling of 21.70 billion spectral paths plus probes. Use `GEMTRACE_PROFILE=smoke` for a small trial. See [methods, launch and recovery](docs/validation27.md), [camera preparation](docs/calibrate27.md) and the [release checks](docs/validation-v0.27.0.md).
+
+To use the bundled results without starting a sweep, run `make -j"$(nproc)"` and `python3 tools/viewer.py --binary build/gemtrace --port 0 --preset validation`. Choose the P008 audit from the dataset menu. The four-study example is a reduced integration run.
+
+## Optical certification in v0.26.0
+
+Use **Certification** to inspect the 95-view N2 audit and compare fire estimators, detector sampling and nested search budgets. Choose **N2 · 95-view audit** from the dataset menu. Each cell links to a geometric recheck. The **N2 · 53.75% lower halves** renderer preset opens a single arc for interactive inspection.
+
+```bash
+make -j"$(nproc)"
+python3 tools/viewer.py --binary build/gemtrace --port 0 --preset certification
+python3 tools/viewer.py --binary build/gemtrace --port 0 --preset n2-5375
+```
+
+Run all four CPU studies on Linux with Python 3.10+ and NumPy. The first command builds, prints the plan and starts a detached, resumable worker. The other commands inspect it and package the verified tables.
+
+```bash
+bash examples/workday.sh
+bash examples/certification-work.sh status
+bash examples/certification-work.sh view
+# After the status reads verified
+bash examples/certification-work.sh pack
+```
+
+Use `GEMTRACE_PROFILE=audit bash examples/workday.sh` for the N2 panel alone. The default work profile has an upper bound of 21,840,814,080 spectral paths plus geometric and literature probes. The 95-view audit is a simulation under a finite set of directions. An unresolved angular limit blocks acceptance. See the [protocol and recovery guide](docs/certification.md), [estimator and detector methods](docs/certification-optics.md), [optimization design](docs/certification-search.md) and [validation results](docs/validation-v0.26.0.md).
+
+### Scintillation and spare CPU time
+
+Use the [scintillation sweep](docs/scintillation.md) to compare 24–384 pixel detectors at equal work and nested rocking steps of 0.125°–8°. The viewer shows spatial and temporal convergence, flash measurements and sensitivity to 165 sets of objective weights. [Camera comparison](docs/flashes.md) requires a matched measurement file.
+
+```bash
+# Launch both studies together with a total of 12 job slots.
+GEMTRACE_JOBS=12 bash examples/workday.sh both
+# Alternatively, if certification is already running, launch only the companion.
+GEMTRACE_JOBS=4 bash examples/workday.sh scintillation
+
+bash examples/scintillation-work.sh status
+bash examples/scintillation-work.sh view
+# After verification
+bash examples/scintillation-work.sh pack
+```
+
+Both launch modes use separate results directories. Closing a viewer leaves detached workers running. Append `--hours 8` to the launch command for a soft time budget. See the [run guide](docs/scintillation.md) for pause, resume and export.
+
+## Optical robustness in v0.25.0
+
+The **Robustness** viewer asks whether an optical conclusion survives a change in detector, viewing direction, ray budget or search seed. Explore five tabs covering a physical detector and four experiments. **Measure** and **Optimize** accept the same field of view and angular blur controls. Ordinary analysis starts with zero added blur.
+
+```bash
+make -j"$(nproc)"
+python3 tools/viewer.py --binary build/gemtrace --port 0 --preset robustness
+```
+
+A reduced example is bundled. For the full CPU suite on Linux, use Python 3.10+ with NumPy and run the following from this checkout.
+
+```bash
+bash examples/robustness-night.sh plan
+bash examples/robustness-night.sh bench
+GEMTRACE_JOBS=8 bash examples/robustness-night.sh start
+bash examples/robustness-night.sh status
+bash examples/robustness-night.sh view
+```
+
+The detached worker runs through automatic replay. Closing the viewer leaves it running. Use `start --hours 8` for a soft time limit, then repeat `start` to resume. The night plan has an upper bound of 29,061,365,760 camera paths plus separate directional and literature probes. The time depends on your machine. See the [protocol, equations and recovery guide](docs/robustness.md) and [validation record](docs/validation-v0.25.0.md).
+
+## Optical stability in v0.24.0
+
+Open **Stability** to compare common and native detectors, see uncertainty across independent high-sample references, check whether a design clears all three feasibility limits and change the weights on WLR, forward spread, fire and motion. Select a design to load its geometry into the renderer.
+
+```bash
+make -j"$(nproc)"
+python3 tools/viewer.py --binary build/gemtrace --port 0 --preset stability
+```
+
+For an unattended run on Linux use Python 3.10+ with NumPy. The full profile covers up to 23.79 billion camera paths. Start it from the project root.
+
+```bash
+bash examples/stability-work.sh plan
+bash examples/stability-work.sh bench
+bash examples/stability-work.sh start
+bash examples/stability-work.sh status
+bash examples/stability-work.sh view
+```
+
+The viewer monitors a separately launched worker. Closing it leaves that worker running. The launcher rechecks completed captures on resume and automatically verifies final results. The [protocol and recovery guide](docs/stability.md) covers the smaller profiles, time limits, assumptions, equations and data files. The [validation record](docs/validation-v0.24.0.md) distinguishes completed tests from the full campaign.
+
+## Fire lab in v0.23.0
+
+Explore how **lighting**, **spatial versus spectral allocation**, **sampling designs** and **deep convergence** affect scene fire. The Fire lab also tests whether lower-half preferences survive a shared 40–85% interval, independent restarts and confirmation with fresh rays.
+
+```bash
+make -j"$(nproc)"
+python3 tools/viewer.py --binary build/gemtrace --port 0 --preset fire-lab
+```
+
+Use **Release results** to switch between the workflow check, a lower-half pilot and the high-sample OEC check. The live comparison changes one specimen under matched lighting and path budgets. The full night profile uses CPU double, Python 3.10+ and NumPy.
+
+```bash
+bash examples/fire-night.sh bench
+bash examples/fire-night.sh run
+```
+
+See the [protocol, equations and overnight commands](docs/fire-lab.md) and [what was actually validated](docs/validation-v0.23.0.md). Use `--fire-results results/fire-night` with the viewer to follow your own run.
+
+## Trans pride sapphire
+
+An emerald cut with sky-blue ends, two pink bands and a pale core. The colour
+zones sit inside the stone. Refraction and internal reflection carry pieces of
+each band across the step facets. Start the viewer or render the matching
+600 × 810 portrait from the project root.
+
+```bash
+make -j"$(nproc)"
+python3 tools/viewer.py --binary build/gemtrace --port 0 --preset trans-sapphire
+```
+
+```bash
+bash examples/trans-sapphire.sh
+SILK=0 SPP=128 bash examples/trans-sapphire.sh renders/local/clear.png
+```
+
+The [portrait recipe](examples/trans-sapphire.sh) defaults to 512 samples per
+pixel. The viewer uses a square frame and faster previews. In **The stone**,
+set **Rutile silk** to 0 for a clear centre, 0.24 for fine needles or 0.80 for a
+stronger sheen. Try **Colour zoning** off to see the same inclusions in uniform
+pink sapphire. Orbit to catch the light. **Axis elevation** tilts the crystal
+and its silk together. The bands stay aligned with the long axis of the cut.
+
+This is a creative CPU double render. `--zoning trans` integrates the fraction
+of each internal segment in the five softened bands. Only the pink regions use
+the [digitized chromium absorption](data/pleochroism/README.md). An illustrative
+long-wavelength absorber creates the blue, and the centre is clear sapphire
+with extra haze when silk is enabled. The transmission chart covers pink only.
+`--background backlit` gives uniaxial scenes bright surroundings behind the
+gem and a charcoal camera matte outside its silhouette.
+
+`--silk` ranges from 0 to 3 and scales optical depth. Bundles of short needles
+in three layers follow [the three basal directions of rutile in corundum](https://www.ruby-sapphire.com.lotusgemology.com/images/pdf/Chitty-2009-Tunduru%20Thesis.pdf#page=12).
+A fixed geometry seed keeps them in place. Their sheen uses a depolarized
+single-scattering approximation to the external lighting. It omits diffraction,
+multiple scattering and a full rutile interface calculation. The colour and
+silk strength are illustrative. Render reports mark these scenes as uncalibrated,
+and the viewer excludes them from optical studies.
+
+## Uniaxial pleochroism in v0.22.0
+
+See how the same cut changes colour as the crystal axis rotates. Launch either
+of the two presets after building the CPU executable.
+
+```bash
+python3 tools/viewer.py --binary build/gemtrace --port 0 --preset pink-sapphire
+python3 tools/viewer.py --binary build/gemtrace --port 0 --preset tourmaline
+```
+
+Under **The stone**, switch between **Across** and **Table normal**. The
+0° analyzer makes the change easier to see. Set **Pleochroism** to **Off**
+to compare the same axis using one absorption spectrum for both paths. The
+1 mm tourmaline uses a strongly absorbing overgrowth. The 6.5 mm sapphire
+uses a synthetic chromium-bearing sample. Existing blue sapphire and ruby
+scenes retain their original colour models.
+
+See the [transport and viewer guide](docs/pleochroism.md), [source spectra](data/pleochroism/README.md)
+and [validation results](docs/validation-v0.22.0.md). Run `python3 tools/compare_axes.py`
+for six matched renders and `python3 tools/plot_axes.py` for the optional figure.
+
+## Sampling and design decisions in v0.17.0 through v0.21.0
+
+The five experiments cover nonlinear estimator error, threshold sensitivity, matched searches, independent Pareto audits and equal-cost adaptive sampling. The combined results include a fresh replication of the sampling comparison. See [validation and limitations](docs/validation-v0.21.0.md).
+
+Open **Decisions** to examine how a finite ray budget changes an optical estimate and the choice of geometry. The [study guide](docs/decisions.md) describes the experiments, raw data and limits of inference. Start the precomputed explorer without installing scientific Python packages.
+
+```bash
+make -j"$(nproc)"
+python3 tools/viewer.py --binary build/gemtrace --port 0 --preset decisions
+```
+
+Export the visible comparison as CSV or send a saved geometry to Measure. To generate your own data, install NumPy and SciPy and run `python3 -m tools.research.decisions --profile smoke --output results/check`. Each run creates a standalone HTML report.
 
 ## Spatial, angular and spectral convergence in v0.16.0
 
@@ -179,7 +413,7 @@ To maximize fire while preserving internal light return, choose **Maximum fire**
     --pavilion-span 2 --objective fire --min-return .65 --output renders/local/fire.json
 ```
 
-See the [upgrade guide](docs/installation.md#update-an-existing-v0150-working-tree) to upgrade an existing v0.15.0 checkout. The full release includes the earlier HIP boundary fix.
+See the [upgrade guide](docs/installation.md#update-an-existing-v0210-working-tree) to upgrade an existing v0.21.0 checkout. The full release includes the earlier HIP boundary fix.
 
 ## Build and launch
 
@@ -190,7 +424,7 @@ and viewer. Install the downloaded archive into **`~/projects/dev/GemTrace`**:
 
 ```bash
 gemtrace_stage="$(mktemp -d -t gemtrace-release-XXXXXX)"
-unzip ~/Downloads/GemTrace-v0.16.0.zip -d "$gemtrace_stage"
+unzip ~/Downloads/GemTrace-v0.22.0.zip -d "$gemtrace_stage"
 python3 "$gemtrace_stage/GemTrace/tools/install.py"
 
 cd ~/projects/dev/GemTrace
@@ -255,10 +489,10 @@ zero medium errors in the 16,777,216-path float scene. Their completed benchmark
 reported median render times of 4.114139 s for CPU double, 6.171702 s for HIP
 double and 2.240045 s for HIP float: a measured 1.837× CPU/HIP-float ratio on
 that workload. These are user-reported v0.3.1 measurements, not predictions for
-other scenes or the new lighting. The v0.16.0 build environment has no GPU.
+other scenes or the new lighting. The v0.22.0 build environment has no GPU.
 Run `make gpu-check` on the target machine to validate the device path,
 including optical measurements and search. See
-[release validation](docs/validation-v0.16.0.md), [gpu-backend.md](docs/gpu-backend.md),
+[release validation](docs/validation-v0.22.0.md), [gpu-backend.md](docs/gpu-backend.md),
 [gpu-numerics.md](docs/gpu-numerics.md), and
 [gpu-benchmark.md](docs/gpu-benchmark.md) for architecture and validation scope.
 
@@ -379,6 +613,8 @@ See [geometry.md](docs/geometry.md) for importer details and
 | --- | --- | --- |
 | `diamond`, `yellow-diamond`, `blue-diamond` | Turri 2017 diamond Sellmeier relation | Clear or illustrative coloured bands |
 | `sapphire`, `ruby` | Retained Malitson 1962 scalar curve; paired Malitson–Dodge crystal curves | Illustrative coloured bands |
+| `pink-sapphire` | Corundum scalar and crystal curves as above | Digitized perpendicular and parallel Cr absorption |
+| `tourmaline` | Constant 1.64 / 1.62 elbaite proxy from a different specimen | Digitized Rosina OGR spectra |
 | `clear-spinel`, `pink-spinel`, `grey-spinel` | Explicitly approximate Cauchy relation | Clear or illustrative coloured bands |
 | `fused-silica` | Malitson 1965 fused-silica Sellmeier relation | Clear reference material |
 | `quartz`, `amethyst`, `citrine`, `smoky-quartz` | Ghosh ordinary/extraordinary quartz pair | Clear or illustrative coloured bands |
@@ -388,11 +624,11 @@ See [geometry.md](docs/geometry.md) for importer details and
 | `emerald`, `aquamarine` | Illustrative beryl Cauchy pair | Illustrative coloured bands |
 | `peridot`, `garnet` | Illustrative scalar Cauchy curves | Illustrative coloured bands |
 
-**Coloured presets are not measurements of individual stones.** Birefringence
-is off by default. Eleven presets support the optional uniaxial mode; peridot
-is an explicitly isotropic proxy for a biaxial material. Neither mode models
-pleochroism or optical activity. Spinel and several new index pairs are
-illustrative. Exact coefficients, provenance, density choices and new colour
+Fourteen presets support uniaxial transport. Only `pink-sapphire` and
+`tourmaline` enable it by default in the CLI and viewer. Their paired spectra
+are digitized estimates for individual samples. Other coloured presets use
+illustrative absorption. Peridot uses an isotropic proxy for a biaxial
+material. Optical activity is omitted. Exact coefficients, provenance, density choices and new colour
 bands are in [materials-v0.5.md](docs/materials-v0.5.md).
 
 The tracer integrates 380–780 nm. Inside the stone, it applies
@@ -577,7 +813,8 @@ yaw/elevation, with +Y vertical and default axis yaw/elevation 0°/90°.
 
 This is **incoherent geometric double refraction**. It does not simulate bulk
 waveplate retardance, coherent recombination or thin-plate interference colours.
-It also omits biaxial crystals, quartz optical activity, stress and pleochroism.
+It also omits biaxial crystals, quartz optical activity and stress.
+[Uniaxial pleochroism](docs/pleochroism.md) uses the field of each internal segment.
 Only beauty rendering with polarization enabled is supported. Explicit HIP,
 float or a specific GPU device is rejected; automatic selection reports CPU
 double. JSON records the selected mode, principal indices, axis and executed
@@ -689,13 +926,13 @@ comparison scripts use 192. The interactive default is 96.
 
 ## Validation and next development
 
-The eighteen `make test` host suites cover physics, geometry, transport, polarization,
-colorimetry, lighting, GPU numerical core, shared GPU transport, backend dispatch, materials, source polarization, birefringence, fluorescence, performance, maps, rocking, literature and optimization.
+The nineteen `make test` host suites cover physics, geometry, transport, polarization,
+colorimetry, lighting, GPU numerical core, shared GPU transport, backend dispatch, materials, source polarization, birefringence, pleochroism, fluorescence, performance, maps, rocking, literature and optimization.
 These include analytic
 slab transmission, a uniform-illumination energy check, geometry/BVH consistency,
 scale/absorption covariance, deterministic threading, independent complex-field
 checks, Brewster extinction, TIR retardance and standard source whites. See
-[release validation](docs/validation-v0.16.0.md) for results, sample comparisons and device limitations.
+[release validation](docs/validation-v0.22.0.md) for results, sample comparisons and device limitations.
 `make test-hip` runs these host suites linked with the HIP backend;
 `make gpu-check` separately requires real device execution and fails when a
 GPU is unavailable. The latter is not replaced by portable host emulation.

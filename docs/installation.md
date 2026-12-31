@@ -1,4 +1,4 @@
-# Install v0.16.0 in your development directory
+# Install v0.22.0 in your development directory
 
 The recommended working location is **`~/projects/dev/GemTrace`**. Keep the
 downloaded archive in Downloads and extract it into a temporary staging folder;
@@ -14,7 +14,7 @@ replacing its source directory. Then:
 
 ```bash
 gemtrace_stage="$(mktemp -d -t gemtrace-release-XXXXXX)"
-unzip ~/Downloads/GemTrace-v0.16.0.zip -d "$gemtrace_stage"
+unzip ~/Downloads/GemTrace-v0.22.0.zip -d "$gemtrace_stage"
 python3 "$gemtrace_stage/GemTrace/tools/install.py"
 
 cd ~/projects/dev/GemTrace
@@ -37,23 +37,24 @@ replace a graphics driver. To enable the RX 9070, follow
 [gpu-setup.md](gpu-setup.md), then build the separate `build-hip/gemtrace`
 executable. Both builds can coexist in the development directory.
 
-## Update an existing v0.15.0 working tree
+## Update an existing v0.21.0 working tree
 
 Stop the viewer and run these commands from your existing project. The patch preserves the render directory and Git history.
 
 ```bash
 cd ~/projects/dev/GemTrace
-update="$HOME/Downloads/GemTrace-v0.15.0-to-v0.16.0.patch"
+update="$HOME/Downloads/GemTrace-v0.21.0-to-v0.22.0.patch"
 git apply --check "$update" && git apply "$update"
 ```
 
-If the check fails, inspect local differences or stage the complete v0.16.0 archive separately. The patch starts at v0.15.0.
+If the check fails, inspect local differences or stage the complete v0.22.0 archive separately. The patch starts at v0.21.0 and leaves `.gitignore` unchanged.
 
 Rebuild and check the CPU executable and interface first:
 
 ```bash
 make -j"$(nproc)" &&
 make test &&
+python3 tools/pleochroism.py --check &&
 python3 tests/test_viewer.py --binary build/gemtrace &&
 python3 tests/test_experiments.py --binary build/gemtrace
 ```
@@ -75,12 +76,12 @@ If the earlier build used an explicit `HIPCC=/path/to/hipcc`, supply that same
 value to both Make invocations. The `gpu-check` target builds and runs the
 native runtime test with a required device; a missing GPU is an error rather
 than a passing validation result. The version output should read
-**GemTrace 0.16.0**. Existing SDK setup and device-selection guidance remains in
+**GemTrace 0.22.0**. Existing SDK setup and device-selection guidance remains in
 [gpu-setup.md](gpu-setup.md).
 
-**Native v0.16.0 validation must run on your machine.** The release's CPU and
+**Native v0.22.0 validation must run on your machine.** The release's CPU and
 host-side checks do not establish a pass on your GPU, and earlier v0.3.1 GPU
-results do not validate the rebuilt v0.16.0 kernels. After the native gate
+results do not validate the rebuilt v0.22.0 kernels. After the native gate
 passes, rerun the benchmark if you want current timing and numerical
 comparisons:
 
@@ -88,7 +89,7 @@ comparisons:
 python3 tools/benchmark_gpu.py --device auto
 ```
 
-Use these measurements to evaluate v0.16.0 performance on your device. Restart the viewer with the rebuilt executable:
+Use these measurements to evaluate v0.22.0 performance on your device. Restart the viewer with the rebuilt executable:
 
 ```bash
 python3 tools/viewer.py --binary build-hip/gemtrace --port 0 --preset refinement
@@ -96,7 +97,7 @@ python3 tools/viewer.py --binary build-hip/gemtrace --port 0 --preset refinement
 
 For CPU use, start with `--binary build/gemtrace`. Automatic selection checks
 the HIP build first and skips incompatible versions. An explicit path must
-match **v0.16.0**. Experiments and uniaxial rendering use CPU double precision
+match **v0.22.0**. Experiments and uniaxial rendering use CPU double precision
 with either build. Refreshing a browser tab alone
 does not reload an old Python server or rebuild either executable.
 

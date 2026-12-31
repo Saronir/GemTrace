@@ -97,6 +97,9 @@ void accumulate(Performance& dst,const Performance& src,double w) {
     dst.extinction+=w*src.extinction; dst.scintillation+=w*src.scintillation; dst.chroma+=w*src.chroma;
     dst.worst_window=std::max({dst.worst_window,src.worst_window,src.view.window()});
     dst.paths+=src.paths; dst.depth_terminated+=src.depth_terminated;
+    dst.surface_hits+=src.surface_hits; dst.tir_events+=src.tir_events;
+    dst.roulette_terminated+=src.roulette_terminated;
+    dst.render_seconds+=src.render_seconds;
     dst.replayed_pixels+=src.replayed_pixels; dst.float_medium_errors+=src.float_medium_errors;
     auto& r=*dst.rocking;
     r.min_return=std::min(r.min_return,src.upper);
@@ -123,6 +126,8 @@ Measurement measure(const Mesh& mesh,const Material& material,const RenderConfig
         throw std::invalid_argument("Use 1 or 3..33 odd frames and one or two axes for rocking");
     if(s.signal_writer && s.frames<3)
         throw std::invalid_argument("Linear signal export requires at least three rocking frames");
+    if(c.influence && (s.frames<3||s.rotation_deg!=0||c.dispersion_scale==0))
+        throw std::invalid_argument("Influence requires at least three rocking frames, --turn 0 and nonzero dispersion");
     if(!s.ensemble())return detail::measure_view(mesh,material,c,s,progress,mask,true);
     validate_render_config(c);
     if(s.frames>1&&(c.elevation_deg!=89.9||!(s.tilt_deg>=.1*(s.frames/2) && s.tilt_deg<=60)))
@@ -182,7 +187,12 @@ Measurement measure(const Mesh& mesh,const Material& material,const RenderConfig
                 }
                 auto signals=facets->read(film);
                 Pane item{rigs[k],axis,i,tilt,view.yaw_deg,view.elevation_deg,
-                          m.upper,m.view.window(),m.extinction,m.brightness,m.fire,m.scintillation,{}};
+                          m.upper,m.view.window(),m.extinction,m.brightness,m.fire,m.scintillation,{},pane.influence};
+                if(item.influence) {
+                    if(i) item.influence->omitted_motion=compare_facets(previous[k],facets->read(pane.omitted)).motion;
+                    pane.omitted={};
+                    pane.influence.reset();
+                }
                 if(i) {
                     const auto delta=compare_facets(previous[k],signals);
                     if(!delta.matched)throw std::runtime_error("No shared facets. Increase resolution or use closer views");

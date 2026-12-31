@@ -30,6 +30,29 @@ void accounting(const Performance& m) {
 }
 int main() {
     try {
+        {
+            RenderResult film;
+            film.width=film.height=31;
+            film.linear_rgb.assign(31*31,{1,.3,.6});
+            const auto pitch=detector_pitch(10,31);
+            near(31*std::tan(radians(pitch/120)),std::tan(radians(5)),1e-15,"Pitch inversion");
+            apply_detector(film,10,2*pitch);
+            for(auto p:film.linear_rgb)near(length(p-Vec3{1,.3,.6}),0,2e-15,"Uniform detector field");
+            film.linear_rgb.assign(31*31,{});
+            film.linear_rgb[480]={1,2,0};
+            apply_detector(film,10,0);
+            near(film.linear_rgb[480].x,1,0,"Zero blur identity");
+            apply_detector(film,10,2*pitch);
+            Vec3 sum{};
+            for(auto p:film.linear_rgb)sum+=p;
+            near(length(sum-Vec3{1,2,0}),0,4e-15,"Impulse flux");
+            near(film.linear_rgb[479].x,film.linear_rgb[481].x,1e-15,"PSF symmetry");
+            near(film.linear_rgb[479].x,film.linear_rgb[449].x,1e-15,"Isotropic PSF");
+            expect(film.linear_rgb[479].x>0 && film.linear_rgb[480].x<1,"PSF diffusion");
+            bool bad=false;
+            try {apply_detector(film,10,-1);}catch(const std::invalid_argument&) {bad=true;}
+            expect(bad,"Negative FWHM");
+        }
         Mesh box;
         box.vertices={{-1,-1,-1},{1,-1,-1},{1,1,-1},{-1,1,-1},
                       {-1,-1,1},{1,-1,1},{1,1,1},{-1,1,1}};

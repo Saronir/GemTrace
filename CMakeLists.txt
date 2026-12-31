@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(GemTrace VERSION 0.16.0 LANGUAGES CXX)
+project(GemTrace VERSION 0.29.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
@@ -43,7 +43,7 @@ endif()
 option(GEMTRACE_BUILD_TESTS "Build physics, geometry, CPU/GPU transport and backend checks" ON)
 if(GEMTRACE_BUILD_TESTS)
   enable_testing()
-  foreach(name physics geometry renderer polarization colorimetry materials lighting source_polarization birefringence gpu_core gpu_transport backend performance maps optimizer fluorescence rocking literature)
+  foreach(name physics geometry renderer polarization colorimetry materials lighting source_polarization birefringence pleochroism gpu_core gpu_transport backend performance maps optimizer fluorescence rocking sampling literature)
     add_executable(test_${name} tests/test_${name}.cpp)
     target_link_libraries(test_${name} PRIVATE gemtrace_core)
     if(GEMTRACE_ENABLE_HIP)
@@ -60,5 +60,15 @@ if(GEMTRACE_BUILD_TESTS)
   endif()
 endif()
 install(TARGETS gemtrace RUNTIME DESTINATION bin)
-install(DIRECTORY data/cie DESTINATION share/gemtrace/data)
-install(FILES docs/colorimetry.md DESTINATION share/gemtrace/docs)
+install(DIRECTORY data/cie data/pleochroism DESTINATION share/gemtrace/data)
+install(FILES docs/colorimetry.md docs/pleochroism.md docs/validation-v0.23.0.md
+              docs/stability.md docs/validation-v0.24.0.md
+              docs/robustness.md docs/validation-v0.25.0.md
+              docs/certification.md docs/certification-optics.md docs/certification-search.md docs/validation-v0.26.0.md
+              docs/validation27.md docs/temporal27.md docs/adaptive27.md docs/tolerance27.md docs/calibrate27.md docs/validation-v0.27.0.md
+              docs/paired29.md docs/fire29.md docs/decision29.md docs/movie29.md docs/validation-v0.29.0.md
+              docs/focus28.md docs/cuts28.md docs/detector28.md docs/transport28.md docs/validation-v0.28.0.md
+              docs/scintillation.md docs/scintillation-utility.md docs/flashes.md
+              docs/birefringence.md docs/materials-v0.5.md DESTINATION share/gemtrace/docs)
+install(FILES docs/figures/GemTrace-v0.29.0-findings.png
+              docs/figures/GemTrace-v0.29.0-questions.png DESTINATION share/gemtrace/docs/figures)

@@ -20,6 +20,11 @@ enum class IndexModel { DiamondSellmeier, SapphireSellmeier, SpinelCauchy,
 enum class UniaxialModel { None, Sapphire1972, QuartzGhosh, CalciteGhosh,
                           IllustrativeCauchy, SiC6H };
 
+enum class PolarizedProfile { None, PinkSapphire, RosinaOGR };
+struct PrincipalAbsorption {
+    double perpendicular, parallel; // intensity coefficients in mm^-1, E relative to c
+};
+
 struct Material {
     std::string name = "diamond";
     std::string description = "Clear diamond: Turri et al. Sellmeier index";
@@ -40,6 +45,11 @@ struct Material {
     double ior_ordinary(double wavelength_nm) const;
     double ior_extraordinary(double wavelength_nm) const;
     bool is_uniaxial() const { return uniaxial_model!=UniaxialModel::None; }
+    PolarizedProfile polarized_profile=PolarizedProfile::None;
+    bool is_pleochroic() const { return polarized_profile!=PolarizedProfile::None; }
+    const char* absorption_source() const;
+    PrincipalAbsorption principal_absorption(double wavelength_nm) const;
+    // Scalar rendering and the ordinary directional probes use E perpendicular to c.
     double absorption(double wavelength_nm) const;
 };
 

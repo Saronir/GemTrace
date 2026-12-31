@@ -1,4 +1,6 @@
 #include "camera.hpp"
+#include "measurement.hpp"
+#include "gemtrace/sampling.hpp"
 #include "gemtrace/renderer.hpp"
 #include "gemtrace/lighting.hpp"
 #include "gemtrace/source_polarization.hpp"
@@ -87,6 +89,7 @@ private:
 using detail::Camera;
 struct PathResult {
     double radiance=0, weight=0, path_mm=0, surface_reflection_weight=0;
+    double inverse_survival=1;
     Stokes stokes;
     Vec3 exit_direction;
     bool primary_hit=false, entered=false, escaped=false;
@@ -193,9 +196,14 @@ PathResult trace(Ray ray,const Bvh& bvh,const Environment& environment,
         const double side=dot(next,hit.outward_normal)>=0 ? 1 : -1;
         ray={hit.position+hit.outward_normal*(side*epsilon),normalize(next)};
         if(depth>=8) {
+            // Consume the same draw under either policy. Forced continuation
+            // has probability one, so its inverse probability weight is one.
+            const double draw=rng.uniform();
+            if(tir && c.keep_tir) continue;
             const double polarization_weight=c.polarization ? std::max(0.0,response(0,0)) : 1.0;
             const double survival=std::clamp(throughput*eta_scale*polarization_weight,.05,.95);
-            if(rng.uniform()>=survival) { ++stats.roulette_terminated; return result; }
+            if(draw>=survival) { ++stats.roulette_terminated; return result; }
+            if(c.influence) result.inverse_survival/=survival;
             throughput/=survival;
         }
     }
@@ -216,9 +224,21 @@ Vec3 path_color(double value) {
 } // namespace
 
 void validate_render_config(const RenderConfig& c) {
-    if(c.wavelength_seed && (c.backend!="cpu" || c.precision=="float" ||
-                             c.mode!="beauty" || c.birefringence!="off" || c.spp%8))
-        throw std::invalid_argument("Wavelength seed requires CPU double, scalar-index beauty and whole packets of 8");
+    if((c.keep_tir||c.influence) && (c.backend!="cpu" || c.precision=="float" ||
+       c.mode!="beauty" || c.birefringence!="off" || c.fluorescence.enabled()))
+        throw std::invalid_argument("TIR continuation and influence require passive scalar-index CPU double beauty");
+    if(c.packet_size<1||c.packet_size>32||!std::has_single_bit(unsigned(c.packet_size)))
+        throw std::invalid_argument("--packet-size must be 1, 2, 4, 8, 16 or 32");
+    if(c.pixel_sampler!="iid"&&c.pixel_sampler!="stratified"&&c.pixel_sampler!="sobol")
+        throw std::invalid_argument("Unknown pixel sampler");
+    if(c.wave_sampler!="packet"&&c.wave_sampler!="jittered"&&c.wave_sampler!="iid")
+        throw std::invalid_argument("Unknown wavelength sampler");
+    const bool study=c.wavelength_seed||c.packet_size!=8||c.pixel_sampler!="iid"||c.wave_sampler!="packet";
+    if(study && (c.backend!="cpu" || c.precision=="float" ||
+                 c.mode!="beauty" || c.birefringence!="off" || c.spp%c.packet_size))
+        throw std::invalid_argument("Research sampling requires CPU double, scalar-index beauty and whole packets");
+    if(c.pixel_sampler!="iid"&&!std::has_single_bit(unsigned(c.spp/c.packet_size)))
+        throw std::invalid_argument("Spatial designs require a power-of-two camera count");
     if(c.width<1||c.height<1||c.width>8192||c.height>8192||c.spp<1||c.spp>1048576||
        c.max_depth<2||c.max_depth>4096||c.threads<0||c.threads>1024 ||
        !std::isfinite(c.absorption_scale)||c.absorption_scale<0 ||
@@ -239,6 +259,14 @@ void validate_render_config(const RenderConfig& c) {
         throw std::invalid_argument("--device must be auto or a nonnegative device index");
     if(c.gpu_batch_spp<8||c.gpu_batch_spp>4096||c.gpu_batch_spp%8!=0)
         throw std::invalid_argument("--gpu-batch-spp must be a multiple of 8 between 8 and 4096");
+    if(!std::isfinite(c.silk)||c.silk<0||c.silk>3)
+        throw std::invalid_argument("--silk must lie in [0,3]");
+    if((c.trans_zoning||c.silk>0)&&c.birefringence!="uniaxial")
+        throw std::invalid_argument("Sapphire zoning and silk require --birefringence uniaxial");
+    if(c.pleochroism!="auto"&&c.pleochroism!="on"&&c.pleochroism!="off")
+        throw std::invalid_argument("--pleochroism must be auto, on or off");
+    if(c.pleochroism=="on" && c.birefringence!="uniaxial")
+        throw std::invalid_argument("--pleochroism on requires --birefringence uniaxial");
     if(c.birefringence!="off"&&c.birefringence!="uniaxial")
         throw std::invalid_argument("--birefringence must be off or uniaxial");
     if(c.birefringence=="uniaxial") {
@@ -280,6 +308,7 @@ RenderResult render_cpu(const Mesh& mesh,const Material& material,const RenderCo
     result.illuminant_description=source.description;
     result.illuminant_white_xyz=source_white_xyz(source);
     result.linear_rgb.resize(static_cast<std::size_t>(c.width)*c.height);
+    if(c.influence) result.leaders.resize(result.linear_rgb.size());
     const int thread_count=std::min(c.height,c.threads ? c.threads : static_cast<int>(std::max(1u,std::thread::hardware_concurrency())));
     std::atomic<int> next_row{0}, completed{0};
     std::atomic<bool> failed{false};
@@ -287,6 +316,8 @@ RenderResult render_cpu(const Mesh& mesh,const Material& material,const RenderCo
     std::mutex mutex;
     int reported=-1;
     std::vector<std::thread> workers;
+    const bool stratified=c.pixel_sampler=="stratified",sobol=c.pixel_sampler=="sobol";
+    const bool packet=c.wave_sampler=="packet",independent=c.wave_sampler=="iid";
     auto worker=[&]() {
         RenderStats local;
         try {
@@ -295,29 +326,44 @@ RenderResult render_cpu(const Mesh& mesh,const Material& material,const RenderCo
                 for(int x=0;x<c.width;++x) {
                     const auto index=static_cast<std::size_t>(y)*c.width+x;
                     Rng rng(c.seed+UINT64_C(0xd1b54a32d192ed03)*(index+1));
-                    Rng spectrum_rng(c.wavelength_seed.value_or(0)+UINT64_C(0x94d049bb133111eb)*(index+1));
+                    Rng spectrum_rng(c.wavelength_seed.value_or(c.seed)+UINT64_C(0x94d049bb133111eb)*(index+1));
+                    const sampling::PixelSequence design(c.spp/c.packet_size,
+                        c.seed+UINT64_C(0x8cb92baa3f3d8dd7)*(index+1));
                     Vec3 sum{};
+                    Vec3 without_peak{};
+                    auto* leader=c.influence ? &result.leaders[index] : nullptr;
                     Stokes polarization_sum;
                     double path_sum=0, path_weight=0;
                     for(int base=0;base<c.spp;) {
-                        const int group_size=c.mode=="beauty" ? std::min(8,c.spp-base) : 1;
+                        const int group_size=c.mode=="beauty" ? std::min(c.packet_size,c.spp-base) : 1;
                         // Consume the legacy draw even in the independent spectrum experiment.
                         // Pixel jitter and path seeds then stay identical for the same camera seed.
                         const double old_shift=rng.uniform();
-                        const double offset=c.wavelength_seed ? spectrum_rng.uniform() : old_shift;
-                        const double shift=group_size==8 ? (base/8+offset)/(c.spp/8) : offset;
+                        const double offset=packet&&c.wavelength_seed ? spectrum_rng.uniform() : old_shift;
+                        const int k=base/c.packet_size;
+                        const int positions=c.spp/c.packet_size;
+                        const double shift=group_size==c.packet_size ? (k+offset)/positions : offset;
                         // Sequence RNG draws explicitly. Y then X preserves the
                         // v0.2 GCC stream and is now consistent on HIP/Clang too.
-                        const double jitter_y=rng.uniform();
-                        const double jitter_x=rng.uniform();
+                        double jitter_y=rng.uniform();
+                        double jitter_x=rng.uniform();
+                        if(stratified||sobol) {
+                            const auto xy=sobol ? design.sobol(k) : design.stratified(k,jitter_x,jitter_y);
+                            jitter_x=xy.first;
+                            jitter_y=xy.second;
+                        }
                         const Ray ray=camera.ray(x+jitter_x,y+jitter_y,c.width,c.height);
                         const auto packet_seed=rng.next();
-                        // Common random numbers correlate eight full-spectrum
+                        // Common random numbers correlate each packet's spectral
                         // paths, reducing chromatic noise. Each lane still
                         // traces its own wavelength-dependent refractions.
                         // A partial final packet independently covers the band.
                         for(int lane=0;lane<group_size;++lane) {
-                        const double wavelength=380.0+400.0*(lane+shift)/group_size;
+                        // Jittered keeps one wavelength per global bin with a fresh
+                        // offset per lane. IID draws with replacement over the band.
+                        const double wavelength=packet ? 380.0+400.0*(lane+shift)/group_size :
+                            380.0+400.0*(independent ? spectrum_rng.uniform() :
+                                (lane+(k+spectrum_rng.uniform())/positions)/group_size);
                         Rng path_rng(packet_seed);
                         ++local.paths;
                         if(c.mode=="normals") {
@@ -329,11 +375,29 @@ RenderResult render_cpu(const Mesh& mesh,const Material& material,const RenderCo
                             continue;
                         }
                         const auto spectral=spectral_lut.at(c.mode=="beauty" ? wavelength : 550);
+                        const auto hits=local.surface_hits,tirs=local.tir_events;
                         const auto p=trace(ray,bvh,environment,spectral,c,epsilon,camera.right,path_rng,local);
                         if(!finite(p.stokes)) throw std::runtime_error("Nonfinite Stokes transport");
                         if(c.mode=="beauty") {
                             const double intensity=c.analyzer_enabled ? analyzer_intensity(p.stokes,c.analyzer_angle_deg) : p.stokes.i;
-                            sum+=spectral.xyz*(intensity*spectral_weight);
+                            const Vec3 contribution=spectral.xyz*(intensity*spectral_weight);
+                            if(leader) {
+                                const double y_path=detail::xyz(xyz_to_linear_srgb(contribution)).y/c.spp;
+                                leader->squared_y+=y_path*y_path;
+                                if(leader->sample<0 || y_path>leader->peak_y) {
+                                    leader->sample=base+lane;
+                                    leader->hits=int(local.surface_hits-hits);
+                                    leader->tir=int(local.tir_events-tirs);
+                                    leader->path_mm=p.path_mm;
+                                    leader->wavelength_nm=wavelength;
+                                    leader->inverse_survival=p.inverse_survival;
+                                    leader->peak_y=y_path;
+                                    // This prefix contains every earlier sample, including
+                                    // the previous peak. No subtraction of large numbers.
+                                    without_peak=sum;
+                                } else without_peak+=contribution;
+                            }
+                            sum+=contribution;
                         }
                         else if(c.mode=="dolp"||c.mode=="docp") polarization_sum+=p.stokes;
                         else if(c.mode=="leakage" && p.primary_hit) {
@@ -350,6 +414,7 @@ RenderResult render_cpu(const Mesh& mesh,const Material& material,const RenderCo
                         base+=group_size;
                     }
                     Vec3 pixel=sum/static_cast<double>(c.spp);
+                    if(leader) leader->omitted_rgb=xyz_to_linear_srgb(without_peak/double(c.spp));
                     if(c.mode=="beauty") pixel=xyz_to_linear_srgb(pixel);
                     if(c.mode=="pathlength") pixel=path_weight>0 ? path_color(path_sum/path_weight/(2*size)) : Vec3{};
                     // Sum incoherent Stokes radiances before taking a degree.

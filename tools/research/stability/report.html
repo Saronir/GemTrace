@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GemTrace · Stability</title>
+<style>
+:root{--bg:#f4f6f4;--ink:#102f39;--muted:#4d6971;--line:#dce4e2;--sea:#007463;--warm:#b55322;--pale:#dcf2ea;--paper:#fff;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:var(--ink);color:white}header>div,main{width:min(1120px,93%);margin:auto}
+header>div,.row,nav,.filters{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header>div{min-height:58px;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:10px;font-weight:720;letter-spacing:1.8px;font-size:13px}
+.brand b{font:12px var(--mono);color:#b2dccf;letter-spacing:0}
+header a{color:#dbf6ea;font-size:14px}a{color:var(--sea);font-weight:600;text-underline-offset:3px}
+main{padding:28px 0 48px}h1,h2,h3,p{margin:0}h1{letter-spacing:-1.2px;font-size:clamp(28px,4vw,40px);line-height:1.2}
+h2{font-size:22px;letter-spacing:-.5px}h3{font-size:16px;margin:22px 0 10px}
+p,small,.sub{color:var(--muted);font-size:14px}p{max-width:85ch;margin:6px 0}
+sup{line-height:0}.intro{display:flex;align-items:start;justify-content:space-between;gap:20px;flex-wrap:wrap}
+#status{background:#deebe7;color:#0e564b;border-radius:5px;padding:6px 12px;font:600 13px/1.45 var(--mono);overflow-wrap:anywhere}
+#status.example{background:#fbead6;color:#7c4209}
+#progress{font:13px/1.7 var(--mono);margin:12px 0 0;overflow-wrap:anywhere}
+progress{width:100%;height:8px;accent-color:var(--sea)}[hidden]{display:none!important}
+nav{margin:20px 0 0;gap:6px;display:grid;grid-template-columns:repeat(4,1fr)}
+button,select{border:1px solid #bccdca;border-radius:6px;color:inherit;background:var(--paper);font:inherit;padding:8px 11px;max-width:100%;cursor:pointer}
+nav button{text-align:left;padding:12px 14px;border:1px solid transparent;background:#e2e9e7;font-weight:600;font-size:14px}
+button[aria-pressed=true]{background:var(--sea);color:white;border-color:var(--sea)}
+button:hover,select:hover{border-color:var(--sea)}
+nav span{font:12px var(--mono);opacity:.85;margin-right:10px}
+article{padding:24px 28px;border:1px solid var(--line);border-radius:10px;margin-top:12px;background:var(--paper)}
+.filters{margin-top:16px;gap:10px 18px}
+label{display:grid;gap:4px;color:var(--muted);font-size:13px;font-weight:600;min-width:0}
+select{color:var(--ink);font-weight:500;font-size:14px}
+.label,th{color:var(--muted);font-size:12px;letter-spacing:.25px;font-weight:630}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:20px 0 12px}
+.tile{padding:14px 16px;background:#f0f6f4;border-radius:6px}
+.tile b{display:block;font-size:clamp(16px,2vw,23px);letter-spacing:-.55px;overflow-wrap:anywhere}
+.figure{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(220px,1fr);gap:26px;align-items:center;margin:20px 0}
+svg.plot{width:100%;height:auto;display:block;overflow:visible}
+.axis{font:12px var(--mono);fill:var(--muted)}
+.key{display:flex;gap:16px;font-size:13px;color:var(--muted);flex-wrap:wrap}
+.key b{display:inline-block;width:10px;height:10px;border-radius:100%;margin:0 5px}
+.note{border-left:3px solid var(--sea);padding:4px 0 4px 17px;font-size:14px}
+.note div{margin:7px 0;color:var(--muted)}
+.scroll{overflow:auto;border:1px solid var(--line);border-radius:7px}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px;text-align:right}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line)}
+tr:last-child td{border:none}thead{background:#f4f8f7}td:first-child,th:first-child{text-align:left}
+tr.mark{background:#ecf9f4}td:not(:first-child){font-family:var(--mono)}
+.ok,.fail{font-weight:650}.ok{color:var(--sea)}.fail{color:#9c4217}
+.sliders{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;background:#f3f7f6;padding:15px;border-radius:6px;margin-top:14px}
+input[type=range]{width:100%;margin:6px 0;accent-color:var(--sea)}output{color:var(--ink);font-family:var(--mono)}
+#reset{font-size:13px;align-self:end}footer{font-size:13px;color:var(--muted);margin-top:18px}
+@media(max-width:780px){.figure{grid-template-columns:1fr;gap:10px}.sliders,nav{grid-template-columns:1fr 1fr}
+article{padding:17px 13px}nav button{font-size:13px;padding:9px}nav span{margin-right:5px}
+.tiles{gap:6px}.tile{padding:10px 7px}.label{font-size:11px}.filters{gap:8px}
+header>div{padding:12px 0}.intro{gap:10px}.axis{font-size:15px}}
+@media(max-width:450px){.tiles{grid-template-columns:1fr 1fr}.tile:last-child{grid-column:span 2}.brand b{display:none}}
+</style>
+</head>
+<body>
+<header><div><div class="brand"><svg width="27" height="26" viewBox="0 0 40 40" fill="none" stroke="#9ce6ca" stroke-width="1.7"><path d="M9 6h22l7 11-18 21L2 17zM2 17h36M9 6l11 32L31 6M14 17l6-11 6 11"/></svg>GEMTRACE <b>/ 0.29.0</b></div><a id="home" href="/">Open renderer ↗</a></div></header>
+<main>
+<div class="intro"><div><h1>Optical stability</h1><p>How sampling, feasibility and priorities change the selected cut</p></div><div id="status"></div></div>
+<div id="progress" aria-live="polite"></div><progress id="bar" hidden></progress>
+<nav aria-label="Study">
+<button data-tab="detector"><span>01</span>Detectors</button>
+<button data-tab="depth"><span>02</span>References</button>
+<button data-tab="feasibility"><span>03</span>Feasibility</button>
+<button data-tab="weights"><span>04</span>Weights</button>
+</nav>
+<article>
+<h2 id="heading"></h2><p id="description"></p>
+<div class="filters">
+<label>Cut<select id="family"><option value="oec">Old European</option><option value="round">Modern brilliant</option></select></label>
+<label>Design<select id="design"></select></label>
+<label>Lighting<select id="light"><option value="studio">Studio</option><option value="soft-window">Soft window</option><option value="stripboxes">Stripboxes</option></select></label>
+<label>Budget<select id="arm"><option value="matched-spp">Same spp</option><option value="matched-paths">Same total paths</option></select></label>
+<label>Metric<select id="metric"><option value="fire">Fire</option><option value="motion">Motion</option><option value="brightness">Brightness</option><option value="extinction">Extinction</option></select></label>
+<label>Prediction target<select id="target"><option value="double">Next doubling</option><option value="deep">Deep stack mean</option></select></label>
+<label>Candidate set<select id="scope"><option value="fixed">Fixed designs</option><option value="all">Fixed + search winners</option></select></label>
+<button id="reset">Equal weights</button>
+</div>
+<div class="sliders" id="sliders"></div>
+<div id="body"></div>
+</article>
+<footer id="foot"></footer>
+</main>
+<script>
+"use strict";
+const live=__LOCAL__;
+let data=__DATA__;
+const $=id=>document.getElementById(id), get=id=>$(id).value;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const fmt=(n,d=6)=>Number.isFinite(n)?n.toFixed(d):"—", pct=(n,d=3)=>Number.isFinite(n)?fmt(n*100,d)+"%":"—";
+const num=n=>Number.isFinite(n)?n.toLocaleString("en-US"):"—", ok=v=>v==null?"—":v?'<span class="ok">Pass</span>':'<span class="fail">Fail</span>';
+const tiles=a=>'<div class="tiles">'+a.map(([k,v])=>'<div class="tile"><div class="label">'+k+'</div><b>'+v+'</b></div>').join("")+'</div>';
+function table(head,rows,selected=-1){
+ return '<div class="scroll"><table><thead><tr>'+head.map(x=>'<th>'+x+'</th>').join("")+'</tr></thead><tbody>'+
+ rows.map((r,i)=>'<tr class="'+(i===selected?'mark':'')+'">'+r.map(v=>'<td>'+v+'</td>').join("")+'</tr>').join("")+'</tbody></table></div>';
+}
+const config={
+ detector:["Does the decision depend on the detector?","Both traces use identical rays. The common detector averages linear XYZ over fixed cells before evaluating the optical score.",["design","light","arm","metric"]],
+ depth:["How stable is the high-sample reference?","Independent stacks for the original 60% OEC and 75% round. Each point is a mean across stacks, with nested levels within each stack.",["light","target"]],
+ feasibility:["Does the design survive confirmation?","Return and windowing use deterministic directional probes. Extinction uses a spectral image. The horizontal line marks the windowing cap.",["design"]],
+ weights:["Which design wins as priorities change?","Move the four sliders to rank eligible designs using selection data. Independent audit results are revealed after the choice.",["scope"]]
+};
+const objectives=["wlr","spread","fire","motion"];
+$("sliders").innerHTML=["Weighted light return","Forward spread","Scene fire","Motion"].map((k,i)=>
+ '<label>'+k+'<input id="w'+i+'" type="range" min="0" max="100" value="25"><output id="o'+i+'"></output></label>').join("");
+const palette=["#007463","#b55322","#4e64ac"];
+function figure(labels,series,format,heading,details){
+ const a=series.flatMap(s=>s[1]), low=Math.min(...a), high=Math.max(...a);
+ const pad=Math.max(1e-7, (high-low)*.17,Math.abs(high)*.005);
+ const lo=low-pad,hi=high+pad;
+ const x=i=>86+412*(labels.length===1?.5:i/(labels.length-1)),y=v=>20+168*(hi-v)/(hi-lo);
+ let svg='<svg class="plot" viewBox="0 0 535 230" role="img" aria-label="'+esc(heading)+'">';
+ for(let i=0;i<=4;i++){
+  const v=lo+i*(hi-lo)/4;
+  svg+='<path stroke="#dce4e2" d="M86 '+y(v)+'H498"/><text class="axis" text-anchor="end" x="77" y="'+(y(v)+4)+'">'+format(v)+'</text>';
+ }
+ labels.forEach((l,i)=>svg+='<text class="axis" text-anchor="middle" x="'+x(i)+'" y="213">'+esc(l)+'</text>');
+ series.forEach(([name,values,dash],j)=>{
+  svg+='<polyline fill="none" stroke="'+palette[j]+'" stroke-width="2.5" '+(dash?'stroke-dasharray="6 5"':'')+' points="'+values.map((v,i)=>x(i)+','+y(v)).join(' ')+'"/>';
+  if(!dash)values.forEach((v,i)=>svg+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="4" fill="'+palette[j]+'"><title>'+esc(name)+' · '+esc(labels[i])+' · '+fmt(v)+'</title></circle>');
+ });
+ const key=series.map(([name],i)=>'<span><b style="background:'+palette[i]+'"></b>'+esc(name)+'</span>').join("");
+ return '<div class="figure"><div><div class="key">'+key+'</div>'+svg+'</svg></div><div class="note"><strong>'+heading+'</strong><div>'+details+'</div></div></div>';
+}
+let tab="detector";
+const rows=k=>data[k]||[], designs=()=>rows("designs").filter(r=>r.family===get("family"));
+function link(name){
+ const d=designs().find(r=>r.name===name);
+ if(!d)return "—";
+ const text=esc(name)+' · '+pct(d.geometry[4],1);
+ return live?'<a target="_blank" rel="noopener" href="/?'+new URLSearchParams({decision:d.family,geometry:d.geometry.join(",")})+'">'+text+' ↗</a>':text;
+}
+function detector(){
+ const a=rows("detector").filter(r=>r.name===get("design")&&r.light===get("light")&&r.metric===get("metric")&&r.arm===get("arm"));
+ if(!a.length)return "";
+ const by=k=>a.filter(r=>r.detector===k), n=by("native"), c=by("common"), last=c.at(-1);
+ return tiles([["Final native Δ",fmt(n.at(-1).delta)],["Final common Δ",fmt(last.delta)],["Absolute tolerance",fmt(last.tolerance)]])+
+ figure(n.map(r=>r.width+"²"),[["Native",n.map(r=>r.value)],["Common",c.map(r=>r.value)]],v=>fmt(v,5),
+ "Detector side in pixels",link(get("design"))+'<br>Common grid '+n[0].width+'². Δ is the change from the previous width. A pass compares the absolute mean change to the tolerance. Check its standard error before claiming convergence.')+
+ table(["Width","Detector","spp","Mean","SE","Δ","SE of Δ","Within tolerance"],a.map(r=>[r.width,r.detector,num(r.spp),fmt(r.value),fmt(r.se),fmt(r.delta),fmt(r.delta_se),ok(r.within)]));
+}
+function depth(){
+ const filter=r=>r.name.startsWith(get("family")+"-")&&r.light===get("light");
+ const a=rows("depth").filter(filter), last=a.at(-1);
+ if(!last)return "";
+ const q=rows("prediction").filter(r=>filter(r)&&r.target===get("target")).sort((x,y)=>x.rmse-y.rmse);
+ const labels={pool:"Pooled XYZ",next_double:"Square-root doubling",sym_1:"Symmetric, order 1",sym_half:"Symmetric, order ½",mean_score:"Mean score",cancel_1:"Contraction, order 1",cancel_half:"Contraction, order ½"};
+ const note=get("target")==="deep"?"The same independent deep mean is used for all trials in this scene. The reported error SE includes its uncertainty once.":"Inputs and next-doubling targets use disjoint captures in every trial.";
+ return tiles([["Independent stacks",last.stacks],["Final spp per stack",num(last.spp)],["SE of final mean",fmt(last.se,7)]])+
+ figure(a.map(r=>r.spp>=1024?r.spp/1024+"k":r.spp),[["Mean fire",a.map(r=>r.fire)]],v=>fmt(v,5),"Spectral paths per pixel","k = 1,024. Adjacent levels share rays. Order requires two successive positive drops. The deepest finite stack can still have residual bias.")+
+ table(["spp","Stacks","Fire","SD","SE","Δ","SE of Δ","Order"],a.map(r=>[num(r.spp),r.stacks,fmt(r.fire),fmt(r.sd),fmt(r.se),fmt(r.delta),fmt(r.delta_se),fmt(r.order,3)]))+
+ '<h3>Forecast error</h3>'+(q.length?'<p>'+num(q[0].input_spp)+' → '+num(q[0].target_spp)+' spp · '+q[0].trials+' independent trials. '+note+'</p>'+
+ table(["Method","RMSE","Mean error","SE of error"],q.map(r=>[esc(labels[r.method]||r.method),fmt(r.rmse,7),fmt(r.mean_error,7),fmt(r.error_se,7)]),0):'<p>Forecast trials follow the reference stacks.</p>');
+}
+
+function feasibility(){
+ const name=get("design"), a=rows("probes").filter(r=>r.name===name), last=a.at(-1);
+ if(!last)return "";
+ const b=rows("feasibility").filter(r=>r.name===name), gate=rows("transitions").filter(r=>r.family===get("family"));
+ const c=[...new Map(a.map(r=>[r.density,r])).values()];
+ const txt={"screen":"16² · low spp","more-rays":"16² · high spp","more-pixels":"24² · low spp","select":"24² · selection","audit":"24² · audit"};
+ const lim=data.protocol.limits;
+ return tiles([["First window",pct(a[0].window)],["Latest window",pct(last.window)],["Window cap",pct(lim[2])]])+
+ figure(c.map(r=>r.density),[["Worst window",c.map(r=>r.window)],["Cap",c.map(()=>lim[2]),true]],v=>pct(v,2),
+ "Directional probes per axis",link(name)+'<br>Width × subpixel grid fixes the density. Matching densities test the same directions. Repeating a spectrum adds no new directional evidence.')+
+ table(["Width","Probe grid","Density","Return","Window","Window test"],a.map(r=>[r.width,r.grid+"²",r.density,pct(r.return),pct(r.window),ok(r.window_pass)]))+
+ (b.length?'<h3>Spectral checks</h3><p>The native decision uses all three limits. The dense decision substitutes the finest directional return and window values, retaining the extinction test. The return floor is '+pct(lim[0],0)+' and the extinction cap is '+pct(lim[1],0)+'.</p>'+
+ table(["Stage","spp","Failed / total","Min return","Max extinction","Max window","Native","Dense"],b.map(r=>[txt[r.stage],r.spp,r.failed+" / "+r.cases,pct(r.min_return),pct(r.max_extinction),pct(r.max_window),ok(r.passed),ok(r.eligible)])):"")+
+ (gate.length?'<h3>Search winners · '+esc(get("family"))+'</h3><p>Counts compare each gate against the dense audit for the same restart. Guarded requires both selection gates to pass. Dense reuses deterministic probes, while audit spectra are independent.</p>'+
+ table(["Method","Gate","Accepted / starts","False accepts","False rejects"],gate.map(r=>[esc(r.method),esc(r.gate),r.accepted+" / "+r.starts,r.false_accept,r.false_reject])):"");
+}
+function weights(){
+ const raw=objectives.map((_,i)=>Number(get("w"+i))), total=raw.reduce((a,b)=>a+b,0);
+ const w=raw.map((x,i)=>{const v=total?x/total:.25;$("o"+i).textContent=pct(v,1);return v});
+ const scope=get("scope"), grid=rows("weights").filter(r=>r.scope===scope&&r.family===get("family"));
+ if(!grid.length)return "";
+ const value=r=>r.components.reduce((s,x,i)=>s+x*w[i],0);
+ const stage=(name,k)=>rows("feasibility").find(r=>r.name===name&&r.stage===k);
+ const panel=designs().filter(d=>scope==="all"||d.method==="fixed").map(d=>{
+  const sel=stage(d.name,"select"),test=stage(d.name,"audit");
+  return {name:d.name,sel,test,score:value(sel),audit:value(test)};
+ }).sort((a,b)=>Number(b.sel.eligible)-Number(a.sel.eligible)||b.score-a.score||(a.name<b.name?-1:a.name>b.name?1:0));
+ const best=panel.filter(r=>r.sel.eligible)[0],eligible=panel.filter(r=>r.test.eligible);
+ const regret=best?.test.eligible?Math.max(...eligible.map(r=>r.audit))-best.audit:null;
+ const simplex=grid.filter(r=>r.kind==="simplex"), motion=grid.filter(r=>r.kind==="motion");
+ const spans=[];
+ for(const r of motion){
+  const last=spans.at(-1);
+  if(last&&last.winner===r.winner)last.end=r.motion;
+  else spans.push({...r,end:r.motion});
+ }
+ return tiles([["Selection winner",best?link(best.name):"None eligible"],["Held-out audit",ok(best?.test.eligible)],["Audit regret",fmt(regret)]])+
+ '<p>Weights are normalized to sum to one. All zeros restore equal weights. The winner stays locked if it fails audit. Regret is the gap to the best eligible audit score.</p>'+
+ table(["Design","Select gate","Selection","Audit gate","Audit","Grid wins / "+simplex.length],
+ panel.map(r=>[link(r.name),ok(r.sel.eligible),fmt(r.score),ok(r.test.eligible),fmt(r.audit),simplex.filter(p=>p.winner===r.name).length]),best?0:-1)+
+ '<h3>Motion sensitivity</h3><p>Motion varies from 0 to 100% in 2.5 percentage point steps. The remaining weight is split equally. These intervals summarize sampled choices. Grid wins above count a separate four-objective grid.</p>'+
+ table(["Motion from","Through","Selected design","Audit"],spans.map(r=>[pct(r.motion,1),pct(r.end,1),link(r.winner),ok(r.audit_pass)]))+
+ '<h3>Selection components</h3><p>Each column averages the normalized response x / (x + scale) across lights and repeats. Higher is preferred.</p>'+
+ table(["Design","WLR","Spread","Fire","Motion"],panel.map(r=>[link(r.name),...r.sel.components.map(x=>fmt(x,4))]));
+}
+function render(){
+ const [title,desc,controls]=config[tab], p=data.protocol, pr=data.progress, c=data.counts;
+ $("heading").textContent=title;
+ $("description").textContent=desc;
+ $("home").hidden=!live;
+ $("status").className=data.example?"example":"";
+ $("status").textContent=(data.example?"Bundled example · ":"")+p.profile+" · "+(pr?.phase||data.status);
+ const paths=pr?.paths??c?.paths??0, max=pr?.path_upper??data.plan?.paths;
+ $("progress").textContent=num(paths)+" camera paths · "+num(pr?.arcs??c?.arcs??0)+" arcs"+(p.master?" · seed "+p.master:"");
+ $("bar").hidden=!max||data.status==="complete";
+ if(max){$("bar").max=max;$("bar").value=paths}
+ document.querySelectorAll("nav button").forEach(el=>el.setAttribute("aria-pressed",el.dataset.tab===tab));
+ for(const id of ["design","light","arm","metric","scope","target"])$(id).parentElement.hidden=!controls.includes(id);
+ $("sliders").hidden=$("reset").hidden=tab!=="weights";
+ const old=get("design"), options=designs().filter(r=>tab==="feasibility"||r.method==="fixed");
+ $("design").replaceChildren(...options.map(r=>new Option(r.name+" · "+pct(r.geometry[4],1),r.name)));
+ if(options.some(r=>r.name===old))$("design").value=old;
+ else if(options.length)$("design").value=tab==="feasibility"&&get("family")==="oec"?"oec-b0":get("family")==="oec"?"oec-60":"round-75";
+ const html=({detector,depth,feasibility,weights})[tab]();
+ $("body").innerHTML=html||'<h3>Waiting for this section</h3><p>Completed batches appear here as the study progresses. A stopped worker can resume from saved captures.</p>';
+ $("foot").textContent=(p.profile!=="work"?"Reduced profile. Use these numbers for workflow checks. ":"")+
+ "CPU double · three views at −8°, 0° and +8° · "+(live?"Read-only monitor. Closing this page leaves the worker running.":"Saved snapshot. No server required.");
+}
+document.querySelectorAll("nav button").forEach(el=>el.onclick=()=>{tab=el.dataset.tab;render()});
+document.querySelectorAll("select").forEach(el=>el.onchange=render);
+document.querySelectorAll("input").forEach(el=>el.oninput=render);
+$("reset").onclick=()=>{objectives.forEach((_,i)=>$("w"+i).value=25);render()};
+render();
+async function refresh(){
+ try{
+  const resp=await fetch("/api/stability-results",{cache:"no-store"});
+  if(!resp.ok)throw Error("Unavailable");
+  data=await resp.json();
+  render();
+ }catch(e){$("status").textContent="Offline · showing last snapshot"}
+ if(data.progress?.phase!=="verified")setTimeout(refresh,12000);
+}
+if(live&&!data.example&&data.progress?.phase!=="verified")setTimeout(refresh,5000);
+</script>
+</body>
+</html>

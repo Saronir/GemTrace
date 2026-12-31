@@ -127,7 +127,9 @@ class OpticalExperiments(unittest.TestCase):
         doc = camera.document()
         self.assertNotIn("__GEMTRACE_TOKEN__", doc)
         self.assertNotIn("__BENCH__", doc)
-        self.assertEqual(DATA["version"], viewer.VERSION)
+        self.assertEqual(DATA["version"], "0.25.0")  # Archived calibration, unchanged.
+        current = camera.document(json.dumps(dict(DATA,version=viewer.VERSION)))
+        self.assertIn(viewer.VERSION, current)
         with self.assertRaises(ValueError):
             camera.document('{"version":"0.9.0"}')
 

@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GemTrace · Frozen pair</title>
+<style>
+__CSS__
+.bar{display:grid;grid-template-columns:minmax(80px,1fr) 1fr 76px;gap:8px;align-items:center;margin:9px 0;font-size:12px;font-variant-numeric:tabular-nums}
+.bar>span{overflow-wrap:anywhere}.bar>div{height:10px;background:#eef2f3;border-radius:6px}
+.bar i{display:block;border-radius:6px;height:10px}.bar b{text-align:right}
+#extra h3{margin-top:18px}.chart{min-width:0}#notice{overflow-wrap:anywhere}
+.guide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0}
+.guide div{padding:16px;border:1px solid var(--line);border-radius:10px;background:#f8fbfb}
+.guide b{color:var(--sea);font-size:14px}.guide p{font-size:14px}.guide button{font-size:13px;padding:5px 8px;margin-top:10px}
+#data-map{max-height:none}.table .chosen{color:var(--sea);font-weight:700}
+@media(max-width:750px){.guide{grid-template-columns:1fr}section{padding:14px}h1{font-size:25px}}
+.filters{flex-wrap:wrap}#extra p{font-size:14px}.guide p{line-height:1.5}
+.pairlinks{display:flex;flex-wrap:wrap;gap:15px;margin-top:14px;font-size:14px}
+.pairlinks a{text-decoration:underline;text-underline-offset:3px}
+#progress{display:block;margin-bottom:12px}.running{font-size:13px}.band{font-variant-numeric:tabular-nums}
+</style></head>
+<body>
+<header><div><div class="row"><svg width="28" height="26" viewBox="0 0 40 40" fill="none" stroke="#82dfbd" stroke-width="1.7"><path d="M2 16 11 5h18l9 11-18 21zM2 16h36M11 5l9 32L29 5M13 16 20 5l7 11"/></svg><strong>GEMTRACE</strong><small>0.29.0 &nbsp; / &nbsp; Frozen pair</small></div><a href="/" id="home" target="_blank" rel="noopener" hidden>Open renderer ↗</a></div></header>
+<main>
+<div class="row"><h1>N2 and Steep under repeated measurement</h1><div role="status" id="status">Loading</div></div>
+<div class="row"><p id="sub"></p><label id="source-wrap" hidden>Dataset<select id="source">
+<option value="">Current run</option><option value="smoke">Smoke example</option>
+</select></label></div><p id="notice"></p><div id="summary"></div>
+<progress id="progress" hidden></progress><div class="running" id="phase"></div><nav aria-label="Studies" id="tabs"></nav>
+<section><div class="row"><h2 id="title"></h2><button id="export">Save CSV</button></div><p id="desc"></p><div class="filters" id="filters"></div><div id="map"></div><div class="charts" id="charts"></div>
+<p id="insight" class="hint"></p><div id="table" class="table"></div><div id="extra"></div></section>
+<footer>All results are simulations. Click a cut in the live tables to inspect its proportions in Measure. The renderer uses its own sampling controls. Both N2 cuts remain fixed throughout this experiment. An arc is a three-view observation with a dispersive and a frozen-index film at each pose. Spp means spectral samples per pixel.</footer>
+</main>
+<script>
+"use strict";
+const live=__LOCAL__;
+let data=__DATA__;
+const $=id=>document.getElementById(id), colors=["#00786c","#365fba","#bd6022","#943c70","#637785","#7560a7"];
+const esc=x=>String(x).replace(/[&<>"']/g,k=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[k]));
+const unique=a=>[...new Set(a)],num=(x,d=5)=>x==null?"—":Number(x).toFixed(d),pct=x=>x==null?"—":num(100*x,3)+"%",integer=x=>Number(x||0).toLocaleString("en-US");
+const labels={path:"Study plan",prior:"Earlier evidence",pooling:"1   Pooling",transport:"2   Transport",movies:"3   Motion",decisions:"4   Decisions"};
+const evidence=__EVIDENCE__;
+__JS__
+tab="path";
+const armLabels={standard:"Standard", "keep-tir":"Continue TIR",matched:"Continue TIR · matched hits",shared:"Combined reference",binned:"Continue TIR · binned"};
+function list(z,k){return unique(z.map(v=>v[k]))}
+function cell(rows){
+    const name=select("cut","Geometry",list(rows,"name"),cutName);
+    const sub=rows.filter(r=>r.name===name);
+    const rig=select("light","Lighting",list(sub,"light"));
+    return sub.filter(r=>r.light===rig);
+}
+function curves(rows,key,x,y,names,factor=1){
+    return list(rows,key).map(k=>[names[k]||k,points(rows.filter(r=>r[key]===k),x,y,factor)]);
+}
+const fmt=(value,d=6)=>num(value,d);
+const band=r=>num(r.lo,6)+" to "+num(r.hi,6);
+const methodLabels={reference:"Combined reference","standard-pool":"Standard · pool","standard-score":"Standard · score","keep-tir-pool":"Continue TIR · pool","keep-tir-score":"Continue TIR · score"};
+function path(){
+    heading("Does a more precise measurement change the decision?",
+    "Compare two fixed Old European cuts. Original N2 has 56.945% lower halves and a 39.3737° pavilion. Steep uses 53.75% and 39.5737°. Only the tolerance experiment perturbs them.");
+    const items=[
+      ["pooling","01   /   Nonlinear fire","Hold total rays fixed. Score one pooled image, two halves or four films. Test how the difference between averaging light and averaging scores decays."],
+      ["transport","02   /   Continuing reflected rays","Continue through total internal reflection (TIR). Compare against standard roulette at equal path count and at approximately matched surface interactions."],
+      ["movies","03   /   Scintillation","Track simultaneous flashes, onset rate and duration under a fixed shutter. Separate a near-face-up movie from the wider stress test."],
+      ["decisions","04   /   Stability of a design choice","Count changes of winner, gate failures, ties and unresolved outcomes against a deeper independent estimate. Keep the mirrored pavilion test separate."]
+    ];
+    const guide=document.createElement("div");guide.className="guide";
+    for(const [key,title,body] of items){
+        const box=document.createElement("div");
+        box.innerHTML="<b>"+esc(title)+"</b><p>"+esc(body)+"</p>";
+        const button=document.createElement("button");
+        const ready=data[({pooling:"pooling",transport:"roulette",movies:"movie",decisions:"decision"})[key]]?.length;
+        button.textContent=(ready?"View results":"View protocol")+" →";
+        button.onclick=()=>{tab=key;renderTab()};box.append(button);guide.append(box);
+    }
+    $("map").append(guide);
+    note("Return ≥ 68%, windowing ≤ 2% and extinction ≤ 35%. Hard limits precede the 0.001 utility tie band. No parameter search or automatic promotion takes place.");
+    if(data.plan)table(["Acquisition","Maximum captures","Maximum paths","Extra grids"],data.plan.stages.map(r=>[esc(r.stage),integer(r.arcs),integer(r.paths),integer(r.grids)]));
+    if(live && data.protocol.anchors)$("extra").innerHTML='<div class="pairlinks">'+["oec-steep","oec-n2"].map(k=>link(k,data.protocol.anchors[k])).join("")+'<a href="/certification?sample=steep" target="_blank" rel="noopener">Earlier Steep audit ↗</a></div>';
+}
+function prior(){
+    heading("What did the previous run settle?","The plots below use the verified v0.28 work archive and its supplementary grid check. They stay fixed while the new data arrive.");
+    const choice=select("evidence","Show",["support","open"],x=>x==="support"?"Supported findings":"Open questions");
+    const d=evidence;
+    if(choice==="support"){
+        const m=d.transport.filter(r=>r.arm==="matched");
+        plot("Fire error relative to standard","Baseline samples per pixel",[["Matched work",points(m,"budget","rmse_ratio")]],1,true);
+        const c=d.cadence;
+        plot("Flash measurements relative to the finest step (%)","Angular step (degrees)",[["Onsets",points(c,"step","rate_hz",100/c[0].rate_hz)],["Simultaneous",points(c,"step","load",100/c[0].load)]],100,true);
+        table(["Earlier scene","Cut","Score first","Pool first","Extra fire"],d.pooling.map(r=>[esc(r.light),esc(cutName(r.name)),fmt(r.score_first),fmt(r.pool_first),pct(r.score_first/r.pool_first-1)]));
+        note("Identical rays gave 14.2% more fire on average with scoring first. At 512 baseline spp, continuation lowered fire error by 20% relative to the finite reference. Both designs passed all 32 trials. The supplementary common 192 × 192 grid favoured Steep on worst-view return in every pair.");
+    }else{
+        const z=d.transport.filter(r=>r.arm==="standard");
+        plot("Will the finite offset persist?","Baseline samples per pixel",[["Mean offset",points(z,"budget","mean_error")],["Standard deviation",points(z,"budget","sd")]],0,true);
+        const u=d.utility.at(-1);
+        const values=Array.from({length:11},(_,j)=>[5*j,u.without_motion+(u.total-u.without_motion)*j/5]);
+        plot("Can the mean ranking reverse?","Motion weight (%)",[["Steep − N2",values]],0);
+        table(["Lighting","Steep − N2 utility","Paired 95% interval","Without motion"],d.utility.map(r=>[esc(r.light),fmt(r.total),band(r),fmt(r.without_motion)]));
+        note("A reference contains noise. A small error against it cannot establish an asymptotic law. Onsets still changed by 30.2% at the last doubling. The cuts split utility wins 16–16 and the mean ranking depended on motion weight. The new trials keep the four original weights equal.");
+    }
+}
+function pooling(){
+    heading("What does scoring before averaging cost?","Within each block, combine four disjoint films into one, two or four groups before evaluating fire. All groupings reuse the same light samples. The signed gap is the mean of group scores minus the fully pooled score.");
+    if(!data.pooling?.length)return;
+    const base=cell(data.pooling);
+    const arm=select("arm","Transport",list(base,"arm"),v=>armLabels[v]);
+    const z=base.filter(r=>r.arm===arm);
+    const names={1:"Fully pooled",2:"Two halves",4:"Four films"};
+    plot("Mean fire","Actual samples per pixel",curves(z,"parts","spp","fire",names),null,true);
+    plot("Excess fire × 1,000","Actual samples per pixel",curves(z,"parts","spp","gap",names,1000),0,true);
+    table(["spp","Groups","Trials","Fire","Gap","Paired 95% interval","Relative gap","Local power","Mean-pane term","Worst-pane term","Max |Δ Y|"],
+          z.map(r=>[r.spp,r.parts,r.n,fmt(r.fire),fmt(r.gap),band(r),pct(r.relative),num(r.power,3),fmt(r.view_gap),fmt(r.worst_gap),Number(r.brightness_error).toExponential(2)]));
+    note("Local power is the log ratio of consecutive positive gaps divided by the log budget ratio. A stable slope over several doublings would support a local model. An isolated estimate cannot determine the limiting bias. Y denotes linear luminance.");
+}
+function transport(){
+    heading("Does continuing through TIR reduce error?","Each comparison uses pooled films. An independent calibration sets the matched budget in whole packets. If it rounds to the equal-ray budget, only one continuation arm is measured.");
+    if(!data.roulette?.length)return;
+    const z=cell(data.roulette);
+    const ref=select("target","Error ratio target",["rmse_ratio","ratio_standard_ref","ratio_keep_ref"],k=>({rmse_ratio:"Combined",ratio_standard_ref:"Standard only",ratio_keep_ref:"Continuation only"})[k]);
+    plot("Root mean square error ratio","Baseline samples per pixel",curves(z,"arm","budget",ref,armLabels),1,true);
+    plot("Relative surface work","Baseline samples per pixel",curves(z,"arm","budget","hit_ratio",armLabels),1,true);
+    table(["Base spp","Policy","Actual spp","Selected ratio","Combined ratio","Combined 95% interval","Combined RMSE","Signed error","SD","SD ratio","Hit ratio","Render time ratio"],
+        z.map(r=>[r.budget,esc(armLabels[r.arm]),r.spp,num(r[ref],4),num(r.rmse_ratio,4),band(r),fmt(r.rmse),fmt(r.error),fmt(r.sd),num(r.sd_ratio,4),num(r.hit_ratio,4),num(r.seconds_ratio,4)]));
+    note("Below one means lower error or cost than standard. The bootstrap intervals, root mean square error (RMSE) and signed error use the combined reference. Standard deviation (SD) measures variation across blocks. Timing depends on the machine and concurrent load.");
+    $("extra").innerHTML="<h3>Independent reference films and their combined pool</h3>";
+    table(["Reference","spp","Fire","Brightness"],data.fire_targets.filter(r=>r.name===z[0].name&&r.light===z[0].light).map(r=>[esc(armLabels[r.arm]),integer(r.spp),fmt(r.fire),fmt(r.brightness)]),true);
+}
+function movies(){
+    heading("How stable is the number of simultaneous flashes?","Move at 8°/s with a 1/256 s shutter. Detect connected regions using thresholds calibrated at the finest cadence. The two arcs have the same length and remain separate.");
+    if(!data.movie?.length)return;
+    const domain=select("domain","Arc",list(data.movie,"domain"),x=>x==="inside"?"Inside · 0.25° to 7.75°":"Stress · 8.625° to 16.125°");
+    const cellRows=cell(data.movie.filter(r=>r.domain===domain));
+    const level=Number(select("threshold","Brightness threshold",list(cellRows,"threshold"),x=>x+"×"));
+    const z=cellRows.filter(r=>r.threshold===level);
+    const metric=select("metric","Second chart",["rate_hz","duration_ms","brightness"],k=>({rate_hz:"Onsets per second",duration_ms:"Duration (ms)",brightness:"Mean luminance"})[k]);
+    plot("Mean simultaneous complete tracks","Angular step (degrees)",curves(z,"method","step","load",armLabels),null,true);
+    plot($("metric").selectedOptions[0].textContent,"Angular step (degrees)",curves(z,"method","step",metric,armLabels),null,true);
+    const step=Number(select("step","Table step",sorted(list(z,"step")),s=>s+"°"));
+    const pair=data.movie_pairs.filter(r=>r.domain===domain&&r.light===z[0].light&&r.threshold===level&&r.step===step);
+    table(["Readout","Blocks","Simultaneous","SE","Refinement Δ","SE of Δ","Onsets / s","Duration ms","Valid blocks¹","Mean Y"],z.filter(r=>r.step===step).map(r=>[esc(armLabels[r.method]),r.repeats,num(r.load,4),num(r.load_se,4),num(r.load_refine,4),num(r.load_refine_se,4),num(r.rate_hz,2),num(r.duration_ms,2),r.duration_ms_n,num(r.brightness,4)]));
+    $("extra").innerHTML="<h3>Steep minus N2 on the same movie blocks</h3>";
+    table(["Readout","Δ simultaneous","Paired SE","Δ onsets / s","Δ duration ms","Paired durations"],pair.map(r=>[esc(armLabels[r.method]),num(r.load_delta,4),num(r.load_se,4),num(r.rate_hz_delta,2),num(r.duration_ms_delta,2),r.duration_ms_n]),true);
+    note("Simultaneous tracks equal summed complete durations divided by elapsed time. Refinement compares this step with twice the step. SE is the standard error across independent movie blocks. ¹ Number of blocks with a complete flash. The primary test uses the inner arc, 2× threshold and continued TIR.");
+}
+function decisions(){
+    heading("Does a more precise score change the cut choice?","Compare each policy and order of operations with two independent reference halves pooled together. Steep minus N2 is positive when Steep has higher utility. The intervals resample the independent cutting trials.");
+    if(!data.decision?.length)return;
+    const z=data.decision;
+    const changes=z.slice(1);
+    const titles=changes.map(r=>esc(methodLabels[r.method]));
+    const g=document.createElement("div");g.className="guide";
+    [["Disagreements with the reference","disagreements"],["Opposite winners","reversals"]].forEach(([title,k])=>{
+        const box=document.createElement("div");
+        box.innerHTML="<b>"+title+"</b>"+changes.map((r,i)=>'<section class="bar" style="padding:0;border:none"><span>'+titles[i]+'</span><span style="background:#e1eeed;border-radius:8px"><i style="background:var(--sea);width:'+pct(r[k]/r.n)+'"></i></span><b>'+r[k]+' / '+r.n+'</b></section>').join("");
+        g.append(box);
+    });$("map").append(g);
+    table(["Policy","Δ utility","Paired 95% interval","Gap RMSE","Steep","N2","Tied","Neither","Unresolved","Changed","Reversed","Gate changes","Δ changed vs standard score","95% interval"],
+        z.map(r=>[esc(methodLabels[r.method]),fmt(r.gap),band(r),fmt(r.rmse),r.steep_wins,r.n2_wins,r.near_ties,r.neither,r.unresolved,r.disagreements,r.reversals,r.gate_flips,r.method==="reference"?"—":pct(r.disagreement_delta),r.method==="reference"?"—":pct(r.delta_lo)+" to "+pct(r.delta_hi)]));
+    const r=z[0];
+    note("The reference halves chose different outcomes in "+r.half_changes+" of "+r.n+" trials. Reference pass counts were "+r.steep_pass+" for Steep and "+r.n2_pass+" for N2. The mean worst-view return gap was "+pct(r.return_gap)+" of incident light. Gate changes count trials with either status changed. All scores include failed designs.");
+    $("extra").innerHTML="<h3>Separate mirrored pavilion diagnostic</h3><p>Flip only the sign of the pavilion error. These draws do not enter the main pass rate.</p>";
+    table(["Design","Pairs","Passed − angle","Passed + angle","Return Δ (+ minus −)","Paired 95% interval"],data.pavilion.map(r=>[link(r.name,data.protocol.anchors[r.name]),r.n,r.negative_pass,r.positive_pass,pct(r.return_delta),pct(r.lo)+" to "+pct(r.hi)]),true);
+}
+const tabs={path,prior,pooling,transport,movies,decisions};
+const sample=live?new URLSearchParams(location.search).get("sample"):null;
+$("source-wrap").hidden=!live;
+$("source").value=sample||"";
+$("source").onchange=()=>{location.href="/paired"+($("source").value?"?sample="+encodeURIComponent($("source").value):"")};
+for(const [id,label] of Object.entries(labels)){
+    const b=document.createElement("button");b.dataset.tab=id;b.textContent=label;
+    b.onclick=()=>{tab=id;renderTab()};$("tabs").append(b);
+}
+function renderTab(){
+    for(const id of ["filters","map","charts","table","extra","insight"])$(id).replaceChildren();
+    csv=[];
+    for(const button of $("tabs").children){
+        const id=button.dataset.tab;
+        button.setAttribute("aria-pressed",String(id===tab));
+    }
+    tabs[tab]();
+    if(!csv.length&&tab!=="path"&&tab!=="prior")note("Waiting for this study. Each chart appears once its first data block is complete.");
+    $("export").disabled=!csv.length;
+}
+function refresh(){
+    const m=data.protocol,info=data.progress||data.counts||{};
+    $("status").textContent=(data.example?"Saved example · ":"")+(info.phase||data.status);
+    $("sub").textContent="GemTrace "+(m.version||"0.29.0")+" · "+m.profile+" · CPU double"+
+          (m.master?" · seed "+m.master:"");
+    const smoke=m.profile==="smoke", pending=m.profile==="pending";
+    $("notice").textContent=pending?"Waiting for the study to start. Earlier evidence is available below.":smoke?"Smoke test only. Small samples exercise the analysis and cannot support a ranking.":m.profile==="pilot"?"Pilot only. Use the overnight profile for the planned analysis.":"Simulated measurements. Finite references retain sampling error. The design search is frozen.";
+    const cards=[["Captures",integer(info.arcs)],["Spectral paths",integer(info.paths)],["Independent cutting trials",m.decision?.iid??"—"],["Movie blocks per scene",m.movie?.repeats??"—"]];
+    $("summary").innerHTML=cards.map(([a,b])=>'<div class="card"><small>'+a+'</small><b>'+b+'</b></div>').join("");
+    const end=info.phase==="verified"||(!info.phase&&data.status==="complete");
+    const total=data.plan?.paths;
+    $("progress").hidden=!total;
+    if(total){
+        $("progress").max=total;
+        $("progress").value=end?total:Math.min(info.paths||0,total);
+        $("progress").setAttribute("aria-label","Spectral work versus planned ceiling");
+    }
+    $("phase").textContent=!total?"":end?"Acquisition complete · "+integer(info.paths)+" spectral paths":"Maximum "+integer(total)+" paths. The plan allows for packet rounding. Replay follows acquisition.";
+    renderTab();
+}
+refresh();
+async function poll(){
+    if(document.hidden)return;
+    try{
+        const res=await fetch("/api/paired-results",{cache:"no-store"});
+        if(!res.ok)throw Error();
+        const fresh=await res.json();
+        if(JSON.stringify(fresh)!==JSON.stringify(data)||$("status").dataset.stale){
+            const focus=document.activeElement.id,top=$("table").scrollTop,left=$("table").scrollLeft;
+            if(fresh.protocol.profile!==data.protocol.profile)prefs={};
+            data=fresh;refresh();
+            $("table").scrollTop=top;$("table").scrollLeft=left;
+            if(focus)$(focus)?.focus({preventScroll:true});
+        }
+        delete $("status").dataset.stale;
+    }catch{$("status").textContent="Monitor disconnected · retrying";$("status").dataset.stale="1"}
+}
+if(live&&!sample)setInterval(poll,8000);
+</script></body></html>

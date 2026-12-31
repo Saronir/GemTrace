@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GemTrace · Validation</title>
+<style>
+__CSS__
+.bar{display:grid;grid-template-columns:minmax(80px,1fr) 1fr 76px;gap:8px;align-items:center;margin:9px 0;font-size:12px;font-variant-numeric:tabular-nums}
+.bar>span{overflow-wrap:anywhere}.bar>div{height:10px;background:#eef2f3;border-radius:6px}
+.bar i{display:block;border-radius:6px;height:10px}.bar b{text-align:right}
+#extra h3{margin-top:18px}.chart{min-width:0}#notice{overflow-wrap:anywhere}
+</style></head>
+<body>
+<header><div><div class="row"><svg width="28" height="26" viewBox="0 0 40 40" fill="none" stroke="#82dfbd" stroke-width="1.7"><path d="M2 16 11 5h18l9 11-18 21zM2 16h36M11 5l9 32L29 5M13 16 20 5l7 11"/></svg><strong>GEMTRACE</strong><small>0.29.0 &nbsp; / &nbsp; Validation studies</small></div><a href="/" id="home" target="_blank" rel="noopener" hidden>Open renderer ↗</a></div></header>
+<main>
+<div class="row"><h1>Optical validation</h1><div role="status" id="status">Loading</div></div>
+<div class="row"><p id="sub"></p><label id="source-wrap" hidden>Dataset<select id="source">
+<option value="">Current run</option><option value="p008">P008 · 95-view audit</option><option value="smoke">Four studies · example</option>
+</select></label></div><p id="notice"></p><div id="summary"></div>
+<nav aria-label="Studies" id="tabs"></nav>
+<section><div class="row"><h2 id="title"></h2><button id="export">Save CSV</button></div><p id="desc"></p><div class="filters" id="filters"></div><div id="map"></div><div class="charts" id="charts"></div>
+<p id="insight" class="hint"></p><div id="table" class="table"></div><div id="extra"></div></section>
+<footer>Camera data require a declared calibration. The other studies use simulated diamonds. Spp means spectral samples per pixel. OEC means Old European cut. A pass applies to the finite views and resolution tested. Measure links open geometry and camera settings for inspection. They use the interactive sampling controls.</footer>
+</main>
+<script>
+"use strict";
+const live=__LOCAL__;
+let data=__DATA__;
+const $=id=>document.getElementById(id), colors=["#00786c","#365fba","#bd6022","#943c70","#637785","#7560a7"];
+const esc=x=>String(x).replace(/[&<>"']/g,k=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[k]));
+const unique=a=>[...new Set(a)],num=(x,d=5)=>x==null?"—":Number(x).toFixed(d),pct=x=>x==null?"—":num(100*x,3)+"%",integer=x=>Number(x||0).toLocaleString("en-US");
+const labels={angles:"Directional audit",adaptive:"Finalist selection",tolerance:"Cutting tolerances",temporal:"Rocking convergence",physical:"Camera comparison"};
+__JS__
+
+
+function bars(title,rows,key,label,percent=false){
+    if(!rows.length)return;
+    const max=percent?1:Math.max(.00001,...rows.map(r=>r[key]));
+    const text=rows.map((r,i)=>'<div class="bar"><span>'+esc(label(r))+'</span><div><i style="width:'+Math.max(0,100*r[key]/max)+'%;background:'+colors[i%colors.length]+'"></i></div><b>'+(percent?pct(r[key]):num(r[key],5))+'</b></div>').join("");
+    $("charts").insertAdjacentHTML("beforeend",'<div class="chart"><h3>'+esc(title)+'</h3>'+text+'</div>');
+}
+function adaptive(){
+    heading("Does extra sampling pick a stronger finalist?","Both policies start from the same eight cuts. The adaptive policy halves its shortlist using uncertainty in paired score differences. Both spend the same selection budget. Fresh rays score every cut after the choices are locked.");
+    const rows=data.adaptive||[], s=data.adaptive_summary||[];
+    if(!rows.length)return;
+    const stage=+select("stage","Selection stage",[1,2,3],v=>String(v),2);
+    const z=rows.filter(r=>r.stage===stage);
+    const choice=select("method","Policy",["both","adaptive","equal"]);
+    const block=select("block","Start",["all",...sorted(z.map(r=>r.block))],x=>x==="all"?"All":String(x+1));
+    const visible=z.filter(r=>(choice==="both"||r.method===choice)&&(block==="all"||r.block===+block));
+    plot("Mean regret on fresh rays","Selection arcs per policy",[["Adaptive",points(s,"budget","adaptive_regret")],["Equal",points(s,"budget","equal_regret"),true]],0);
+    const a=visible.filter(r=>r.method==="adaptive"),b=visible.filter(r=>r.method==="equal");
+    plot("Independent utility","Start",[[ "Adaptive",a.map(r=>[r.block+1,r.audit_score])],["Equal",b.map(r=>[r.block+1,r.audit_score]),true]]);
+    const g=s.find(r=>r.stage===stage);
+    note((g?"Adaptive minus equal = "+num(g.gain,6)+" · paired standard error "+num(g.gain_se,6)+" · wins / ties / losses "+g.wins+" / "+g.ties+" / "+g.losses+". ":"")+"Regret compares each pick with the best observed holdout score. The arc screen is a separate check. Only the directional panel assesses 95 poses.");
+    table(["Start","Policy","Choice","Arcs","Repeats","Selection","Holdout","Rank","Regret","vs short N2","Paired SE","Arc screen"],
+        visible.map(r=>[r.block+1,esc(r.method),link(r.name,r.geometry),r.budget,r.repeats,num(r.selected_score,6),num(r.audit_score,6),r.audit_rank,num(r.regret,6),num(r.delta,6),num(r.se,6),badge(r.audit_pass)]));
+    const details=(data.finalists||[]).filter(r=>block==="all"||r.block===+block).sort((a,b)=>a.block-b.block||a.audit_rank-b.audit_rank);
+    $("extra").innerHTML="<h3>All finalists on the independent scoring stream</h3>";
+    table(["Start","Cut","Rank","Score","Standard error","vs short N2","Arc screen"],details.map(r=>[r.block+1,link(r.name,r.geometry),r.audit_rank,num(r.audit_score,6),num(r.audit_se,6),num(r.delta,6),badge(r.audit_pass)]),true);
+}
+function tolerance(){
+    heading("Which design tolerates cutting errors?","Each design gets the same sequence of geometric perturbations within a bank. The nominal and robust picks are locked before new audit draws. A passing draw must meet all three limits in the tested views.");
+    const rows=data.tolerance||[];if(!rows.length)return;
+    const stages=unique(rows.map(r=>r.stage));
+    const bank=select("bank","Bank",stages,x=>x==="audit"?"Independent audit":"Selection",stages.length-1);
+    const which=select("parent","Family",["all",...unique(rows.map(r=>r.parent))],x=>x==="all"?"All":cutName(x));
+    const sort=select("order","Sort by",["yield_rate","tail","score","nominal_score"],x=>({yield_rate:"Pass fraction",tail:"Lower-tail mean",score:"Mean utility",nominal_score:"Exact-cut utility"})[x]);
+    const bankRows=rows.filter(r=>r.stage===bank);
+    const z=bankRows.filter(r=>which==="all"||r.parent===which).sort((a,b)=>b[sort]-a[sort]||b.tail-a.tail);
+    const top=z.slice(0,8);
+    bars("Pass fraction · up to eight designs",top,"yield_rate",r=>r.name,true);
+    bars("Mean utility in the worst fifth",top,"tail",r=>r.name);
+    const rob=bankRows.find(r=>r.robust_pick),nom=bankRows.find(r=>r.nominal_pick);
+    note((rob&&nom?"Locked picks · robust "+rob.name+" · nominal "+nom.name+" · difference in pass fraction "+pct(rob.yield_delta)+". ":"No qualifying pick recorded in the available selection rows. ")+"Intervals use a 95% Wilson score under the assumed errors. They do not represent a measured manufacturing yield. Failure counts may overlap.");
+    table(["Design","Pick","Exact screen","Exact score","Passes","Fraction","Low","High","Mean","Worst fifth","Return fails","Window fails","Extinction fails"],
+        z.map(r=>[link(r.name,r.geometry),[r.robust_pick?"Robust":"",r.nominal_pick?"Nominal":""].filter(Boolean).join(" + ")||"—",badge(r.nominal_pass),num(r.nominal_score),r.passed+"/"+r.draws,pct(r.yield_rate),pct(r.yield_low),pct(r.yield_high),num(r.score),num(r.tail),r.return_fail,r.window_fail,r.extinction_fail]));
+}
+function temporal(){
+    heading("Do flashes stabilize at finer rocking steps?","Two starting phases and independent repeats test how event counts depend on camera sampling. Compare both spectral budgets at constant speed. The second phase shifts the whole 16° segment by half a frame.");
+    const rows=data.temporal||[];if(!rows.length)return;
+    const name=select("cut","Cut",unique(rows.map(r=>r.name)),cutName);
+    const cut=rows.filter(r=>r.name===name);
+    const light=select("rig","Light",unique(cut.map(r=>r.light)));
+    const rig=cut.filter(r=>r.light===light);
+    const exposure=+select("exposure","Exposure",sorted(rig.map(r=>r.exposure_s)),v=>v?num(1000*v,4)+" ms":"Instantaneous");
+    const metrics={rate_hz:"Onsets per second",duration_s:"Complete duration (s)",area:"Peak area fraction",intensity:"Relative intensity",contrast:"Contrast",phase_span_hz:"Phase range (Hz)",repeat_span_hz:"Repeat range (Hz)",short_fraction:"Fraction ≤2 frames",variation:"Total facet variation"};
+    const metric=select("metric","Flash statistic",Object.keys(metrics),k=>metrics[k]);
+    const z=rig.filter(r=>r.exposure_s===exposure).sort((a,b)=>a.step-b.step||a.spp-b.spp);
+    const budgets=sorted(z.map(r=>r.spp));
+    plot(metrics[metric],"Rocking step (°)",budgets.map((b,i)=>[b+" spp",points(z.filter(r=>r.spp===b),"step",metric),i>0]),null,true);
+    const samples=+select("spp","Control budget",budgets,b=>b+" spp",budgets.length-1);
+    const u=z.filter(r=>r.spp===samples);
+    plot("Facet change · "+samples+" spp","Rocking step (°)",[["Shared",points(u,"step","motion")],["Independent",points(u,"step","independent_motion")],["Stationary · independent",points(u,"step","stationary"),true],["Stationary · shared",points(u,"step","shared_stationary"),true]],0,true);
+    note("Motion uses instantaneous facet measurements. Compare each moving curve with its own stationary coupling. A shared stationary frame is identical by construction. Short events last at most two frames. Missing durations indicate no complete tracks.");
+    table(["Cut","Light","Step °","spp","Frames","Exposure ms","Onsets/s","Phase range","Repeat range","Duration ms","Complete","Events","≤2 frames","Area","Intensity","Contrast","Shared","Shared still","Independent","Independent still"],
+      z.map(r=>[link(r.name,data.protocol.anchors[r.name]),esc(r.light),r.step,r.spp,r.frames,num(r.exposure_s*1000,4),num(r.rate_hz,3),num(r.phase_span_hz,3),num(r.repeat_span_hz,3),scaled(r.duration_s,1000,2),r.complete,r.events,pct(r.short_fraction),pct(r.area),num(r.intensity,3),num(r.contrast,3),num(r.motion),num(r.shared_stationary),num(r.independent_motion),num(r.stationary)]));
+}
+function physical(){
+    heading("Do calibrated recordings agree with simulation?","Camera predictions integrate three shutter positions per frame. A single scale factor aligns the clip means. Errors are relative to the clip mean, on the common gem silhouette.");
+    const rows=data.comparisons||[];
+    if(!rows.length)return;
+    const source=select("evidence","Source",unique(rows.map(r=>r.source)).sort(),x=>x==="measurement"?"Camera recording":"Simulated repeats");
+    const refs=rows.filter(r=>r.source===source);
+    const threshold=+select("threshold","Threshold",sorted(refs.map(r=>r.threshold)),x=>x+"× mean",1);
+    const z=refs.filter(r=>r.threshold===threshold);
+    const short=r=>r.source==="measurement"?r.name.slice(0,10)+" · R"+(1+r.repeat):cutName(r.name)+" · "+r.light;
+    bars("Relative pixel RMSE",z.slice(0,10),"rmse",short);
+    bars("Relative frame-mean RMSE",z.slice(0,10),"curve_rmse",short);
+    note((source==="measurement"?"These rows compare supplied registered camera data with independent predictions. Positive differences mean simulation exceeds measurement. ":"Simulation controls only. These compare independent rays with matched exposure. They provide no empirical evidence. ")+"RMSE is root mean squared error. Every comparison requires at least 90% silhouette overlap on each frame. Charts show the first ten series.");
+    table(["Source","Reference","Light","Repeat","Frames","Exposure ms","Min overlap","Pixel RMSE","Curve RMSE","Ref Hz","Pred Hz","Δ Hz","Δ area","Δ intensity","Δ contrast","Δ duration (s)"],
+      z.map(r=>[esc(source),esc(r.name),esc(r.light),r.repeat+1,r.frames,num(r.exposure_s*1000,4),pct(r.overlap),num(r.rmse),num(r.curve_rmse),num(r.ref_rate_hz,3),num(r.pred_rate_hz,3),num(r.delta_rate_hz,3),num(r.delta_area),num(r.delta_intensity),num(r.delta_contrast),num(r.delta_duration_s)]));
+}
+
+
+const tabs={angles,adaptive,tolerance,temporal,physical};
+const sample=live?new URLSearchParams(location.search).get("sample"):null;
+$("source-wrap").hidden=!live;
+$("source").value=sample||"";
+$("source").onchange=()=>{location.href="/validation"+($("source").value?"?sample="+encodeURIComponent($("source").value):"")};
+for(const [id,label] of Object.entries(labels)){
+    const b=document.createElement("button");b.dataset.tab=id;b.textContent=label;
+    b.onclick=()=>{tab=id;renderTab()};$("tabs").append(b);
+}
+function renderTab(){
+    for(const id of ["filters","map","charts","table","extra","insight"])$(id).replaceChildren();
+    csv=[];
+    const mode=data.protocol.profile;
+    if(mode==="p008")tab="angles";
+    if(mode==="camera")tab="physical";
+    for(const button of $("tabs").children){
+        const id=button.dataset.tab;
+        button.hidden=(mode==="p008"&&id!=="angles")||(mode==="camera"&&id!=="physical");
+        button.setAttribute("aria-pressed",String(id===tab));
+    }
+    tabs[tab]();
+    if(!csv.length)note("Waiting for results from this stage. Full views appear once a batch has been scored.");
+    $("export").disabled=!csv.length;
+}
+function refresh(){
+    const m=data.protocol,info=data.progress||data.counts||{}, real=m.physical?.recordings?.length||0;
+    $("status").textContent=(data.example?"Saved example · ":"")+(info.phase||data.status);
+    $("sub").textContent="GemTrace "+(m.version||"0.29.0")+" · "+m.profile+" · CPU double precision";
+    $("notice").textContent=m.profile==="p008"?"Full P008 numerical audit. Choose the four-study example or current run to inspect the other studies.":
+        (m.profile==="smoke"?"Reduced smoke test. Use the work profile for research conclusions. ":"")+
+        (real?real+" registered recording(s) supplied.":"No camera measurements supplied. The camera tab uses simulation controls only.");
+    if(live){
+        const a=document.createElement("a");
+        a.href="/certification?sample=audit";a.target="_blank";a.rel="noopener";a.textContent="Compare N2 ↗";
+        $("notice").append(" ",a);
+    }
+    const cards=[["Captures",integer(info.arcs)],["Spectral paths",integer(info.paths)],["P008 views",integer(data.angles?.length)],["Camera recordings",real]];
+    $("summary").innerHTML=cards.map(([a,b])=>'<div class="card"><small>'+a+'</small><b>'+b+'</b></div>').join("");
+    renderTab();
+}
+refresh();
+async function poll(){
+    if(document.hidden)return;
+    try{
+        const res=await fetch("/api/validation-results",{cache:"no-store"});
+        if(!res.ok)throw Error();
+        const fresh=await res.json();
+        if(JSON.stringify(fresh)!==JSON.stringify(data)||$("status").dataset.stale){
+            const focus=document.activeElement.id,top=$("table").scrollTop,left=$("table").scrollLeft;
+            if(fresh.protocol.profile!==data.protocol.profile)prefs={};
+            data=fresh;refresh();
+            $("table").scrollTop=top;$("table").scrollLeft=left;
+            if(focus)$(focus)?.focus({preventScroll:true});
+        }
+        delete $("status").dataset.stale;
+    }catch{$("status").textContent="Monitor disconnected · retrying";$("status").dataset.stale="1"}
+}
+if(live&&!sample)setInterval(poll,8000);
+</script></body></html>

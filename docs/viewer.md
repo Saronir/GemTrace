@@ -1,4 +1,29 @@
-# Interactive local viewer — v0.16.0
+# Interactive local viewer — v0.22.0
+
+## Crystal orientation and absorption
+
+Run `python3 tools/viewer.py --binary build/gemtrace --port 0 --preset pink-sapphire`
+or replace the preset with `tourmaline`. Both start with a D65 light tent and
+a 0° analyzer. The first sets the width to 6.5 mm and the second to 1.0 mm.
+The latter helps light penetrate this particularly dark sample.
+
+Under **The stone → Crystal orientation**, use **Across**, **Table normal**
+and **To lens**, or adjust the yaw and elevation sliders and numeric fields.
+The angle to view refers to the central camera ray. Compare **Pleochroism**
+set to **Auto** and **Off** at fixed orientation. The latter uses the
+perpendicular loss for both crystal modes. Set the analyzer to **None** for
+an unfiltered view.
+
+The graph gives both principal intensity transmissions through 1 mm with
+the current absorption scale. It excludes interface reflection. Moving its
+probe reads the spectra without sending another render. See the
+[controlled experiment](pleochroism.md) and [data sources](../data/pleochroism/README.md).
+
+## Sampling and design decisions
+
+Open **Decisions ↗** or run `python3 tools/viewer.py --binary build/gemtrace --port 0 --preset decisions`. Select an experiment and change the cut, metric or lighting where available. The active protocol lists the seed and the number of distinct native simulations. Export selection saves full-precision summary rows for the comparison, including the master seed. Changing a block changes the geometry inspector while the summary still covers all blocks.
+
+**Inspect geometry in Measure** transfers all six nominal dimensions to a new tab. It leaves the scene and ray settings at the Measure preset. Press Measure for a fresh calculation. The [study command](decisions.md) reproduces the original randomized conditions. The standalone report keeps the interactive charts, dimensions and CSV download and omits links to the local renderer.
 
 ## Resolution study
 
@@ -87,7 +112,7 @@ python3 tools/viewer.py --binary build/gemtrace --port 8765
 
 The launcher prints a local address and opens it in the default browser. Add `--no-browser` to open the address yourself. `--port 0` selects an available port. Press **Ctrl+C** in the terminal to close the server and stop any render in progress.
 
-After updating to v0.16.0, stop the old viewer with **Ctrl+C**, rebuild the
+After updating to v0.22.0, stop the old viewer with **Ctrl+C**, rebuild the
 executable you intend to use, and start the viewer again. Refreshing the browser
 does not reload the Python server's defaults or rebuild the renderer. Automatic selection skips a stale HIP executable if a compatible CPU build exists. An explicit `--binary` path always takes precedence and must match the viewer version. For the existing
 AMD setup, use the rebuild and native validation sequence in
@@ -98,7 +123,7 @@ AMD setup, use the rebuild and native validation sequence in
 python3 tools/viewer.py --binary build-hip/gemtrace
 ```
 
-The executable and viewer header should both identify **0.16.0**.
+The executable and viewer header should both identify **0.22.0**.
 
 `Ctrl+Z` suspends the server while leaving its port occupied. In the same shell,
 use `jobs -l`, then `fg %N` for the stopped viewer's job number and press
@@ -182,11 +207,11 @@ are unchanged.
 
 The colour-concentration slider multiplies the preset absorption coefficient;
 it is not a calibrated chemical concentration. Dispersion can be switched off
-for comparison while spectral absorption remains active. Preset absorption is
-illustrative. The default transport includes polarization at isotropic
-dielectric interfaces. **Crystal birefringence** explicitly selects the new
-experimental uniaxial model; the ordinary **Polarized transport** checkbox alone
-does not enable it. Pleochroism remains unimplemented. Details and limits are in
+for comparison while spectral absorption remains active. Both published profiles
+enable the experimental uniaxial model when selected. Other coloured presets
+use illustrative absorption. **Crystal birefringence** switches to the
+uniaxial model for any supported crystal. **Polarized transport** alone
+retains the selected interface model. Details and limits are in
 [physics.md](physics.md) and [birefringence.md](birefringence.md).
 
 ## Preview and final quality
@@ -349,15 +374,17 @@ for this mode, and the completed image reports that actual selection.
 
 This is an **incoherent geometric model**: it traces ordinary and extraordinary
 rays, including extraordinary walk-off and reflection between crystal modes.
-It does not model bulk interference colours, optical activity, pleochroism or
-strain patterns. Colored presets retain illustrative absorption. It is not a
-complete crossed-polarizer petrographic or gemological microscope simulation.
+It omits bulk interference colours, optical activity and strain patterns.
+Two profiles support polarization-dependent loss. The other coloured
+presets retain illustrative scalar absorption.
 
 | Material presets | Uniaxial transport |
 | --- | --- |
+| Pink sapphire, tourmaline | Uniaxial by default, paired digitized absorption and an optional scalar control |
 | Sapphire, ruby | Supported using a matched ordinary/extraordinary coefficient set; the legacy isotropic default is preserved when Off |
 | Quartz, amethyst, citrine, smoky quartz | Supported; quartz optical activity is omitted |
 | Calcite | Supported; useful for inspecting a larger difference between the two principal indices |
+| Moissanite 6H | Supported using the Powell pair |
 | Moissanite, emerald, aquamarine, zircon | Supported with illustrative paired index models, not specimen measurements |
 | Diamond variants, spinel variants, fused silica, garnet | Uniaxial selection unavailable |
 | Peridot | Isotropic approximation only; biaxial transport is not implemented |
@@ -387,7 +414,7 @@ crossed filters. Keep exposure and sampling fixed while comparing. See
 
 ## Cut styles and material presets
 
-The viewer includes all 20 material presets and all 11 cut styles. The additional
+The viewer includes all 23 material presets and all 11 cut styles. The additional
 styles are **Oval brilliant**, **Pear**, **Marquise**, **Asscher-style step cut**,
 **Baguette step cut** and **Trillion**. These are parameterized idealized models,
 not manufacturing diagrams or cut grades. Pear and trillion tips point along
@@ -461,7 +488,7 @@ in the downloaded JSON. An explicit HIP execution error appears as a failed
 render and is never presented as a GPU-rendered CPU image.
 
 Setup and hardware validation are described in [gpu-setup.md](gpu-setup.md).
-The v0.16.0 native HIP gate must run on the user's machine with its actual GPU
+The v0.22.0 native HIP gate must run on the user's machine with its actual GPU
 and SDK. CPU interface tests and host-side checks do not establish that this
 release's GPU kernels pass, or that its benchmark performance has changed.
 

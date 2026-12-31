@@ -1,4 +1,5 @@
 #include "gemtrace/birefringence.hpp"
+#include "sapphire.hpp"
 #include "gemtrace/lighting.hpp"
 #include "gemtrace/source_polarization.hpp"
 #include "gemtrace/renderer.hpp"
@@ -59,8 +60,9 @@ double source_response(const crystal::Wave& wave,const lighting::Environment<dou
     if(!std::isfinite(response)||response < -1e-12) throw std::runtime_error("Nonphysical crystal source polarization response");
     return camera_factor*std::max(0.0,response)*environment.radiance(backward);
 }
-double crystal_path(Ray ray,const Bvh& bvh,const crystal::Medium& medium,double absorption,
+double crystal_path(Ray ray,const Bvh& bvh,const crystal::Medium& medium,PrincipalAbsorption absorption,
                     const lighting::Environment<double>& environment,const lighting::SourcePolarizer<double>& filter,
+                    const sapphire::Crystal* art,double blue,
                     const RenderConfig& c,Vec3 camera_right,double epsilon,Rng& rng,RenderStats& stats) {
     // A camera without an analyzer sums two orthogonal detection channels.
     // Sampling either with probability 1/2 yields camera_factor=2. A linear
@@ -79,6 +81,10 @@ double crystal_path(Ray ray,const Bvh& bvh,const crystal::Medium& medium,double 
         if(!bvh.intersect(ray,epsilon*.1,infinity,hit)) {
             if(inside) {++stats.medium_errors;return radiance;}
             ++stats.escaped;
+            // A dark studio matte on camera misses only. Transmitted and
+            // reflected paths still see the full, bright environment.
+            if(depth==0&&c.background=="backlit")
+                return .006*camera_factor*.5*(c.source_polarizer_enabled?.5:1.);
             return radiance+weight*source_response(wave,environment,filter,camera_factor);
         }
         ++stats.surface_hits;
@@ -87,7 +93,10 @@ double crystal_path(Ray ray,const Bvh& bvh,const crystal::Medium& medium,double 
         if(inside) {
             if(wave.mode==crystal::Mode::Ordinary)++stats.crystal_ordinary_segments;
             if(wave.mode==crystal::Mode::Extraordinary)++stats.crystal_extraordinary_segments;
-            weight*=std::exp(-absorption*hit.t);
+            const double alpha=crystal::segment_absorption(wave,medium.axis,
+                                                           absorption.perpendicular,absorption.parallel);
+            if(art)art->travel(ray,hit.t,alpha,blue,weight,radiance);
+            else weight*=std::exp(-alpha*hit.t);
             if(weight==0) {++stats.absorbed;return radiance;}
         }
         const Vec3 normal=inside ? hit.outward_normal : -hit.outward_normal;
@@ -146,6 +155,10 @@ RenderResult render_crystal_cpu(const Mesh& mesh,const Material& material,const 
         throw std::invalid_argument("Experimental uniaxial transport requires CPU double and automatic device selection");
     if(!c.polarization||c.mode!="beauty")
         throw std::invalid_argument("Experimental uniaxial transport requires polarized beauty rendering");
+    if(c.pleochroism=="on" && !material.is_pleochroic())
+        throw std::invalid_argument("Pleochroism requires --material pink-sapphire or tourmaline");
+    if((c.trans_zoning||c.silk>0)&&material.polarized_profile!=PolarizedProfile::PinkSapphire)
+        throw std::invalid_argument("Use --material pink-sapphire for zoning or rutile silk");
     validate_mesh(mesh);
     const auto begin=std::chrono::steady_clock::now();
     const Bvh bvh(mesh);const CrystalCamera camera(mesh,c);
@@ -157,6 +170,11 @@ RenderResult render_crystal_cpu(const Mesh& mesh,const Material& material,const 
     const double ay=radians(c.optic_axis_yaw_deg),ae=radians(c.optic_axis_elevation_deg);
     const Vec3 axis=normalize(Vec3{std::cos(ae)*std::sin(ay),std::sin(ae),std::cos(ae)*std::cos(ay)});
     const auto bb=bounds(mesh);const double epsilon=length(bb.hi-bb.lo)*1e-8;
+    std::optional<sapphire::Crystal> art;
+    if(c.trans_zoning||c.silk>0) {
+        const double filter_power=(c.analyzer_enabled?.5:1.)*(c.source_polarizer_enabled?.5:1.);
+        art.emplace(bb,axis,ay,c.trans_zoning,c.silk,environment,filter_power);
+    }
     RenderResult result;result.width=c.width;result.height=c.height;result.backend="cpu";result.precision="double";
     result.backend_message="Experimental incoherent uniaxial transport on CPU double";
     result.illuminant_name=illuminant.name;result.illuminant_description=illuminant.description;
@@ -184,13 +202,20 @@ RenderResult render_crystal_cpu(const Mesh& mesh,const Material& material,const 
                             const double wavelength=380+400*(lane+shift)/group;
                             const double no=no_ref+c.dispersion_scale*(material.ior_ordinary(wavelength)-no_ref);
                             const double ne=ne_ref+c.dispersion_scale*(material.ior_extraordinary(wavelength)-ne_ref);
-                            const double absorption=c.absorption_scale*material.absorption(wavelength);
+                            auto absorption=material.principal_absorption(wavelength);
+                            if(c.pleochroism=="off") absorption.parallel=absorption.perpendicular;
+                            absorption.perpendicular*=c.absorption_scale;
+                            absorption.parallel*=c.absorption_scale;
                             const double source=normalization*illuminant.relative_power(wavelength);
-                            if(!std::isfinite(no)||!std::isfinite(ne)||no<1||ne<1||!std::isfinite(absorption)||absorption<0||
+                            if(!std::isfinite(no)||!std::isfinite(ne)||no<1||ne<1||
+                               !std::isfinite(absorption.perpendicular)||absorption.perpendicular<0||
+                               !std::isfinite(absorption.parallel)||absorption.parallel<0||
                                !std::isfinite(source)||source<0) throw std::invalid_argument("Invalid paired-index crystal spectrum");
                             ++local.paths;Rng path_rng(packet_seed);
                             double response;
-                            try {response=crystal_path(ray,bvh,{no,ne,axis},absorption,environment,filter,c,camera.right,epsilon,path_rng,local);}
+                            try {response=crystal_path(ray,bvh,{no,ne,axis},absorption,environment,filter,
+                                art?&*art:nullptr,c.trans_zoning?c.absorption_scale*sapphire::blue_loss(wavelength):0,
+                                c,camera.right,epsilon,path_rng,local);}
                             catch(const std::exception& e) {
                                 std::ostringstream message;
                                 message<<std::setprecision(17)<<e.what()<<" [pixel="<<x<<","<<y<<" sample="<<base+lane<<" wavelength_nm="<<wavelength<<" seed="<<c.seed<<"]";

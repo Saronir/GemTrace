@@ -1,7 +1,9 @@
 #include "gemtrace/material.hpp"
+#include "gemtrace/pleochroism_tables.hpp"
 #include "gemtrace/spectrum.hpp"
 
 #include <algorithm>
+#include <iterator>
 #include <array>
 #include <cmath>
 #include <filesystem>
@@ -139,8 +141,44 @@ double Material::ior_extraordinary(double wavelength_nm) const {
     throw std::logic_error("Unknown uniaxial index model");
 }
 
+namespace {
+template<std::size_t N>
+PrincipalAbsorption interpolate_pair(const spectra::Knot (&table)[N],double nm) {
+    // Both tables have endpoints at 380 and 780. Interpolate alpha, not transmission.
+    const auto* hi=std::lower_bound(std::begin(table)+1,std::end(table),nm,
+        [](const spectra::Knot& k,double w){return k.nm<w;});
+    const auto& lo=hi[-1];
+    const double t=(nm-lo.nm)/(hi->nm-lo.nm);
+    return {std::lerp(lo.perpendicular,hi->perpendicular,t),
+            std::lerp(lo.parallel,hi->parallel,t)};
+}
+} // namespace
+
+const char* Material::absorption_source() const {
+    switch(polarized_profile) {
+    case PolarizedProfile::PinkSapphire: return "Shen et al. (2021), Fig. 4, synthetic Cr sapphire";
+    case PolarizedProfile::RosinaOGR: return "10.1180/mgm.2022.125, Fig. 6d, Rosina OGR, 437 um";
+    case PolarizedProfile::None: return "";
+    }
+    throw std::logic_error("Unknown polarized profile");
+}
+
+PrincipalAbsorption Material::principal_absorption(double wavelength_nm) const {
+    check_wavelength(wavelength_nm);
+    switch(polarized_profile) {
+    case PolarizedProfile::PinkSapphire: return interpolate_pair(spectra::pink_sapphire,wavelength_nm);
+    case PolarizedProfile::RosinaOGR: return interpolate_pair(spectra::tourmaline,wavelength_nm);
+    case PolarizedProfile::None: {
+        const double scalar=absorption(wavelength_nm);
+        return {scalar,scalar};
+    }
+    }
+    throw std::logic_error("Unknown polarized profile");
+}
+
 double Material::absorption(double wavelength_nm) const {
     check_wavelength(wavelength_nm);
+    if (is_pleochroic()) return principal_absorption(wavelength_nm).perpendicular;
     if (index_model==IndexModel::Tabulated) return interpolate(samples,wavelength_nm).absorption_per_mm;
     double value=absorption_base_per_mm;
     for (const auto& band : absorption_bands) {
@@ -151,7 +189,7 @@ double Material::absorption(double wavelength_nm) const {
 }
 
 std::vector<std::string> material_names() {
-    return {"diamond","yellow-diamond","blue-diamond","sapphire","ruby",
+    return {"diamond","yellow-diamond","blue-diamond","sapphire","ruby","pink-sapphire","tourmaline",
             "pink-spinel","grey-spinel","clear-spinel","fused-silica",
             "quartz","amethyst","citrine","smoky-quartz","calcite",
             "moissanite","moissanite-6h","emerald","aquamarine","peridot","garnet","zircon"};
@@ -169,6 +207,22 @@ Material make_material(const std::string& name) {
         m.description="Diamond Sellmeier index; illustrative blue absorption (not measured)";
         m.absorption_base_per_mm=0.006;
         m.absorption_bands={{670,95,0.22},{555,60,0.045}};
+    } else if (name=="pink-sapphire") {
+        m.index_model=IndexModel::SapphireSellmeier;
+        m.uniaxial_model=UniaxialModel::Sapphire1972;
+        m.polarized_profile=PolarizedProfile::PinkSapphire;
+        m.density_g_cm3=4.00;
+        m.description="Synthetic pink sapphire, digitized Cr absorption and paired 1972 corundum indices";
+    } else if (name=="tourmaline") {
+        // Rosina elbaite proxy (10.5194/ejm-37-505-2025). No measured dispersion
+        // for this overgrowth. A constant Cauchy pair preserves the index split.
+        m.index_model=IndexModel::IllustrativeCauchy;
+        m.uniaxial_model=UniaxialModel::IllustrativeCauchy;
+        m.cauchy_a=1.64; m.extraordinary_cauchy_a=1.62;
+        m.cauchy_b_um2=m.extraordinary_cauchy_b_um2=0;
+        m.polarized_profile=PolarizedProfile::RosinaOGR;
+        m.density_g_cm3=3.05;
+        m.description="Elbaitic tourmaline, digitized Rosina OGR absorption, constant proxy indices 1.64/1.62";
     } else if (name=="sapphire" || name=="ruby") {
         m.index_model=IndexModel::SapphireSellmeier;
         m.uniaxial_model=UniaxialModel::Sapphire1972;

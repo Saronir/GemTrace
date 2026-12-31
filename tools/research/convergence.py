@@ -11,7 +11,7 @@ from pathlib import Path
 from random import Random
 
 from .design import CONTROLS
-from .engine import VERSION, arguments, atomic, check, digest, summarize
+from .engine import VERSION, arguments, atomic, check, digest, summarize, supported
 from .run import save
 
 # Width, light rigs, levels to fit, independent transport seeds per level, reference spp, reference seeds.
@@ -37,7 +37,7 @@ def stream(seed, group, family, light, i, name):
 
 
 def protocol(profile, seed, fp, version=VERSION):
-    check(version in ("0.15.0", VERSION), "Unsupported spectral archive")
+    check(supported(version), "Unsupported spectral archive")
     width, lights, levels, reps, ref, nref = PROFILES[profile]
     return {
         "version": version,

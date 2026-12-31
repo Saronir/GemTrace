@@ -17,34 +17,53 @@ import tempfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 import webbrowser
 
 if __package__:
-    from . import camera
-    from .research import dashboard, refinement_view, report as research
+    from . import camera, pleochroism
+    from .research.firelab import view as fire_view
+    from .research.stability import view as stability_view
+    from .research.robustness import view as robustness_view
+    from .research.certification import view as certification_view
+    from .research.scintillation import view as scintillation_view
+    from .research.paired import view as paired_view
+    from .research.focus import view as focus_view
+    from .research.validation import view as validation_view
+    from .research import dashboard, decision_view, refinement_view, report as research
 else:
     import camera
-    from research import dashboard, refinement_view, report as research
+    import pleochroism
+    from research.firelab import view as fire_view
+    from research.stability import view as stability_view
+    from research.robustness import view as robustness_view
+    from research.certification import view as certification_view
+    from research.scintillation import view as scintillation_view
+    from research.paired import view as paired_view
+    from research.focus import view as focus_view
+    from research.validation import view as validation_view
+    from research import dashboard, decision_view, refinement_view, report as research
 
 
 ROOT = Path(__file__).resolve().parents[1]
 HTML = Path(__file__).with_name("viewer.html")
-VERSION = "0.16.0"
+VERSION = "0.29.0"
 ENUMS = {
     "cut": ["round", "old-european", "emerald", "cushion", "radiant",
             "oval", "pear", "marquise", "asscher", "baguette", "trillion"],
-    "material": ["diamond", "yellow-diamond", "blue-diamond", "sapphire", "ruby",
+    "material": ["diamond", "yellow-diamond", "blue-diamond", "sapphire", "ruby", *pleochroism.PROFILES,
                  "pink-spinel", "grey-spinel", "clear-spinel", "fused-silica",
                  "quartz", "amethyst", "citrine", "smoky-quartz", "calcite",
                  "moissanite", "moissanite-6h", "emerald", "aquamarine", "peridot", "garnet", "zircon"],
     "light": ["soft-window", "light-tent", "stripboxes", "dark-field", "studio", "daylight", "warm", "office", "uniform"],
     "mode": ["beauty", "normals", "pathlength", "leakage", "dolp", "docp"],
-    "background": ["dark", "light"],
+    "background": ["dark", "light", "backlit"],
     "polarization": ["on", "off"],
     "analyzer": ["none", "0", "45", "90", "135"],
     "source-polarizer": ["none", "0", "45", "90", "135"],
     "birefringence": ["off", "uniaxial"],
+    "pleochroism": ["auto", "on", "off"],
+    "zoning": ["off", "trans"],
     "fluorescence": ["off", "n3"],
     "illuminant": ["auto", "d65", "d50", "a", "e", "blackbody", "office"],
     "backend": ["auto", "cpu", "hip"],
@@ -52,6 +71,7 @@ ENUMS = {
 }
 DEFAULTS = {
     "observer": 0.0, "observer-opacity": 1.0,
+    "zoning": "off", "silk": 0.0,
     "cut": "round", "material": "diamond", "light": "soft-window", "mode": "beauty",
     "background": "light", "width": 768, "height": 768, "spp": 512,
     "light-rotation": 0.0, "light-size": 1.0, "light-fill": 1.0, "light-softness": "auto",
@@ -60,7 +80,7 @@ DEFAULTS = {
     "table": 0.58, "crown": 34.5, "pavilion": 40.75, "girdle": 0.03,
     "culet": 0.015, "lower-half": 0.70, "corner": 0.22, "absorption-scale": 1.0, "dispersion-scale": 1.0,
     "max-depth": 96, "polarization": "on", "analyzer": "none",
-    "source-polarizer": "none", "birefringence": "off",
+    "source-polarizer": "none", "birefringence": "off", "pleochroism": "auto",
     "fluorescence": "off", "uv-power": 0.1, "visible-scale": 1.0,
     "quantum-yield": 0.5, "quenching": 0.0,
     "n3-absorption": 0.4, "uv-loss": 0.0, "visible-extinction": 0.0,
@@ -90,13 +110,14 @@ CUT_DEFAULTS = {
 for _cut in ("old-european", "round", "cushion", "radiant", "oval", "pear", "marquise"):
     CUT_DEFAULTS[_cut]["lower-half"] = .54 if _cut == "old-european" else .70
 SEARCH_AXES = ("table", "crown", "pavilion", "culet", "lower-half")
-UNIAXIAL_MATERIALS = ("sapphire", "ruby", "quartz", "amethyst", "citrine", "smoky-quartz",
+UNIAXIAL_MATERIALS = ("sapphire", "ruby", *pleochroism.PROFILES, "quartz", "amethyst", "citrine", "smoky-quartz",
                       "calcite", "moissanite", "moissanite-6h", "emerald", "aquamarine", "zircon")
 # These settings belong to the viewer and must never become renderer flags.
 PREVIEW_SAMPLES = (24, 64, 128, 256)
 VIEWER_DEFAULTS = {"preview-spp": 64}
 # Per-control safety bounds also make accidental unbounded requests impossible.
 RANGES = {
+    "silk": (0, 3, float),
     "observer": (0, 60, float), "observer-opacity": (0, 1, float),
     "width": (128, 1536, int), "height": (128, 1536, int), "spp": (1, 4096, int),
     "threads": (1, 128, int), "yaw": (-3600, 3600, float),
@@ -198,6 +219,16 @@ def validate_request(data):
             raise ValueError("N3 fluorescence requires a diamond preset.")
         if params["mode"] != "beauty" or params["birefringence"] != "off":
             raise ValueError("N3 fluorescence requires isotropic beauty mode.")
+    paired = params["material"] in pleochroism.PROFILES
+    if paired and "birefringence" not in supplied:
+        params["birefringence"] = "uniaxial"
+    if params["background"] == "backlit" and params["birefringence"] != "uniaxial":
+        raise ValueError("Backlit surround requires uniaxial transport.")
+    if (params["zoning"] == "trans" or params["silk"] > 0) and (
+            params["material"] != "pink-sapphire" or params["birefringence"] != "uniaxial"):
+        raise ValueError("Colour zoning and rutile silk require uniaxial pink sapphire.")
+    if params["pleochroism"] == "on" and (not paired or params["birefringence"] != "uniaxial"):
+        raise ValueError("Pleochroism requires uniaxial pink sapphire or tourmaline.")
     if params["birefringence"] == "uniaxial":
         if params["material"] not in UNIAXIAL_MATERIALS:
             raise ValueError("This material has no supported uniaxial model; choose a supported crystal or turn birefringence off.")
@@ -355,6 +386,8 @@ def validate_study(phase, data):
     if phase not in STUDIES or not isinstance(data, dict) or set(data) - {"parameters", "study"}:
         raise ValueError("Expected stone parameters and study controls.")
     _, p = validate_request({"phase": "final", "parameters": data.get("parameters", {})})
+    if p.pop("zoning") != "off" or p.pop("silk") != 0:
+        raise ValueError("The illustrative sapphire is for Render. Switch zoning off and set silk to zero for studies.")
     study = data.get("study", {})
     if not isinstance(study, dict):
         raise ValueError("Study controls must be an object.")
@@ -362,7 +395,7 @@ def validate_study(phase, data):
         return phase, paper_settings(p, study)
     if phase == "maps":
         return phase, map_settings(p, study)
-    bounds = {"probe-grid": (2, 8), "probe-nm": (380, 780), "turn": (0, 180), "tilt": (0.1, 60)}
+    bounds = {"detector-fwhm": (0, 600), "fov": (5, 120), "probe-grid": (2, 8), "probe-nm": (380, 780), "turn": (0, 180), "tilt": (0.1, 60)}
     controls = {"probe-grid": 2, "probe-nm": 550, "turn": 10, "tilt": 8}
     study = dict(study)
     bounds.update({"frames": (1, 33), "axes": (1, 2),
@@ -375,6 +408,18 @@ def validate_study(phase, data):
             raise ValueError("Choose distinct lighting rigs.")
         controls["lights"] = lights
     if phase == "analyze":
+        tracking = study.pop("path-study", "off")
+        if tracking not in ("off", "standard", "keep-tir"):
+            raise ValueError("Choose off, standard or keep-tir for the path study.")
+        if tracking != "off":
+            if (p["fluorescence"] != "off" or p["birefringence"] != "off"
+                    or p["dispersion-scale"] == 0):
+                raise ValueError("Use a dispersive stone without fluorescence or birefringence for path influence.")
+            if p["backend"] == "hip" or p["precision"] == "float" or p["device"] != "auto":
+                raise ValueError("Select CPU double or automatic compute for path influence.")
+            p.update(backend="cpu", precision="double")
+            p["max-depth"] = 1024
+            controls.update(roulette=tracking, influence="on")
         optics = study.pop("optics", False)
         if type(optics) is not bool:
             raise ValueError("Optics must be a boolean.")
@@ -428,6 +473,8 @@ def validate_study(phase, data):
                 raise ValueError(f"{key} must be an integer.")
             controls[key] = int(controls[key])
     frames = controls.get("frames", 1)
+    if "influence" in controls and (frames < 3 or controls["turn"] != 0):
+        raise ValueError("Path influence needs three or more frames and zero light rotation.")
     if not frames % 2 or (frames == 1 and controls.get("axes", 1) != 1):
         raise ValueError("Use 3–33 odd frames for rocking or 1 for a fixed view.")
     if frames > 1 and (study.get("camera", "face") != "face" or controls["tilt"] < .1*(frames//2)):
@@ -508,6 +555,8 @@ def render_command(binary, parameters, output):
         raise ValueError("Not a renderer parameter: " + sorted(unknown)[0])
     command = [str(binary), "render"]
     for key, value in parameters.items():
+        if key in ("zoning", "silk") and value == DEFAULTS[key]:
+            continue
         command += ["--" + key, str(value)]
     return command + ["--output", str(output)]
 
@@ -794,6 +843,84 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/":
             document = HTML.read_text(encoding="utf-8").replace("__GEMTRACE_TOKEN__", self.server.token)
             self._send(200, document.encode("utf-8"), "text/html; charset=utf-8")
+        elif path in ("/scintillation", "/api/scintillation-results"):
+            try:
+                result = scintillation_view.current(getattr(self.server, "scintillation_root", None))
+                if path == "/scintillation":
+                    self._send(200, scintillation_view.document(result, live=True).encode(), "text/html; charset=utf-8")
+                else:
+                    self._json(200, result)
+            except (OSError, ValueError, KeyError, TypeError):
+                self._json(400, {"error": "Cannot read the selected scintillation study."})
+        elif path in ("/paired", "/api/paired-results"):
+            try:
+                sample = parse_qs(urlsplit(self.path).query).get("sample", [None])[0]
+                result = paired_view.current(getattr(self.server, "paired_root", None), sample)
+                if path == "/paired":
+                    self._send(200, paired_view.document(result, live=True).encode(), "text/html; charset=utf-8")
+                else:
+                    self._json(200, result)
+            except (OSError, ValueError, KeyError, TypeError):
+                self._json(400, {"error": "Cannot read the selected paired study."})
+        elif path in ("/focus", "/api/focus-results"):
+            try:
+                sample = parse_qs(urlsplit(self.path).query).get("sample", [None])[0]
+                result = focus_view.current(getattr(self.server, "focus_root", None), sample)
+                if path == "/focus":
+                    self._send(200, focus_view.document(result, live=True).encode(), "text/html; charset=utf-8")
+                else:
+                    self._json(200, result)
+            except (OSError, ValueError, KeyError, TypeError):
+                self._json(400, {"error": "Cannot read the selected focus study."})
+        elif path in ("/validation", "/api/validation-results"):
+            try:
+                sample = parse_qs(urlsplit(self.path).query).get("sample", [None])[0]
+                result = validation_view.current(getattr(self.server, "validation_root", None), sample)
+                if path == "/validation":
+                    self._send(200, validation_view.document(result, live=True).encode(), "text/html; charset=utf-8")
+                else:
+                    self._json(200, result)
+            except (OSError, ValueError, KeyError, TypeError):
+                self._json(400, {"error": "Cannot read the selected validation study."})
+        elif path in ("/certification", "/api/certification-results"):
+            try:
+                sample = parse_qs(urlsplit(self.path).query).get("sample", [None])[0]
+                result = certification_view.current(getattr(self.server, "certification_root", None), sample)
+                if path == "/certification":
+                    self._send(200, certification_view.document(result, live=True).encode(), "text/html; charset=utf-8")
+                else:
+                    self._json(200, result)
+            except (OSError, ValueError, KeyError, TypeError):
+                self._json(400, {"error": "Cannot read the selected certification study."})
+        elif path in ("/robustness", "/api/robustness-results"):
+            try:
+                result = robustness_view.current(getattr(self.server, "robustness_root", None))
+                if path == "/robustness":
+                    self._send(200, robustness_view.document(result, live=True).encode(), "text/html; charset=utf-8")
+                else:
+                    self._json(200, result)
+            except (OSError, ValueError, KeyError, TypeError):
+                self._json(400, {"error": "Cannot read the selected robustness study."})
+        elif path in ("/stability", "/api/stability-results"):
+            try:
+                result = stability_view.current(getattr(self.server, "stability_root", None))
+                if path == "/stability":
+                    self._send(200, stability_view.document(result, live=True).encode(), "text/html; charset=utf-8")
+                else:
+                    self._json(200, result)
+            except (OSError, ValueError, KeyError, TypeError):
+                self._json(400, {"error": "Cannot read the selected stability study."})
+        elif path in ("/fire-lab","/api/fire-results"):
+            try:
+                result = fire_view.current(getattr(self.server,"fire_root",None))
+                if path == "/fire-lab":
+                    self._send(200,fire_view.document(result,self.server.token).encode(),"text/html; charset=utf-8")
+                else:
+                    self._json(200,result)
+            except (OSError,ValueError,KeyError,TypeError):
+                self._json(400,{"error":"Cannot read the selected Fire lab results directory."})
+        elif path == "/decisions":
+            self._send(200, decision_view.document(local=True).encode(), "text/html; charset=utf-8")
         elif path == "/refinement":
             self._send(200, refinement_view.document(token=self.server.token).encode(), "text/html; charset=utf-8")
         elif path == "/convergence":
@@ -806,6 +933,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, {"version": VERSION, "defaults": {**DEFAULTS, **VIEWER_DEFAULTS},
                              "options": {**ENUMS, "preview-spp": PREVIEW_SAMPLES},
                              "cut_defaults": CUT_DEFAULTS, "uniaxial_materials": UNIAXIAL_MATERIALS,
+                             "paired_spectra": {name: {"source": spec[0], "knots": pleochroism.pairs(name)}
+                                                for name, spec in pleochroism.PROFILES.items()},
                              "startup": getattr(self.server, "starting_view", {}),
                              "paper_stones": paper_stones(), "compute": self.server.capabilities})
         elif path == "/api/status":
@@ -854,7 +983,9 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Invalid request size.")
             data = json.loads(self.rfile.read(size))
             path = urlsplit(self.path).path
-            if path == "/api/refinement":
+            if path == "/api/fire-lab":
+                self._json(200, fire_view.live(self.server.manager.binary, data))
+            elif path == "/api/refinement":
                 self._json(200, refinement_view.live(self.server.manager.binary, data))
             elif path == "/api/convergence":
                 self._json(200, dashboard.live(self.server.manager.binary, data))
@@ -948,12 +1079,35 @@ GLOW_SCENES = {
                  light_fill=0, light_size=1.25),
 }
 OEC_PRESETS = ("multi-oec", "multi-round", "multi-oec-view", "multi-round-view",
-               "multi-oec-local", "multi-round-local", "rock-oec", "rock-round", "rock-oec-view", "rock-round-view", "rock-oec-local", "rock-round-local", "oec-fire", "oec-refine", "oec-finalist", "oec-open")
+               "multi-oec-local", "multi-round-local", "rock-oec", "rock-round", "rock-oec-view", "rock-round-view", "rock-oec-local", "rock-round-local", "oec-fire", "oec-refine", "oec-finalist", "oec-open", "n2-5375", "p008", "oec-steep")
 PAPER_PRESETS = ("paper-gia", "paper-sasian", "paper-rd01", "paper-aperture", "paper-oec", "paper-round")
-START_PRESETS = ("refinement", "convergence", "research", "experiments", "tungsten-6h", *PAPER_PRESETS, *OEC_PRESETS, "pride", "pride-side", "glow", "lift", *GLOW_SCENES)
+START_PRESETS = ("trans-sapphire", *pleochroism.PROFILES, "paired", "focus", "validation", "certification", "scintillation", "robustness", "stability", "fire-lab", "decisions", "refinement", "convergence", "research", "experiments", "tungsten-6h", *PAPER_PRESETS, *OEC_PRESETS, "pride", "pride-side", "glow", "lift", *GLOW_SCENES)
 
 
 def starting_view(name, compare=False):
+    if name == "trans-sapphire":
+        return {"preset": name, "values": {
+            "material": "pink-sapphire", "cut": "emerald", "diameter": 6.5,
+            "ratio": 1.35, "corner": .15, "table": .69, "crown": 31, "pavilion": 44,
+            "birefringence": "uniaxial", "pleochroism": "auto", "polarization": "on",
+            "optic-axis-yaw": 0, "optic-axis-elevation": 90, "analyzer": "none",
+            "zoning": "trans", "silk": .24, "absorption-scale": 1.35,
+            "backend": "cpu", "precision": "double", "max-depth": 256,
+            "light": "studio", "illuminant": "blackbody", "temperature": 6050,
+            "background": "backlit", "light-rotation": 126, "light-size": .80, "light-fill": 1.15,
+            "yaw": 0, "elevation": 88, "exposure": 1.4, "seed": 42,
+            "resolution": 512, "spp": 256, "preview-spp": 24,
+        }}
+    if name in pleochroism.PROFILES:
+        return {"preset": name, "values": {
+            "material": name, "cut": "round", "diameter": 1.0 if name == "tourmaline" else 6.5,
+            "birefringence": "uniaxial", "pleochroism": "auto", "polarization": "on",
+            "optic-axis-yaw": 90, "optic-axis-elevation": 0, "analyzer": "0",
+            "backend": "cpu", "precision": "double", "max-depth": 256,
+            "light": "light-tent", "illuminant": "d65", "background": "dark",
+            "yaw": 0, "elevation": 89, "exposure": 0.2, "seed": 42,
+            "resolution": 512, "spp": 256, "preview-spp": 24,
+        }}
     if name == "tungsten-6h":
         return {"preset": name, "values": {
             "cut": "round", "material": "moissanite-6h", "birefringence": "uniaxial",
@@ -961,7 +1115,7 @@ def starting_view(name, compare=False):
             "illuminant": "a", "light": "soft-window", "background": "dark", "elevation": 24,
             "yaw": 25, "exposure": -3.2, "resolution": 512, "spp": 512, "seed": 271,
         }}
-    if name in ("refinement", "convergence", "research", "experiments"):
+    if name in ("paired", "focus", "validation", "certification", "scintillation", "robustness", "stability", "fire-lab", "decisions", "refinement", "convergence", "research", "experiments"):
         return {"preset": name}
     if not name or name in PAPER_PRESETS or name in OEC_PRESETS or name in ("pride", "pride-side"):
         return {"preset": name}
@@ -979,9 +1133,22 @@ def main():
     parser.add_argument("--binary", help="Path to the compiled GemTrace executable")
     parser.add_argument("--port", type=int, default=8765, help="Local HTTP port (default: 8765; 0 chooses a free port)")
     parser.add_argument("--preset", choices=START_PRESETS,
-                        help="Open spatial, angular and spectral refinement, sampling uncertainty, the research report, a four-objective search, paper benchmark, rocking or fixed cut study, pride map, fluorescence search or glow experiment")
+                        help="Open trans-sapphire with colour zoning and rutile silk, pink-sapphire or tourmaline pleochroism, the steeper N2 challenger, paired studies, focused studies, P008, optical validation, certification and scintillation studies, N2 with 53.75%% lower halves, robustness studies, stability studies, Fire lab optical sampling, decision experiments, spatial, angular and spectral refinement, sampling uncertainty, the research report, a four-objective search, paper benchmark, rocking or fixed cut study, pride map, fluorescence search or glow experiment")
     parser.add_argument("--compare", action="store_true",
                         help="Start a glow experiment with the three UV views in Measure")
+    parser.add_argument("--stability-results", type=Path, help="Read a stability run without owning its worker")
+    parser.add_argument("--paired-results", type=Path, default=os.getenv("GEMTRACE_PAIRED_DIR") or None,
+                        help="Read a v0.29 paired run without owning its worker")
+    parser.add_argument("--focus-results", type=Path, default=os.getenv("GEMTRACE_FOCUS_DIR") or None,
+                        help="Read a v0.28 focus run without owning its worker")
+    parser.add_argument("--validation-results", type=Path, default=os.getenv("GEMTRACE_VALIDATION_DIR") or None,
+                        help="Read a v0.27 work validation run (default GEMTRACE_VALIDATION_DIR)")
+    parser.add_argument("--scintillation-results", type=Path, default=os.getenv("GEMTRACE_SCINTILLATION_DIR") or None,
+                        help="Read an independent scintillation sweep (default GEMTRACE_SCINTILLATION_DIR)")
+    parser.add_argument("--certification-results", type=Path, default=os.getenv("GEMTRACE_CERTIFICATION_DIR") or None,
+                        help="Read a certification run without owning its worker (default GEMTRACE_CERTIFICATION_DIR)")
+    parser.add_argument("--robustness-results", type=Path, help="Read a robustness run without owning its worker")
+    parser.add_argument("--fire-results", type=Path, help="Fire lab run directory for the local report")
     parser.add_argument("--no-browser", action="store_true", help="Print the URL without opening a browser")
     args = parser.parse_args()
     if args.compare and args.preset not in GLOW_SCENES:
@@ -1000,14 +1167,25 @@ def main():
             parser.error(f"Could not start viewer: {exc}; try another --port.")
         server.starting_view = starting_view(args.preset, args.compare)
         server.manager = manager
+        server.stability_root = args.stability_results.resolve() if args.stability_results else None
+        server.paired_root = args.paired_results.resolve() if args.paired_results else None
+        server.focus_root = args.focus_results.resolve() if args.focus_results else None
+        server.validation_root = args.validation_results.resolve() if args.validation_results else None
+        server.scintillation_root = args.scintillation_results.resolve() if args.scintillation_results else None
+        server.certification_root = args.certification_results.resolve() if args.certification_results else None
+        server.robustness_root = args.robustness_results.resolve() if args.robustness_results else None
+        server.fire_root = args.fire_results.resolve() if args.fire_results else None
         server.token = secrets.token_urlsafe(24)
         server.capabilities = read_capabilities(binary)
         version = server.capabilities.get("version")
         if version and version != VERSION:
             server.server_close()
             parser.error(f"Selected {binary} is v{version}. Rebuild it for v{VERSION} or use --binary to select a matching build.")
+        if args.preset == "trans-sapphire" and not server.capabilities.get("sapphire_art"):
+            server.server_close()
+            parser.error(f"Selected {binary} lacks the trans-sapphire preset. Rebuild with make and use --binary build/gemtrace.")
         url = f"http://127.0.0.1:{server.server_port}/"
-        if args.preset in ("refinement", "convergence", "research", "experiments"):
+        if args.preset in ("paired", "focus", "validation", "certification", "scintillation", "robustness", "stability", "fire-lab", "decisions", "refinement", "convergence", "research", "experiments"):
             url += args.preset
         print(f"GemTrace {VERSION} viewer: {url}\nRenderer: {binary}\nPress Ctrl+C to stop.", flush=True)
         if not args.no_browser:
