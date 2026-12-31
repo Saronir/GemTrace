@@ -5,6 +5,8 @@ LDFLAGS ?=
 LDLIBS ?= -pthread
 BUILD_DIR ?= build
 WITH_HIP ?= 0
+WITH_HIPRT ?= 0
+HIPRT_ROOT ?= $(CURDIR)/build-hiprt/deps/HIPRT
 HIPCC ?= hipcc
 GPU_ARCH ?= gfx1201
 HIPCXXFLAGS ?= -O3 -DNDEBUG -std=c++20 -Wall -Wextra
@@ -15,6 +17,15 @@ ifeq ($(WITH_HIP),1)
 EXTRA_OBJECTS := $(BUILD_DIR)/renderer_hip.o
 LINKER := $(HIPCC)
 LINK_FLAGS := $(HIPCXXFLAGS) $(HIP_ARCH_FLAGS)
+ifeq ($(WITH_HIPRT),1)
+HIPRT_LIBDIR := $(abspath $(HIPRT_ROOT))/dist/bin/Release
+CPPFLAGS += -DGEMTRACE_HIPRT_BENCH
+HIPCXXFLAGS += -isystem "$(abspath $(HIPRT_ROOT))"
+LDLIBS += -L"$(HIPRT_LIBDIR)" -Wl,-rpath,"$(HIPRT_LIBDIR)" -lhiprt0300264 -lhiprtc
+$(BUILD_DIR)/gemtrace: | $(HIPRT_LIBDIR)/libhiprt0300264.so
+$(HIPRT_LIBDIR)/libhiprt0300264.so:
+	@echo "Build the pinned HIP RT SDK first with bash tools/build_hiprt.sh"; exit 1
+endif
 else
 CORE += hip_stub
 LINKER := $(CXX)
@@ -23,7 +34,7 @@ endif
 OBJECTS := $(addprefix $(BUILD_DIR)/,$(addsuffix .o,$(CORE))) $(EXTRA_OBJECTS)
 TESTS := $(addprefix $(BUILD_DIR)/test_,$(TEST_NAMES))
 TEST_OBJECTS := $(addsuffix .o,$(TESTS))
-.PHONY: all test hip test-hip gpu-check clean
+.PHONY: all test hip hiprt test-hip gpu-check clean
 all: $(BUILD_DIR)/gemtrace
 $(BUILD_DIR):
 	mkdir -p $(BUILD_DIR)
@@ -64,6 +75,8 @@ test: $(TESTS)
 	./$(BUILD_DIR)/test_fluorescence
 hip:
 	$(MAKE) WITH_HIP=1 BUILD_DIR=build-hip all
+hiprt:
+	$(MAKE) WITH_HIP=1 WITH_HIPRT=1 BUILD_DIR=build-hiprt GPU_ARCH=gfx1201 all
 test-hip:
 	$(MAKE) WITH_HIP=1 BUILD_DIR=build-hip test
 gpu-check:

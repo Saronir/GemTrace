@@ -9,6 +9,14 @@
 #include <stdexcept>
 #include <type_traits>
 #include <utility>
+#ifdef GEMTRACE_HIPRT_BENCH
+#include <hip/hiprtc.h>
+#include "hiprt_traversal.hpp"
+#include <filesystem>
+#include <fstream>
+#include <iomanip>
+#include <iostream>
+#endif
 
 namespace gemtrace {
 namespace {
@@ -64,11 +72,11 @@ private:
     std::size_t count_=0;
 };
 
-template<class Real>
+template<class Real,class Traversal>
 __global__ __launch_bounds__(transport_block_size)
 void transport_kernel(gpu::SceneView<Real> scene,gpu::PixelAccum* accum,
                       std::size_t pixel_count,int first_packet,int packets,
-                      const std::uint32_t* pixel_indices) {
+                      const std::uint32_t* pixel_indices,Traversal closest) {
     const auto index=static_cast<std::size_t>(blockIdx.x)*blockDim.x+threadIdx.x;
     if(index<pixel_count) {
         // Each thread owns one film record. Keep its current batch's sums and
@@ -76,7 +84,7 @@ void transport_kernel(gpu::SceneView<Real> scene,gpu::PixelAccum* accum,
         auto pixel=accum[index];
         // A compact replay buffer still addresses the original camera and RNG.
         const auto original=pixel_indices ? pixel_indices[index] : index;
-        gpu::accumulate_packets(scene,original,first_packet,packets,pixel);
+        gpu::accumulate_packets(scene,original,first_packet,packets,pixel,closest);
         accum[index]=pixel;
     }
 }
@@ -97,6 +105,43 @@ HipDeviceInfo choose_device(const std::vector<HipDeviceInfo>& devices,int reques
     };
     return *std::max_element(devices.begin(),devices.end(),[&](const auto& a,const auto& b){return score(a)<score(b);});
 }
+
+// Scene allocations belong to a single render or to a complete fixed-mesh
+// film. The launch shape and packet code are shared by both traversal paths.
+template<class Real> struct DeviceScene {
+    DeviceBuffer<gpu::Node<Real>> nodes;
+    DeviceBuffer<gpu::Triangle<Real>> triangles;
+    DeviceBuffer<gpu::SpectralPoint<Real>> spectral;
+    DeviceBuffer<gpu::MaterialKnot> material_knots;
+    DeviceBuffer<gpu::SourceKnot> source_knots;
+    DeviceBuffer<gpu::PixelAccum> film;
+
+    DeviceScene(const gpu::HostScene<Real>& host,std::size_t pixels,bool software=true)
+      : nodes(software ? host.nodes.size() : 0),triangles(host.triangles.size()),spectral(host.points.size()),
+        material_knots(host.material_knots.size()),source_knots(host.source_knots.size()),film(pixels) {
+        nodes.upload(host.nodes.data());
+        triangles.upload(host.triangles.data());
+        spectral.upload(host.points.data());
+        material_knots.upload(host.material_knots.data());
+        source_knots.upload(host.source_knots.data());
+    }
+
+    gpu::SceneView<Real> view(const gpu::HostScene<Real>& host) const {
+        auto scene=host.view();
+        scene.nodes=nodes.get();scene.triangles=triangles.get();scene.spectrum.points=spectral.get();
+        scene.spectrum.material_knots=material_knots.get();scene.spectrum.source_knots=source_knots.get();
+        return scene;
+    }
+
+    template<class Traversal>
+    void launch(const gpu::SceneView<Real>& scene,std::size_t pixels,int first,int count,
+                const std::uint32_t* indices,Traversal closest) {
+        const auto blocks=static_cast<unsigned>((pixels+transport_block_size-1)/transport_block_size);
+        hipLaunchKernelGGL(HIP_KERNEL_NAME(transport_kernel<Real,Traversal>),dim3(blocks),
+                           dim3(transport_block_size),0,0,scene,film.get(),pixels,first,count,indices,closest);
+        hip_check(hipGetLastError(),"HIP transport kernel launch");
+    }
+};
 
 template<class Real>
 std::vector<gpu::PixelAccum> trace_pixels(const gpu::HostScene<Real>& host,const RenderConfig& config,
@@ -123,28 +168,17 @@ std::vector<gpu::PixelAccum> trace_pixels(const gpu::HostScene<Real>& host,const
                <<" has only "<<free_bytes<<" bytes available. Reduce image dimensions or free GPU memory.";
         throw std::runtime_error(message.str());
     }
-    DeviceBuffer<gpu::Node<Real>> nodes(host.nodes.size());
-    DeviceBuffer<gpu::Triangle<Real>> triangles(host.triangles.size());
-    DeviceBuffer<gpu::SpectralPoint<Real>> spectral(host.points.size());
-    DeviceBuffer<gpu::MaterialKnot> material_knots(host.material_knots.size());
-    DeviceBuffer<gpu::SourceKnot> source_knots(host.source_knots.size());
+    DeviceScene<Real> storage(host,pixels);
     DeviceBuffer<std::uint32_t> index_map(indices.size());
     index_map.upload(indices.data());
-    DeviceBuffer<gpu::PixelAccum> film(pixels);
-    nodes.upload(host.nodes.data());triangles.upload(host.triangles.data());spectral.upload(host.points.data());
-    material_knots.upload(host.material_knots.data());source_knots.upload(host.source_knots.data());film.clear();
-    auto scene=host.view();
-    scene.nodes=nodes.get();scene.triangles=triangles.get();scene.spectrum.points=spectral.get();
-    scene.spectrum.material_knots=material_knots.get();scene.spectrum.source_knots=source_knots.get();
+    storage.film.clear();
+    auto scene=storage.view(host);
     const int total_packets=gpu::packet_count(config.spp,scene.settings.mode);
     const int packets_per_batch=scene.settings.mode==gpu::RenderMode::Beauty ? config.gpu_batch_spp/8 : config.gpu_batch_spp;
-    const auto blocks=static_cast<unsigned>((pixels+transport_block_size-1)/transport_block_size);
     int reported=-1;
     for(int first=0;first<total_packets;first+=packets_per_batch) {
         const int count=std::min(packets_per_batch,total_packets-first);
-        hipLaunchKernelGGL(HIP_KERNEL_NAME(transport_kernel<Real>),dim3(blocks),dim3(transport_block_size),0,0,
-                          scene,film.get(),pixels,first,count,index_map.get());
-        hip_check(hipGetLastError(),"HIP transport kernel launch");
+        storage.launch(scene,pixels,first,count,index_map.get(),gpu::SoftwareTraversal{});
         // Surface all asynchronous execution failures at the batch that caused
         // them; never reinterpret an error as successful fallback rendering.
         hip_check(hipDeviceSynchronize(),"HIP transport kernel execution");
@@ -156,7 +190,7 @@ std::vector<gpu::PixelAccum> trace_pixels(const gpu::HostScene<Real>& host,const
         }
     }
     std::vector<gpu::PixelAccum> accum(pixels);
-    film.download(accum.data());
+    storage.film.download(accum.data());
     return accum;
 }
 
@@ -219,5 +253,9 @@ RenderResult render_hip(const Mesh& mesh,const Material& material,const RenderCo
     if(config.precision=="double") return render_on_device<double>(mesh,material,config,device,progress);
     return render_on_device<float>(mesh,material,config,device,progress);
 }
+
+#ifdef GEMTRACE_HIPRT_BENCH
+#include "hip_film.inl"
+#endif
 
 } // namespace gemtrace

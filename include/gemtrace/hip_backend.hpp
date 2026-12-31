@@ -23,4 +23,9 @@ std::vector<HipDeviceInfo> hip_devices();
 RenderResult render_hip(const Mesh&, const Material&, const RenderConfig&,
                        const std::function<void(int)>& progress={});
 
+#ifdef GEMTRACE_HIPRT_BENCH
+void benchmark_hip_film(const Mesh&,const Material&,const RenderConfig&,const std::string& schedule,
+                        const std::string& output,const std::string& traversal,int warmup);
+#endif
+
 } // namespace gemtrace

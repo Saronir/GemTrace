@@ -53,8 +53,10 @@ class Plan:
     end: float = 7.75
 
     def __post_init__(self):
-        if self.fps not in (24, 30, 60) or not 1 <= self.seconds <= 120:
-            raise ValueError("Choose 24, 30 or 60 fps and 1..120 whole seconds")
+        if self.fps not in (24, 25, 30, 50, 60) or not 1 <= self.seconds <= 120:
+            raise ValueError("Choose 24, 25, 30, 50 or 60 fps and 1..120 whole seconds")
+        if self.frames % 2:
+            raise ValueError("Choose an even number of frames for a symmetric loop")
         if self.side % 2 or not 16 <= self.side <= 4096:
             raise ValueError("Use an even side from 16 to 4096 pixels")
         if not (

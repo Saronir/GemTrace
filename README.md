@@ -2,6 +2,11 @@
 
 **A C++20 spectral path tracer for gemstone materials and faceted geometry.**
 
+**Performance experiment on `perf/hiprt-film`** · [Benchmark rocking GIFs on the RX 9070](docs/hiprt-film.md)
+using software HIP and hardware-assisted HIP RT in one executable. Both paths
+reuse the scene across exposures. The experiment is opt-in and awaits hardware
+timings and optical validation.
+
 Version **0.30.0** traces visible wavelengths through a polished gemstone,
 including dispersion, full Stokes polarization, Fresnel reflection, total
 internal reflection with phase shifts, and distance-dependent absorption.

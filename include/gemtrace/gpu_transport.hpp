@@ -195,9 +195,20 @@ GPU_HD bool resolve_critical(Vec3<Real> incident,Vec3<Real> normal,Real cosine,
     return true;
 }
 
-template<class Real>
+// Static dispatch keeps the ordinary HIP and portable builds SDK-independent.
+// Only the nearest triangle query changes in the experimental HIP RT kernel.
+struct SoftwareTraversal {
+    template<class Real>
+    GPU_HD bool operator()(const Ray<Real>& ray,const SceneView<Real>& scene,Hit<Real>& hit) const {
+        return intersect(ray,scene.nodes,scene.node_count,scene.triangles,
+                         scene.settings.epsilon*Real(.1),gpu::infinity<Real>(),hit);
+    }
+};
+
+template<class Real,class Traversal=SoftwareTraversal>
 GPU_HD PathResult<Real> trace(Ray<Real> ray,const SceneView<Real>& scene,
-                             const SpectralPoint<Real>& spectral,Rng& rng,PathStats& stats) {
+                             const SpectralPoint<Real>& spectral,Rng& rng,PathStats& stats,
+                             Traversal closest={}) {
     const auto& c=scene.settings;
     PathResult<Real> result;
     Real throughput=1,eta_scale=1;
@@ -209,7 +220,7 @@ GPU_HD PathResult<Real> trace(Ray<Real> ray,const SceneView<Real>& scene,
     }
     for(int depth=0;depth<c.max_depth;++depth) {
         Hit<Real> hit;
-        if(!intersect(ray,scene.nodes,scene.node_count,scene.triangles,c.epsilon*Real(.1),gpu::infinity<Real>(),hit)) {
+        if(!closest(ray,scene,hit)) {
             if(inside) { ++stats.medium_errors;return result; }
             ++stats.escaped;
             const auto light=environment_response(response,scene,ray.direction,throughput);
@@ -308,9 +319,9 @@ GPU_HD inline int packet_count(int spp,RenderMode mode) {
     return mode==RenderMode::Beauty ? (spp+7)/8 : spp;
 }
 
-template<class Real>
+template<class Real,class Traversal=SoftwareTraversal>
 GPU_HD void accumulate_packets(const SceneView<Real>& scene,std::size_t pixel_index,
-                                int first_packet,int count,PixelAccum& accum) {
+                                int first_packet,int count,PixelAccum& accum,Traversal closest={}) {
     if(accum.error) return;
     const auto& c=scene.settings;
     const int x=static_cast<int>(pixel_index%static_cast<std::size_t>(c.width));
@@ -335,7 +346,7 @@ GPU_HD void accumulate_packets(const SceneView<Real>& scene,std::size_t pixel_in
             ++accum.stats.paths;
             if(c.mode==RenderMode::Normals) {
                 Hit<Real> hit;
-                if(intersect(ray,scene.nodes,scene.node_count,scene.triangles,c.epsilon*Real(.1),gpu::infinity<Real>(),hit)) {
+                if(closest(ray,scene,hit)) {
                     ++accum.stats.primary_hits; ++accum.stats.surface_hits;
                     accum.sum+=Vec3<double>{static_cast<double>(hit.outward_normal.x)+1,
                         static_cast<double>(hit.outward_normal.y)+1,static_cast<double>(hit.outward_normal.z)+1}*.5;
@@ -349,7 +360,7 @@ GPU_HD void accumulate_packets(const SceneView<Real>& scene,std::size_t pixel_in
                 accum.error=2; return;
             }
             const auto previous_errors=accum.stats.medium_errors;
-            const auto p=trace(ray,scene,spectral,path_rng,accum.stats);
+            const auto p=trace(ray,scene,spectral,path_rng,accum.stats,closest);
             if(!previous_errors && accum.stats.medium_errors)
                 accum.first_medium_sample=static_cast<std::uint32_t>(base+lane);
             if(!gpu::finite(p.stokes)) { accum.error=1;return; }
@@ -421,6 +432,13 @@ template<class Real> struct HostScene {
     SpectralView<Real> spectrum;
     TransportSettings<Real> settings;
 
+    static Real checked_scalar(double value,const char* label) {
+        const auto result=static_cast<Real>(value);
+        if(!std::isfinite(value) || !std::isfinite(static_cast<double>(result)))
+            throw std::invalid_argument(std::string(label)+" cannot be represented at the selected GPU precision; try --precision double");
+        return result;
+    }
+
     HostScene(const Mesh& mesh,const Material& material,const RenderConfig& c) {
         static_assert(std::is_same_v<Real,float> || std::is_same_v<Real,double>);
         validate_render_config(c);
@@ -457,12 +475,6 @@ template<class Real> struct HostScene {
             for(const auto& knot:source.samples) source_knots.push_back({knot.wavelength_nm,knot.relative_power});
         } else if(source.model==IlluminantModel::Blackbody) spectrum.source_mode=SourceMode::Blackbody;
         else if(source.model==IlluminantModel::SyntheticOffice) spectrum.source_mode=SourceMode::Office;
-        const auto checked_scalar=[](double value,const char* label) {
-            const auto result=static_cast<Real>(value);
-            if(!std::isfinite(value) || !std::isfinite(static_cast<double>(result)))
-                throw std::invalid_argument(std::string(label)+" cannot be represented at the selected GPU precision; try --precision double");
-            return result;
-        };
         for(int i=0;i<=400;++i) {
             const double wavelength=380.0+i;
             const double n=spectrum.n_reference+c.dispersion_scale*(material.ior(wavelength)-spectrum.n_reference);
@@ -501,6 +513,14 @@ template<class Real> struct HostScene {
         settings.epsilon=checked_scalar(offset,"Ray offset");
         build_bvh(mesh,coordinate_scale);
 
+        set_camera(mesh,c);
+        environment=lighting::convert<Real>(make_lighting(c));
+        source_polarizer=lighting::convert<Real>(make_source_polarizer(c));
+    }
+
+    // Reuse the uploaded geometry and spectrum while rocking a fixed scene.
+    void set_camera(const Mesh& mesh,const RenderConfig& c) {
+        const auto bb=gemtrace::bounds(mesh);
         const auto center=(bb.lo+bb.hi)*.5;
         const double yaw=gemtrace::radians(c.yaw_deg),elevation=gemtrace::radians(c.elevation_deg);
         const gemtrace::Vec3 out{std::cos(elevation)*std::sin(yaw),std::sin(elevation),std::cos(elevation)*std::cos(yaw)};
@@ -514,8 +534,6 @@ template<class Real> struct HostScene {
         camera={convert<Real>(center+out*gemtrace::orbit_distance(distance,c)),convert<Real>(forward),convert<Real>(right),convert<Real>(up),
                 checked_scalar(tan_half,"Camera field of view"),checked_scalar(aspect,"Camera aspect ratio")};
         if(!gpu::finite(camera.eye)) throw std::invalid_argument("Camera position cannot be represented at the selected GPU precision");
-        environment=lighting::convert<Real>(make_lighting(c));
-        source_polarizer=lighting::convert<Real>(make_source_polarizer(c));
     }
 
     SceneView<Real> view() const {

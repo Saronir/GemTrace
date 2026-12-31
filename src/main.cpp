@@ -46,6 +46,9 @@ struct Args {
         if(command=="render"||command=="analyze")
             allowed.insert({"packet-size","pixel-sampler","wave-sampler","box-width","box-height","box-power","box-balance","roulette"});
         if(command=="render") allowed.insert({"zoning","silk","camera-distance","shutter-elevations"});
+#ifdef GEMTRACE_HIPRT_BENCH
+        if(command=="render") allowed.insert({"hip-film","traversal","warmup"});
+#endif
         if(command=="render"||command=="analyze"||command=="optimize")
             allowed.insert("pleochroism");
         if(command=="direction") allowed={"cut","material","diameter","table","crown","pavilion",
@@ -209,6 +212,9 @@ std::vector<double> shutter_elevations(const Args& a) {
     return angles;
 }
 void help() {
+#ifdef GEMTRACE_HIPRT_BENCH
+    std::cout<<"Experimental HIP RT build: render --hip-film ANGLES --traversal software|hiprt --warmup N --output NEW_DIR\n";
+#endif
     std::cout<<R"(GemTrace 0.30.0 — polarized spectral gemstone path tracer (C++20 + optional HIP)
 
 Usage:
@@ -869,6 +875,9 @@ int main(int argc,char** argv) {
             std::string error;
             if(compiled) try {devices=gt::hip_devices();} catch(const std::exception& e) {error=e.what();}
             std::cout<<"CPU reference: available (double precision)\nHIP backend: "<<(compiled?"compiled":"not compiled")<<'\n';
+#ifdef GEMTRACE_HIPRT_BENCH
+            std::cout<<"Experimental HIP RT film benchmark: gfx1201 / RT IP 3.1\n";
+#endif
             if(!error.empty()) std::cout<<"HIP runtime: "<<error<<'\n';
             if(compiled&&devices.empty()&&error.empty())std::cout<<"No HIP devices detected\n";
             for(const auto& d:devices)std::cout<<"  ["<<d.id<<"] "<<d.name<<" | "<<d.architecture<<" | "
@@ -878,6 +887,9 @@ int main(int argc,char** argv) {
                 const std::filesystem::path path=a.text("output","");parent(path);
                 std::ofstream out(path);
                 out<<"{\n  \"version\": \"0.30.0\",\n  \"cpu_available\": true,\n  \"sapphire_art\": true,\n  \"hip_compiled\": "<<(compiled?"true":"false")
+#ifdef GEMTRACE_HIPRT_BENCH
+                   <<",\n  \"hiprt_film\": 1"
+#endif
                    <<",\n  \"hip_runtime_error\": "<<quote(error)<<",\n  \"devices\": [";
                 for(std::size_t i=0;i<devices.size();++i) {
                     const auto& d=devices[i];
@@ -1145,6 +1157,15 @@ int main(int argc,char** argv) {
             return 0;
         }
         const auto config=render_config(a,material.is_pleochroic());
+#ifdef GEMTRACE_HIPRT_BENCH
+        if(a.has("hip-film")||a.has("traversal")||a.has("warmup")) {
+            if(!a.has("hip-film")||!a.has("traversal")||!a.has("output")||a.has("shutter-elevations")||a.linear)
+                throw std::invalid_argument("Use --hip-film FILE --traversal software|hiprt --output NEW_DIR");
+            gt::benchmark_hip_film(mesh,material,config,a.text("hip-film",""),a.text("output",""),
+                                   a.text("traversal",""),a.integer("warmup",2));
+            return 0;
+        }
+#endif
         const std::filesystem::path output=a.text("output","renders/stone.png");
         if(output.extension()!=".png")throw std::invalid_argument("--output must end in .png for rendering");
         // Validate/create destination before doing an expensive render.

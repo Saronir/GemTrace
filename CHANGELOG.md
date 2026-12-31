@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased · HIP RT performance experiment
+
+- Added an isolated [RX 9070 GIF benchmark](docs/hiprt-film.md) with a pinned HIP RT build, a persistent scene and selectable software or hardware-assisted closest-hit traversal. The default CPU, HIP and viewer workflows keep their existing backends.
+- Added paired trials for the frozen N2 and Steep cuts, exact 25 and 50 fps GIF schedules, GPU and wall clocks, double-replay accounting and a portable timing archive. The provisional speed target selects cases for a later optical study. No hardware speedup or optical equivalence has been established.
+
 ## 0.30.0 — 2026-12-30 · Rocking films
 
 - Added [offline video rendering](docs/films.md) for the frozen N2 and Steep old European cuts under studio and stripbox illumination. The default eight-second, 60 fps loop uses 241 traced exposures per clip and a time-reversed return sweep. 30 and 24 fps are also supported.
