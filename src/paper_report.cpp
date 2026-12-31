@@ -56,7 +56,7 @@ void paper_study(const std::string& output,const std::string& profile,const std:
     const double actual_star=profile=="native"?
         (std::max(t+.48*(1-t),t/mid+.035*(1-t))-t*mid)/(1-t*mid):star;
     std::ostringstream out;
-    out<<std::setprecision(15)<<"{\n  \"version\": \"0.29.0\", \"cut\": \""<<cut
+    out<<std::setprecision(15)<<"{\n  \"version\": \"0.30.0\", \"cut\": \""<<cut
        <<"\", \"material\": \"diamond\", \"profile\": \""<<profile<<"\", \"method\": \""<<method
        <<"\",\n  \"geometry\": {\"diameter\": "<<p.diameter_mm<<", \"table\": "<<t<<", \"crown\": "<<p.crown_angle_deg
        <<", \"pavilion\": "<<p.pavilion_angle_deg<<", \"star\": "<<actual_star<<", \"lower_half\": "<<*p.lower_half_ratio

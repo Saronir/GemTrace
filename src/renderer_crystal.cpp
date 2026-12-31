@@ -30,7 +30,7 @@ struct CrystalCamera {
             const auto p=v-center;
             distance=std::max(distance,dot(p,out)+1.14*std::max(std::abs(dot(p,right))/(tan_half*aspect),std::abs(dot(p,up))/tan_half));
         }
-        eye=center+out*distance;
+        eye=center+out*orbit_distance(distance,c);
     }
     Ray ray(double x,double y,const RenderConfig& c) const {
         return {eye,normalize(forward+right*((2*x/c.width-1)*aspect*tan_half)+up*((1-2*y/c.height)*tan_half))};

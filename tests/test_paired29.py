@@ -16,7 +16,7 @@ from tools.research.firelab.protocol import ROOT, encode
 
 class PairedProtocol(unittest.TestCase):
     def test_registered_profiles(self):
-        self.assertEqual(VERSION, "0.29.0")
+        self.assertEqual(VERSION, "0.30.0")
         self.assertEqual(protocol.ANCHORS, {"oec-n2": N2, "oec-steep": STEEP})
         goals = {
             "smoke": (468, 10119168),
@@ -49,7 +49,7 @@ class PairedProtocol(unittest.TestCase):
         self.assertEqual(len(set(names)), len(names))
         d = view.current(sample="smoke")
         self.assertEqual(d["status"], "complete")
-        self.assertEqual(d["protocol"]["version"], VERSION)
+        self.assertEqual(d["protocol"]["version"], "0.29.0")  # Archived smoke example.
         self.assertEqual(d["counts"]["arcs"], 444)
         self.assertTrue(d["counts"]["max_fire_error"] < 1e-12)
         self.assertEqual(set(d["protocol"]["anchors"]), set(protocol.ANCHORS))
@@ -73,7 +73,7 @@ class PairedProtocol(unittest.TestCase):
 
     def test_previous_bench_report_is_readable(self):
         from tools import camera
-        for v in ("0.28.0", VERSION):
+        for v in ("0.28.0", "0.29.0", VERSION):
             self.assertIn(v, camera.document(json.dumps({"version": v})))
 
     def test_live_source_is_scoped(self):

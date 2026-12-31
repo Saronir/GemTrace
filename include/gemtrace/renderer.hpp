@@ -48,6 +48,8 @@ struct RenderConfig {
     // Experimental CPU continuation rule. Influence collects per-pixel
     // diagnostics without modifying the ordinary image or random stream.
     bool keep_tir=false, influence=false;
+    // Zero retains the per-pose auto-fit. A positive value fixes the orbit radius.
+    double camera_distance_mm=0;
 };
 struct RenderStats {
     std::uint64_t paths=0, primary_hits=0, surface_hits=0, tir_events=0;
@@ -82,6 +84,10 @@ struct RenderResult {
 };
 Illuminant illuminant_for_config(const RenderConfig&);
 void validate_render_config(const RenderConfig&);
+double orbit_distance(double auto_fit,const RenderConfig&);
+RenderResult render_exposure(const Mesh&,const Material&,const RenderConfig&,
+                             const std::vector<double>& elevations,
+                             const std::function<void(int)>& progress={});
 // Each sample is a single-wavelength path. Groups of up to eight correlated
 // paths share random numbers to reduce chromatic noise; wavelengths are
 // stratified. Each pixel's RNG is independent of worker scheduling.

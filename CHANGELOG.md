@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.30.0 — 2026-12-30 · Rocking films
+
+- Added [offline video rendering](docs/films.md) for the frozen N2 and Steep old European cuts under studio and stripbox illumination. The default eight-second, 60 fps loop uses 241 traced exposures per clip and a time-reversed return sweep. 30 and 24 fps are also supported.
+- Added fixed-radius orbits and native shutter integration with `--camera-distance` and `--shutter-elevations`. Each time sample receives whole wavelength packets. Linear RGB is averaged before tone mapping.
+- Added `tools/film.py` for estimating work, timing a cached pilot, running in the background, pausing, resuming and checking frame hashes and MP4 timing. Each comparison uses the source PNGs directly.
+- Added the Films viewer, local playback with range requests, a progress display and a terminal command builder. The viewer can close without stopping a detached worker.
+- Added `tools/archive_versions.py` for previewing, moving and restoring eligible old release folders. Kept historical study outputs and the original roadmap.
+- Recorded the [release checks and limitations](docs/validation-v0.30.0.md). The movie is a display output. Quantitative flash measurements continue to use the linear detector workflow.
+
 ## 0.29.0 — 2026-12-30 · Frozen N2 comparison
 
 - Added a [four-study protocol](docs/paired29.md) for original N2 and Steep. The paired suite freezes nominal dimensions and keeps the earlier optimizer available separately.

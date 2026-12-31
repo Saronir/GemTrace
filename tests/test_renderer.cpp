@@ -60,6 +60,40 @@ int main() {
         config.max_depth=128;config.light="uniform";
         config.yaw_deg=27;config.elevation_deg=47;
         auto clear=make_material("diamond");
+        // The exposure must equal the arithmetic mean in linear RGB, including
+        // negative out-of-gamut values, before the display tone curve.
+        auto movie=config;
+        movie.width=12; movie.height=10; movie.spp=32;
+        movie.camera_distance_mm=12;
+        const auto exposed=render_exposure(mesh,clear,movie,{42.,53.});
+        auto sub=movie;
+        sub.spp=16;sub.elevation_deg=42;
+        const auto first=render(mesh,clear,sub);
+        sub.elevation_deg=53;sub.seed+=0x9e3779b97f4a7c15ULL;
+        const auto second=render(mesh,clear,sub);
+        require(!bitwise_equal(first,second),"Shutter poses should differ");
+        for(std::size_t i=0;i<exposed.linear_rgb.size();++i)
+            require(length(exposed.linear_rgb[i]-(first.linear_rgb[i]+second.linear_rgb[i])*.5)<1e-14,
+                    "Shutter did not integrate linear RGB");
+        require(exposed.stats.paths==12*10*32 &&
+                exposed.stats.surface_hits==first.stats.surface_hits+second.stats.surface_hits,
+                "Shutter path accounting");
+        check_termination_accounting(exposed);
+        movie.threads=2;
+        require(bitwise_equal(exposed,render_exposure(mesh,clear,movie,{42.,53.})),
+                "Shutter depends on thread scheduling");
+        for(const auto& poses:std::vector<std::vector<double>>{{},{0,40,0},{90},{47,92}}) {
+            bool failed=false;
+            try { (void)render_exposure(mesh,clear,movie,poses); }
+            catch(const std::invalid_argument&) { failed=true; }
+            require(failed,"Accepted an invalid shutter schedule");
+        }
+        movie.camera_distance_mm=.1;
+        bool clipped=false;
+        try { (void)render(mesh,clear,movie); }
+        catch(const std::invalid_argument&) { clipped=true; }
+        require(clipped,"Allowed an orbit inside the gem");
+        std::cout<<"PASS linear shutter, fixed orbit and temporal path counts\n";
         const auto furnace=render(mesh,clear,config);
         check_termination_accounting(furnace);
         require(furnace.stats.primary_hits>furnace.stats.paths/3,"Furnace test did not illuminate enough of the solid");

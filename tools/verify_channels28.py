@@ -36,8 +36,8 @@ def main():
     else:
         check(
             subprocess.check_output([binary, "--version"], text=True).strip()
-            == "GemTrace 0.29.0",
-            "Rebuild GemTrace 0.29.0",
+            == "GemTrace 0.30.0",
+            "Rebuild GemTrace 0.30.0",
         )
         m = protocol.manifest("pilot", 2801, digest(binary.read_bytes()))
         root.mkdir(parents=True, exist_ok=True)

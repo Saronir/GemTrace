@@ -511,7 +511,7 @@ template<class Real> struct HostScene {
             const auto p=vertex-center;
             distance=std::max(distance,gemtrace::dot(p,out)+1.14*std::max(std::abs(gemtrace::dot(p,right))/(tan_half*aspect),std::abs(gemtrace::dot(p,up))/tan_half));
         }
-        camera={convert<Real>(center+out*distance),convert<Real>(forward),convert<Real>(right),convert<Real>(up),
+        camera={convert<Real>(center+out*gemtrace::orbit_distance(distance,c)),convert<Real>(forward),convert<Real>(right),convert<Real>(up),
                 checked_scalar(tan_half,"Camera field of view"),checked_scalar(aspect,"Camera aspect ratio")};
         if(!gpu::finite(camera.eye)) throw std::invalid_argument("Camera position cannot be represented at the selected GPU precision");
         environment=lighting::convert<Real>(make_lighting(c));

@@ -1,4 +1,4 @@
-"""Run GemTrace 0.29.0 validation studies and replay the retained data."""
+"""Run GemTrace 0.30.0 validation studies and replay the retained data."""
 
 import argparse
 import json
@@ -102,7 +102,7 @@ def cli():
         saved = json.loads((root / "manifest.json").read_bytes())
         check(
             saved["schema"] == SCHEMA and saved["physical"]["recordings"] == inputs,
-            "For replay use the same measurement directory and v0.29.0 study",
+            "For replay use the same measurement directory and v0.30.0 study",
         )
         a.profile = saved["profile"]
     m = manifest(

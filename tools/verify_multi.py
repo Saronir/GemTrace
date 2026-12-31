@@ -29,7 +29,7 @@ def close(x, y):
 
 def read(k):
     j = json.loads((root / (k + ".json")).read_text())
-    assert j["version"] == "0.29.0"
+    assert j["version"] == "0.30.0"
     return j
 
 

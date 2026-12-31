@@ -51,7 +51,7 @@ def trace(binary, path, geometry, *, size=96, grid=3, hood=15, nm=550, threads=2
     report = json.loads(path.read_text())
     cam = report["literature"]["camera"]
     if (
-        report["version"] != "0.29.0"
+        report["version"] != "0.30.0"
         or report["literature"]["width"] != size
         or report["method"] != "camera"
         or report["profile"] != "gia"
@@ -120,7 +120,7 @@ def live(binary, data):
             return {"camera": cam, "pixels": rows, "width": 96, "stone": key, "geometry": geometry}
     except (OSError, subprocess.SubprocessError, KeyError) as exc:
         raise ValueError(
-            "Check that the facets fit without overlap and the executable is v0.29.0."
+            "Check that the facets fit without overlap and the executable is v0.30.0."
         ) from exc
     finally:
         LIMIT.release()
@@ -130,7 +130,7 @@ def document(data=None, token=""):
     """Same self-contained interface on disk and in the live viewer."""
     if data is None:
         data = (ROOT / "bench.json").read_text(encoding="utf-8")
-    if json.loads(data)["version"] not in ("0.22.0", "0.23.0", "0.24.0", "0.25.0", "0.26.0", "0.27.0", "0.28.0", "0.29.0"):
-        raise ValueError("Rebuild the v0.29.0 experiment report")
+    if json.loads(data)["version"] not in ("0.22.0", "0.23.0", "0.24.0", "0.25.0", "0.26.0", "0.27.0", "0.28.0", "0.29.0", "0.30.0"):
+        raise ValueError("Rebuild the v0.30.0 experiment report")
     template = (ROOT.parent / "experiments.html").read_text(encoding="utf-8")
     return template.replace("__GEMTRACE_TOKEN__", token).replace("__BENCH__", data.replace("<", "\\u003c"))

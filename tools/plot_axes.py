@@ -29,7 +29,7 @@ def plot(folder, output):
     def panel(x, y, w, h):
         return fig.add_axes([x / 1200, 1 - (y + h) / 854, w / 1200, h / 854], facecolor=bg)
 
-    label(42, 34, "GEMTRACE     /     0.29.0", 10, "#c3da95", weight="bold")
+    label(42, 34, "GEMTRACE     /     0.30.0", 10, "#c3da95", weight="bold")
     label(42, 78, "How crystal orientation changes colour", 24, weight="bold")
     label(42, 117, "The cut, camera, light and analyzer stay fixed as the crystal axis rotates.", 12, muted)
     line(145)

@@ -239,6 +239,8 @@ void validate_render_config(const RenderConfig& c) {
         throw std::invalid_argument("Research sampling requires CPU double, scalar-index beauty and whole packets");
     if(c.pixel_sampler!="iid"&&!std::has_single_bit(unsigned(c.spp/c.packet_size)))
         throw std::invalid_argument("Spatial designs require a power-of-two camera count");
+    if(!std::isfinite(c.camera_distance_mm)||c.camera_distance_mm<0||c.camera_distance_mm>1e6)
+        throw std::invalid_argument("Invalid camera distance in mm");
     if(c.width<1||c.height<1||c.width>8192||c.height>8192||c.spp<1||c.spp>1048576||
        c.max_depth<2||c.max_depth>4096||c.threads<0||c.threads>1024 ||
        !std::isfinite(c.absorption_scale)||c.absorption_scale<0 ||
@@ -447,5 +449,63 @@ RenderResult render_cpu(const Mesh& mesh,const Material& material,const RenderCo
     result.stats.seconds=std::chrono::duration<double>(std::chrono::steady_clock::now()-begin).count();
     result.stats.threads=thread_count;
     return result;
+}
+
+double orbit_distance(double auto_fit,const RenderConfig& c) {
+    if(c.camera_distance_mm==0) return auto_fit;
+    if(c.camera_distance_mm<auto_fit)
+        throw std::invalid_argument("Camera distance is too short for the auto-fit safety margin");
+    return c.camera_distance_mm;
+}
+
+// A midpoint exposure is a linear combination of scene radiances. Each time
+// sample gets complete wavelength packets and a separate independent stream.
+// The same seed schedule at every pose reduces temporal Monte Carlo flicker.
+RenderResult render_exposure(const Mesh& mesh,const Material& material,const RenderConfig& c,
+                             const std::vector<double>& elevations,
+                             const std::function<void(int)>& progress) {
+    validate_render_config(c);
+    if(elevations.empty() || elevations.size()>64 || c.mode!="beauty" ||
+       c.influence || c.fluorescence.enabled() || c.wavelength_seed)
+        throw std::invalid_argument("Exposure requires 1..64 elevations and passive beauty transport");
+    const int count=static_cast<int>(elevations.size());
+    if(c.spp%(count*c.packet_size))
+        throw std::invalid_argument("Each shutter sample must receive whole wavelength packets");
+    auto part=c;
+    part.spp/=count;
+    for(double angle:elevations) {
+        part.elevation_deg=angle;
+        validate_render_config(part);
+        // Validate the full shutter before tracing its first sample.
+        if(c.camera_distance_mm>0) (void)detail::Camera(mesh,part);
+    }
+    RenderResult sum;
+    for(int i=0;i<count;++i) {
+        part.elevation_deg=elevations[i];
+        part.seed=c.seed+0x9e3779b97f4a7c15ULL*std::uint64_t(i);
+        auto r=render(mesh,material,part,[&](int p){
+            if(progress) progress((100*i+p)/count);
+        });
+        if(r.stats.medium_errors)
+            throw std::runtime_error("Geometry/medium consistency failure in shutter sample "+std::to_string(i));
+        if(i==0) {
+            sum=std::move(r);
+            continue;
+        }
+        if(r.backend!=sum.backend||r.precision!=sum.precision||r.device_id!=sum.device_id)
+            throw std::runtime_error("Backend changed during shutter integration");
+        for(std::size_t j=0;j<sum.linear_rgb.size();++j)
+            sum.linear_rgb[j]+=r.linear_rgb[j];
+        auto& s=sum.stats;
+        add_stats(s,r.stats);
+        s.seconds+=r.stats.seconds;
+        s.float_medium_errors+=r.stats.float_medium_errors;
+        s.replayed_pixels+=r.stats.replayed_pixels;
+        s.crystal_ordinary_segments+=r.stats.crystal_ordinary_segments;
+        s.crystal_extraordinary_segments+=r.stats.crystal_extraordinary_segments;
+        s.crystal_mode_conversions+=r.stats.crystal_mode_conversions;
+    }
+    for(auto& v:sum.linear_rgb) v=v/double(count);
+    return sum;
 }
 } // namespace gemtrace

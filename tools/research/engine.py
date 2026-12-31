@@ -10,7 +10,7 @@ from statistics import mean
 
 from .design import NAMES, manufacture, utility
 
-VERSION = "0.29.0"
+VERSION = "0.30.0"
 
 
 # Archive lineage for CPU scene reports whose numeric layout has stayed compatible.

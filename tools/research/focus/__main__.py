@@ -1,4 +1,4 @@
-"""Run GemTrace 0.29.0 focus studies and replay the retained data."""
+"""Run GemTrace 0.30.0 focus studies and replay the retained data."""
 
 import argparse
 import json
@@ -79,7 +79,7 @@ def cli():
         saved = json.loads((root / "manifest.json").read_bytes())
         check(
             saved["schema"] == SCHEMA,
-            "For replay use a v0.29.0 focus study",
+            "For replay use a v0.30.0 focus study",
         )
         a.profile = saved["profile"]
     m = manifest(a.profile, saved["master"] if a.action == "verify" else a.seed, fp)

@@ -39,7 +39,7 @@ def check(report):
         if not math.isclose(a, b, abs_tol=1e-10):
             raise ValueError(f"Energy or area closure failed ({a} vs {b})")
 
-    if report["version"] != "0.29.0":
+    if report["version"] != "0.30.0":
         raise ValueError("Rebuild GemTrace before running this study")
     data = report["literature"]
     if "gia1998" in data:
@@ -204,8 +204,8 @@ def main():
         r = json.loads((args.study/(k+"-local.json")).read_text())
         opt = r["optimization"]
         best = next(row for row in opt["candidates"] if row["id"] == opt["winner_id"])
-        if r["version"] != "0.29.0" or r["material"] != "diamond" or opt["objective"] not in ("fire", "multi"):
-            raise ValueError("Expected fresh v0.29.0 matched optimization reports")
+        if r["version"] != "0.30.0" or r["material"] != "diamond" or opt["objective"] not in ("fire", "multi"):
+            raise ValueError("Expected fresh v0.30.0 matched optimization reports")
         params = {field: best[field] for field in ("table", "crown", "pavilion", "culet", "lower_half")}
         return dict(params, cut=r["cut"], diameter=r["cut_parameters"]["diameter_mm"],
                     girdle=r["cut_parameters"]["girdle_ratio"])
@@ -246,7 +246,7 @@ def main():
                 subprocess.run(command, stdout=subprocess.DEVNULL, check=True)
                 r = json.loads(path.read_text())
                 m = r["performance"]
-                if r["version"] != "0.29.0" or m["depth_terminated"] or len(m["rocking"]["panes"]) != 42:
+                if r["version"] != "0.30.0" or m["depth_terminated"] or len(m["rocking"]["panes"]) != 42:
                     raise ValueError("Incomplete ablation")
                 sweep.append(dict(name=name, lower_half=length, fire=m["fire"], motion=m["rocking"]["motion"],
                                   light_return=m["return"], extinction=m["extinction"],

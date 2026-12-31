@@ -17,7 +17,7 @@ struct Camera {
             const Vec3 p=v-center;
             distance=std::max(distance,dot(p,out)+1.14*std::max(std::abs(dot(p,right))/(tan_half*aspect),std::abs(dot(p,up))/tan_half));
         }
-        eye=center+out*distance;
+        eye=center+out*orbit_distance(distance,c);
     }
     Ray ray(double x,double y,int width,int height) const {
         return {eye,normalize(forward+right*((2*x/width-1)*aspect*tan_half)+up*((1-2*y/height)*tan_half))};

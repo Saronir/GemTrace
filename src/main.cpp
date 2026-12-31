@@ -45,7 +45,7 @@ struct Args {
         if(command=="spectrum") allowed.insert("wavelengths");
         if(command=="render"||command=="analyze")
             allowed.insert({"packet-size","pixel-sampler","wave-sampler","box-width","box-height","box-power","box-balance","roulette"});
-        if(command=="render") allowed.insert({"zoning","silk"});
+        if(command=="render") allowed.insert({"zoning","silk","camera-distance","shutter-elevations"});
         if(command=="render"||command=="analyze"||command=="optimize")
             allowed.insert("pleochroism");
         if(command=="direction") allowed={"cut","material","diameter","table","crown","pavilion",
@@ -136,6 +136,7 @@ gt::RenderConfig render_config(const Args& a,bool polarized_material=false) {
     c.box_power=a.text("box-power","native");
     if(a.has("wavelength-seed"))c.wavelength_seed=a.seed("wavelength-seed");
     c.yaw_deg=a.number("yaw",c.yaw_deg);c.elevation_deg=a.number("elevation",c.elevation_deg);
+    c.camera_distance_mm=a.number("camera-distance",0);
     c.fov_deg=a.number("fov",c.fov_deg);c.exposure=a.number("exposure",c.exposure);
     if(std::abs(c.exposure)>32)throw std::invalid_argument("Exposure must be within +/-32 stops");
     c.absorption_scale=a.number("absorption-scale",c.absorption_scale);c.dispersion_scale=a.number("dispersion-scale",c.dispersion_scale);
@@ -190,11 +191,31 @@ gt::RenderConfig render_config(const Args& a,bool polarized_material=false) {
     c.gpu_batch_spp=a.integer("gpu-batch-spp",c.gpu_batch_spp);
     return c;
 }
+std::vector<double> shutter_elevations(const Args& a) {
+    std::vector<double> angles;
+    if(!a.has("shutter-elevations")) return angles;
+    const auto s=a.text("shutter-elevations","");
+    if(s.empty()||s.back()==',') throw std::invalid_argument("Empty shutter elevation");
+    std::istringstream stream(s);
+    for(std::string token;std::getline(stream,token,',');) {
+        std::size_t used=0;
+        double value;
+        try { value=std::stod(token,&used); }
+        catch(...) {throw std::invalid_argument("Invalid shutter elevation");}
+        if(used!=token.size()||!std::isfinite(value)||angles.size()==64)
+            throw std::invalid_argument("Use 1..64 finite shutter elevations");
+        angles.push_back(value);
+    }
+    return angles;
+}
 void help() {
-    std::cout<<R"(GemTrace 0.29.0 — polarized spectral gemstone path tracer (C++20 + optional HIP)
+    std::cout<<R"(GemTrace 0.30.0 — polarized spectral gemstone path tracer (C++20 + optional HIP)
 
 Usage:
   gemtrace render [options]        Render PNG plus a reproducibility JSON sidecar
+    --camera-distance MM           Lock orbit radius (0 auto-fits each view)
+    --shutter-elevations A,B,...   Integrate passive beauty in linear light, splitting total spp
+    For synchronized MP4 loops run python3 tools/film.py --help
   gemtrace analyze [options]       Measure spectral performance and angular return
     --wavelength-seed N            Isolate wavelength jitter on CPU double
     --signals on                   Save per-pane interior XYZ pairs to -signals.csv
@@ -671,7 +692,7 @@ void save_maps(const Args& a,const gt::Mesh& mesh,const gt::Material& material,c
 
     std::ofstream out(output);
     out<<std::setprecision(std::numeric_limits<double>::max_digits10)<<std::boolalpha;
-    out<<"{\n  \"version\": \"0.29.0\",\n";
+    out<<"{\n  \"version\": \"0.30.0\",\n";
     stone_fields(out,a,mesh,material,p);
     out<<"  \"maps\": {\"width\":"<<c.width<<",\"height\":"<<c.height
        <<",\"yaw\":"<<c.yaw_deg<<",\"elevation\":"<<c.elevation_deg<<",\"fov\":"<<c.fov_deg
@@ -694,7 +715,7 @@ void report_json(const std::filesystem::path& path,const Args& a,const gt::Mesh&
                  const gt::RenderResult& r,const std::string& fields={}) {
     const auto& s=r.stats;
     parent(path);std::ofstream out(path);out<<std::setprecision(12)<<std::boolalpha;
-    out<<"{\n  \"version\": \"0.29.0\",\n  \"units\": \"mm, nm, mm^-1\",\n";
+    out<<"{\n  \"version\": \"0.30.0\",\n  \"units\": \"mm, nm, mm^-1\",\n";
     out<<fields;
     if(!fields.empty())out<<std::setprecision(std::numeric_limits<double>::max_digits10);
     stone_fields(out,a,mesh,m,p);
@@ -726,6 +747,7 @@ void report_json(const std::filesystem::path& path,const Args& a,const gt::Mesh&
     out<<", \"packet_size\": "<<c.packet_size<<", \"pixel_sampler\": "<<quote(c.pixel_sampler)
        <<", \"wave_sampler\": "<<quote(c.wave_sampler)<<", \"box_power\": "<<quote(c.box_power)
        <<", \"box_width\": "<<c.box_width<<", \"box_height\": "<<c.box_height<<", \"box_balance\": "<<c.box_balance;
+    if(c.camera_distance_mm>0)out<<", \"camera_distance_mm\": "<<c.camera_distance_mm;
     if(c.light=="studio"||c.light=="stripboxes"||c.light=="soft-window") {
         const auto env=gt::make_lighting(c);
         double integral=0;
@@ -801,7 +823,7 @@ int main(int argc,char** argv) {
     try {
         if(argc<2||std::string(argv[1])=="--help"||std::string(argv[1])=="help") {help();return 0;}
         const std::string command=argv[1];
-        if(command=="--version") {std::cout<<"GemTrace 0.29.0\n";return 0;}
+        if(command=="--version") {std::cout<<"GemTrace 0.30.0\n";return 0;}
         if(command!="direction"&&command!="literature"&&command!="maps"&&command!="optimize"&&command!="analyze"&&command!="render"&&command!="inspect"&&command!="export"&&command!="spectrum"&&command!="materials"&&command!="illuminant"&&command!="illuminants"&&command!="devices")throw std::invalid_argument("Unknown command: "+command);
         if(argc==3&&std::string(argv[2])=="--help"){help();return 0;}
         const Args a(argc,argv,2);
@@ -855,7 +877,7 @@ int main(int argc,char** argv) {
             if(a.has("output")) {
                 const std::filesystem::path path=a.text("output","");parent(path);
                 std::ofstream out(path);
-                out<<"{\n  \"version\": \"0.29.0\",\n  \"cpu_available\": true,\n  \"sapphire_art\": true,\n  \"hip_compiled\": "<<(compiled?"true":"false")
+                out<<"{\n  \"version\": \"0.30.0\",\n  \"cpu_available\": true,\n  \"sapphire_art\": true,\n  \"hip_compiled\": "<<(compiled?"true":"false")
                    <<",\n  \"hip_runtime_error\": "<<quote(error)<<",\n  \"devices\": [";
                 for(std::size_t i=0;i<devices.size();++i) {
                     const auto& d=devices[i];
@@ -1128,10 +1150,20 @@ int main(int argc,char** argv) {
         // Validate/create destination before doing an expensive render.
         parent(output);
         std::cout<<"GemTrace: "<<mesh.name<<", "<<material.name<<", "<<config.width<<'x'<<config.height<<", "<<config.spp<<" spectral paths/pixel; backend="<<config.backend<<'\n'<<std::flush;
-        auto result=gt::render(mesh,material,config,[](int p){std::cout<<"progress="<<p<<'\n'<<std::flush;});
+        const auto angles=shutter_elevations(a);
+        const auto progress=[](int p){std::cout<<"progress="<<p<<'\n'<<std::flush;};
+        auto result=angles.empty() ? gt::render(mesh,material,config,progress)
+                                   : gt::render_exposure(mesh,material,config,angles,progress);
+        std::ostringstream exposure;
+        if(!angles.empty()) {
+            exposure<<std::setprecision(17)<<"  \"shutter\": {\"reduction\":\"linear-mean\",\"spp_each\":"
+                    <<config.spp/angles.size()<<",\"elevations_deg\":[";
+            for(std::size_t i=0;i<angles.size();++i) exposure<<(i?",":"")<<angles[i];
+            exposure<<"],\"seed_step\":11400714819323198485},\n";
+        }
         if(result.stats.medium_errors)throw std::runtime_error("Geometry/medium consistency failure: "+std::to_string(result.stats.medium_errors)+" paths; no image saved");
         gt::write_png(output.string(),result,config.exposure,config.mode=="beauty");
-        auto json=output;json.replace_extension(".json");report_json(json,a,mesh,material,parameters,config,result);
+        auto json=output;json.replace_extension(".json");report_json(json,a,mesh,material,parameters,config,result,exposure.str());
         if(a.linear) {auto pfm=output;pfm.replace_extension(".pfm");gt::write_pfm(pfm.string(),result);}
         std::cout<<std::fixed<<std::setprecision(3)<<"Saved "<<output.string()<<" in "<<result.stats.seconds<<" s using "<<result.backend<<" ("<<result.precision<<")";
         if(result.backend=="cpu") std::cout<<", "<<result.stats.threads<<" CPU threads";

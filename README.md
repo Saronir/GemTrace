@@ -2,7 +2,7 @@
 
 **A C++20 spectral path tracer for gemstone materials and faceted geometry.**
 
-Version **0.29.0** traces visible wavelengths through a polished gemstone,
+Version **0.30.0** traces visible wavelengths through a polished gemstone,
 including dispersion, full Stokes polarization, Fresnel reflection, total
 internal reflection with phase shifts, and distance-dependent absorption.
 Official CIE observer and D65/D50/A source tables support controlled colour
@@ -26,6 +26,20 @@ models, construction details, and validation results are documented separately.
 
 The figure is the retained **v0.2 CPU reference**; its provenance and source
 images are unchanged.
+
+## New in v0.30.0 · Rocking diamond films
+
+[Render and play the comparisons](docs/films.md) at 60 or 30 fps. Original N2 and Steep follow the same eight-second camera loop under studio and stripbox lighting. The default 60 fps job creates four 512 × 512 clips, two side-by-side pairs and a 1024 × 1024 grid. N2 is on the left and studio lighting is on top. Playback is offline. Each exposure integrates spectral ray paths before tone mapping.
+
+On Linux, install FFmpeg with libx264 and ffprobe. For a quick four-second preview, run the following from the checkout.
+
+```bash
+make -j"$(nproc)"
+python3 tools/film.py run --side 128 --seconds 4 --spp 32 --strata 4 --out results/film60-preview
+python3 tools/viewer.py --binary build/gemtrace --port 0 --preset films --film-results results/film60-preview
+```
+
+For the full set, use `python3 tools/film.py pilot --threads 12` to time and cache 12 frames, then `python3 tools/film.py launch --threads 12`. The detached job keeps running when the viewer closes. Follow it with `python3 tools/film.py status`. The [guide](docs/films.md) covers 30 fps, pausing, verification, HIP and reversible archiving of old release folders. See the [test record](docs/validation-v0.30.0.md) for validation scope.
 
 ## Frozen N2 comparison in v0.29.0
 

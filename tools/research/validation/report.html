@@ -9,7 +9,7 @@ __CSS__
 #extra h3{margin-top:18px}.chart{min-width:0}#notice{overflow-wrap:anywhere}
 </style></head>
 <body>
-<header><div><div class="row"><svg width="28" height="26" viewBox="0 0 40 40" fill="none" stroke="#82dfbd" stroke-width="1.7"><path d="M2 16 11 5h18l9 11-18 21zM2 16h36M11 5l9 32L29 5M13 16 20 5l7 11"/></svg><strong>GEMTRACE</strong><small>0.29.0 &nbsp; / &nbsp; Validation studies</small></div><a href="/" id="home" target="_blank" rel="noopener" hidden>Open renderer ↗</a></div></header>
+<header><div><div class="row"><svg width="28" height="26" viewBox="0 0 40 40" fill="none" stroke="#82dfbd" stroke-width="1.7"><path d="M2 16 11 5h18l9 11-18 21zM2 16h36M11 5l9 32L29 5M13 16 20 5l7 11"/></svg><strong>GEMTRACE</strong><small>0.30.0 &nbsp; / &nbsp; Validation studies</small></div><a href="/" id="home" target="_blank" rel="noopener" hidden>Open renderer ↗</a></div></header>
 <main>
 <div class="row"><h1>Optical validation</h1><div role="status" id="status">Loading</div></div>
 <div class="row"><p id="sub"></p><label id="source-wrap" hidden>Dataset<select id="source">
@@ -138,7 +138,7 @@ function renderTab(){
 function refresh(){
     const m=data.protocol,info=data.progress||data.counts||{}, real=m.physical?.recordings?.length||0;
     $("status").textContent=(data.example?"Saved example · ":"")+(info.phase||data.status);
-    $("sub").textContent="GemTrace "+(m.version||"0.29.0")+" · "+m.profile+" · CPU double precision";
+    $("sub").textContent="GemTrace "+(m.version||"0.30.0")+" · "+m.profile+" · CPU double precision";
     $("notice").textContent=m.profile==="p008"?"Full P008 numerical audit. Choose the four-study example or current run to inspect the other studies.":
         (m.profile==="smoke"?"Reduced smoke test. Use the work profile for research conclusions. ":"")+
         (real?real+" registered recording(s) supplied.":"No camera measurements supplied. The camera tab uses simulation controls only.");

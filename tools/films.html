@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rocking films · GemTrace</title>
+<style>
+:root{color-scheme:dark;--paper:#10120f;--panel:#191c17;--line:#333b2f;--ink:#f0f3ec;--muted:#abb4a2;--mint:#d5e6ad;--gold:#dfbe8c}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.55 system-ui,sans-serif}
+main,nav{margin:auto;width:min(1170px,92vw)}
+nav,.row{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+nav{padding:19px 0;border-bottom:1px solid var(--line)}
+a{color:var(--mint);text-underline-offset:4px}
+nav a{text-decoration:none}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;color:var(--ink);font-size:17px}
+.kicker{color:var(--gold);text-transform:uppercase;font:600 11px/1.6 system-ui;letter-spacing:.16em}
+h1{font-size:clamp(29px,4vw,46px);font-weight:520;letter-spacing:-.045em;line-height:1.15;margin:9px 0}
+h2{font-size:19px;line-height:1.35;font-weight:570;margin:0}
+p{margin:8px 0;color:var(--muted)}
+header{padding:35px 0 22px}
+.columns{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);gap:24px;align-items:start;margin-bottom:34px}
+section,aside{min-width:0}
+.box{background:var(--panel);border:1px solid var(--line);padding:20px;border-radius:14px}
+.box+.box{margin-top:16px}
+button,select{border:1px solid #525a48;background:#10130e;color:var(--ink);font:inherit;font-size:14px;border-radius:7px;padding:8px 12px;max-width:100%;cursor:pointer}
+button{color:var(--paper);background:var(--mint);font-weight:600}
+button:hover{background:#ebf7ca}
+select:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+video{display:block;background:black;width:100%;max-height:67vh;margin:18px 0 12px;border-radius:9px}
+#empty{margin-top:20px;padding:32px 12px 18px;background:#131710;border-radius:10px}
+#empty h2,#empty p{text-align:center}
+#curve{width:100%;display:block;max-height:250px;margin:20px auto 0}
+#curve text{font:13px system-ui;fill:#b6bfae}
+.guide{stroke:#3c4636;stroke-dasharray:3 5}
+progress{display:block;margin:14px 0 6px;width:100%;height:7px;border:0;border-radius:4px;overflow:hidden;background:var(--line);accent-color:var(--mint)}
+progress::-webkit-progress-bar{background:var(--line)}
+progress::-webkit-progress-value{background:var(--mint)}
+label{display:block;flex:1;min-width:95px;font-size:13px;color:var(--muted)}
+label select{display:block;margin-top:5px;width:100%}
+.fields{margin:16px 0;display:flex;gap:12px;flex-wrap:wrap}
+#state{font-weight:550;color:var(--mint);text-transform:capitalize}
+pre{background:#10130e;color:#e1eaca;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:8px;font:13px/1.6 ui-monospace,monospace}
+.small{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+#code{user-select:all}
+#watch{margin-top:12px}
+#legend{color:var(--mint)}
+#inspect{margin:14px 0;gap:8px}
+#inspect button{background:#161a13;color:var(--mint);font-size:13px;border-color:var(--line)}
+#inspect button:hover{border-color:var(--mint)}
+#position{font-variant-numeric:tabular-nums}
+@media(max-width:850px){.columns{grid-template-columns:1fr}.box{padding:15px}header{padding:22px 0 14px}video{max-height:70vh}}
+</style>
+</head>
+<body>
+<nav><a class="brand" href="/"><svg width="25" height="23" viewBox="0 0 30 26" fill="none" stroke="#d5e6ad" stroke-width="1.5" aria-hidden="true"><path d="M2 9 8 2H22L28 9 15 24Z M2 9H28 M8 2 15 24 22 2 M10 9 15 2 20 9"/></svg>GemTrace</a>
+<a href="/paired">Paired studies ↗</a></nav>
+<main>
+<header>
+<div class="kicker">Old European cut &nbsp; / &nbsp; Motion</div>
+<h1>Two diamonds in motion</h1>
+<p>Compare N2 and Steep through a slow camera tilt. Each pair shares a light rig, a clock and a fixed exposure.</p>
+</header>
+<div class="columns">
+<section>
+<div class="box">
+<div class="row"><h2 id="heading">Camera path</h2><select hidden aria-label="Film to play" id="film"></select></div>
+<div id="empty">
+<h2 id="emptyTitle">One continuous rocking cycle</h2>
+<p id="emptyText">The camera eases into each turn. The first pose appears once per loop.</p>
+<svg id="curve" role="img" aria-label="Tilt rises smoothly from its minimum, peaks at half time and returns" viewBox="0 0 530 204">
+<path class="guide" d="M68 22H500 M68 92H500 M68 162H500 M284 22V162"/>
+<g text-anchor="end"><text id="hi" x="57" y="27"></text><text id="mid" x="57" y="97"></text><text id="lo" x="57" y="167"></text></g>
+<path id="plot" stroke="#d5e6ad" stroke-width="2.5" fill="none"/>
+<g fill="#dfbe8c"><circle cx="68" cy="162" r="4"/><circle cx="284" cy="22" r="4"/><circle cx="500" cy="162" r="4"/></g>
+<g text-anchor="middle"><text x="68" y="188">0 s</text><text id="half" x="284" y="188"></text><text id="duration" x="500" y="188"></text></g>
+</svg>
+</div>
+<video id="player" hidden loop muted controls playsinline preload="metadata"></video>
+<div class="row" id="inspect" hidden>
+<div class="row"><button id="prev" type="button">−1 frame</button><button id="next" type="button">+1 frame</button>
+<select id="speed" aria-label="Playback speed"><option value="1">1×</option><option value=".5">½×</option><option value=".25">¼×</option></select></div>
+<output id="position" class="small" aria-live="off"></output>
+</div>
+<div class="row" id="watch"><span id="legend"></span><a id="download" hidden download>Save MP4</a></div>
+<p class="small" id="settings"></p>
+</div>
+<div class="box">
+<div class="row"><h2>Render progress</h2><span id="state" role="status">Checking</span></div>
+<progress id="progress" value="0" max="1" aria-label="Unique exposures complete"></progress>
+<div class="row small"><span id="count"></span><span id="eta"></span></div>
+<p id="detail" class="small"></p>
+</div>
+</section>
+<aside>
+<div class="box">
+<div class="kicker">Terminal</div>
+<h2>Plan a render</h2>
+<div class="fields">
+<label>Playback<select id="rate"><option value="60">60 fps</option><option value="30">30 fps</option></select></label>
+<label>Per diamond<select id="quality"><option value="full">512² · 256 spp</option><option value="light">512² · 128 spp</option><option value="preview">128² · 32 spp</option></select></label>
+</div>
+<p id="estimate"></p>
+<p class="small" id="budget"></p>
+<label>Action<select id="mode"><option value="pilot">Time three poses per clip</option><option value="launch">Launch in background</option><option value="status">Read status</option><option value="pause">Pause after frame</option><option value="resume">Resume in background</option><option value="verify">Verify files</option><option value="viewer">Open this run in viewer</option></select></label>
+<pre id="code"></pre>
+<div class="row"><button id="copy" type="button">Copy command</button><span id="copied" class="small" role="status"></span></div>
+<p class="small">Run from the project root. The pilot saves its frames for launch. Commands here leave the current player unchanged.</p>
+</div>
+<div class="box">
+<h2>What to watch</h2>
+<p>Pause on a flash, then compare its area in both stones. Switch from studio to stripboxes and watch for the narrow reflections.</p>
+<p class="small">Playback shows tone-mapped colour. Use the paired studies for linear optical measurements.</p>
+</div>
+</aside>
+</div>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const controls=["rate","quality","mode"];
+const labels={"comparison":"All four views","studio-pair":"Studio pair","stripboxes-pair":"Stripboxes pair","n2-studio":"N2 · Studio","n2-stripboxes":"N2 · Stripboxes","steep-studio":"Steep · Studio","steep-stripboxes":"Steep · Stripboxes"};
+let movieNames="", loaded="", current=null;
+function pathChart(s){
+  $("hi").textContent=s.end+"°";$("lo").textContent=s.start+"°";
+  $("mid").textContent=Number(((s.end+s.start)/2).toFixed(3))+"°";
+  $("half").textContent=s.seconds/2+" s";$("duration").textContent=s.seconds+" s";
+  $("plot").setAttribute("d",Array.from({length:181},(_,i)=>(i?"L":"M")+(68+2.4*i)+" "+(92+70*Math.cos(Math.PI*i/90))).join(" "));
+}
+function build(){
+  const fps=Number($("rate").value), mode=$("mode").value, quality=$("quality").value;
+  const [side,spp,strata,seconds]={full:[512,256,8,8],light:[512,128,4,8],preview:[128,32,4,4]}[quality];
+  const frames=seconds*fps, unique=frames/2+1, out="results/film"+fps+(quality==="full"?"":"-"+quality);
+  $("estimate").textContent=frames+" frames per clip · "+unique+" distinct exposures";
+  $("budget").textContent=(4*unique*side**2*spp/1e9).toFixed(2)+" billion rays across four clips. A "+(500/fps).toFixed(2)+" ms shutter uses "+strata+" time samples.";
+  let cmd="python3 tools/film.py "+mode+" --out "+out;
+  if(["pilot","launch"].includes(mode)) cmd+=" --fps "+fps+" --side "+side+" --spp "+spp+" --strata "+strata+" --seconds "+seconds+" --threads 12";
+  if(mode==="resume") cmd+=" --threads 12";
+  if(mode==="viewer") cmd="python3 tools/viewer.py --binary build/gemtrace --port 0 --preset films --film-results "+out;
+  $("code").textContent=cmd;$("copied").textContent="";
+  if(!current) pathChart({start:.25,end:7.75,seconds});
+}
+function choose(){
+  const name=$("film").value;
+  if(name===loaded)return;
+  const video=$("player"),wasPlaying=!video.paused,position=video.currentTime;
+  loaded=name;
+  if(!name){
+    video.pause();video.removeAttribute("src");video.load();$("legend").textContent="";return;
+  }
+  const url="/films/"+name+".mp4";
+  $("download").href=url;
+  $("legend").textContent=name==="comparison"?"N2 left · Steep right · Studio above stripboxes":name.endsWith("-pair")?"N2 left · Steep right":labels[name];
+  video.onloadedmetadata=()=>{
+    video.playbackRate=Number($("speed").value);
+    if(position>0&&position<video.duration)video.currentTime=position;
+    showFrame();
+    if(wasPlaying)video.play().catch(()=>{});
+  };
+  video.src=url;
+}
+function frameNumber(){
+  const n=current.fps*current.seconds;
+  return Math.min(n-1,Math.max(0,Math.floor($("player").currentTime*current.fps+1e-5)));
+}
+function showFrame(){
+  if(!current||!loaded)return;
+  const i=frameNumber(),n=current.fps*current.seconds;
+  const tilt=current.start+(current.end-current.start)*(1-Math.cos(2*Math.PI*i/n))/2;
+  $("position").textContent="Frame "+i+" / "+(n-1)+" · "+tilt.toFixed(3)+"° tilt";
+}
+function step(delta){
+  const v=$("player");
+  if(!current||v.readyState===0)return;
+  v.pause();
+  const n=current.fps*current.seconds;
+  // Seek just inside the target frame to avoid rounding onto the previous one.
+  v.currentTime=((frameNumber()+delta+n)%n+.25)/current.fps;
+  showFrame();
+}
+$("prev").onclick=()=>step(-1);
+$("next").onclick=()=>step(1);
+$("speed").onchange=()=>{$("player").playbackRate=Number($("speed").value);};
+for(const e of ["timeupdate","seeked","pause"])$("player").addEventListener(e,showFrame);
+async function refresh(){
+  try {
+    const r=await fetch("/api/films",{cache:"no-store"});
+    if(!r.ok)throw Error("Could not read run.");
+    const s=await r.json();
+    current=s.settings;
+    $("state").textContent=s.phase+(s.active===false&&["rendering","checking","encoding"].includes(s.phase)?" · inactive":"");
+    $("progress").max=s.total||1;$("progress").value=s.done;
+    $("count").textContent=s.total?s.done+" / "+s.total+" distinct exposures":"Waiting for a film run";
+    $("eta").textContent=s.active&&s.estimated_render_s>0?"≈ "+Math.ceil(s.estimated_render_s/60)+" min of tracing left":"";
+    $("detail").textContent=s.detail||(s.total?"":"The selected film directory has no manifest yet. Use the terminal commands to start a run.");
+    if(current){
+      const f=current;
+      $("settings").textContent=f.side+" × "+f.side+" px per stone · "+f.fps+" fps · "+f.seconds+" s · "+f.spp+" spp · "+f.strata+" shutter samples · "+f.backend.toUpperCase();
+      pathChart(f);
+    }
+    const options=Object.keys(labels).filter(k=>s.movies.includes(k));
+    const key=options.join(",");
+    if(key!==movieNames){
+      movieNames=key;
+      $("film").replaceChildren(...options.map(k=>new Option(labels[k],k)));
+      if(options.includes(loaded)&&!$("player").paused)$("film").value=loaded;
+      choose();
+    }
+    $("empty").hidden=!!key;
+    for(const id of ["player","film","download","inspect"])$(id).hidden=!key;
+    $("heading").textContent=key?"Playback":"Camera path";
+  } catch(e){$("state").textContent="Viewer disconnected";}
+  finally{setTimeout(refresh,3500);}
+}
+$("film").onchange=choose;
+$("copy").onclick=async()=>{
+  try{await navigator.clipboard.writeText($("code").textContent);$("copied").textContent="Copied";}
+  catch{getSelection().selectAllChildren($("code"));$("copied").textContent="Press Ctrl+C";}
+};
+controls.forEach(id=>$(id).onchange=build);
+build();refresh();
+</script>
+</body>
+</html>

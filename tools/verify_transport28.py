@@ -1,4 +1,4 @@
-"""Replay selected 0.27.0 outliers through the 0.29.0 CPU command line.
+"""Replay selected 0.27.0 outliers through the 0.30.0 CPU command line.
 
 An optional, strict numerical check. Compiler differences near geometric
 boundaries can invalidate an individual path replay. Keep these observations

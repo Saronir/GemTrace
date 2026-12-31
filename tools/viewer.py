@@ -21,7 +21,7 @@ from urllib.parse import parse_qs, urlsplit
 import webbrowser
 
 if __package__:
-    from . import camera, pleochroism
+    from . import camera, pleochroism, film_view
     from .research.firelab import view as fire_view
     from .research.stability import view as stability_view
     from .research.robustness import view as robustness_view
@@ -33,6 +33,7 @@ if __package__:
     from .research import dashboard, decision_view, refinement_view, report as research
 else:
     import camera
+    import film_view
     import pleochroism
     from research.firelab import view as fire_view
     from research.stability import view as stability_view
@@ -47,7 +48,7 @@ else:
 
 ROOT = Path(__file__).resolve().parents[1]
 HTML = Path(__file__).with_name("viewer.html")
-VERSION = "0.29.0"
+VERSION = "0.30.0"
 ENUMS = {
     "cut": ["round", "old-european", "emerald", "cushion", "radiant",
             "oval", "pear", "marquise", "asscher", "baguette", "trillion"],
@@ -852,6 +853,8 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(200, result)
             except (OSError, ValueError, KeyError, TypeError):
                 self._json(400, {"error": "Cannot read the selected scintillation study."})
+        elif path in ("/films", "/api/films") or path.startswith("/films/"):
+            film_view.serve(self, path)
         elif path in ("/paired", "/api/paired-results"):
             try:
                 sample = parse_qs(urlsplit(self.path).query).get("sample", [None])[0]
@@ -1081,7 +1084,7 @@ GLOW_SCENES = {
 OEC_PRESETS = ("multi-oec", "multi-round", "multi-oec-view", "multi-round-view",
                "multi-oec-local", "multi-round-local", "rock-oec", "rock-round", "rock-oec-view", "rock-round-view", "rock-oec-local", "rock-round-local", "oec-fire", "oec-refine", "oec-finalist", "oec-open", "n2-5375", "p008", "oec-steep")
 PAPER_PRESETS = ("paper-gia", "paper-sasian", "paper-rd01", "paper-aperture", "paper-oec", "paper-round")
-START_PRESETS = ("trans-sapphire", *pleochroism.PROFILES, "paired", "focus", "validation", "certification", "scintillation", "robustness", "stability", "fire-lab", "decisions", "refinement", "convergence", "research", "experiments", "tungsten-6h", *PAPER_PRESETS, *OEC_PRESETS, "pride", "pride-side", "glow", "lift", *GLOW_SCENES)
+START_PRESETS = ("trans-sapphire", *pleochroism.PROFILES, "films", "paired", "focus", "validation", "certification", "scintillation", "robustness", "stability", "fire-lab", "decisions", "refinement", "convergence", "research", "experiments", "tungsten-6h", *PAPER_PRESETS, *OEC_PRESETS, "pride", "pride-side", "glow", "lift", *GLOW_SCENES)
 
 
 def starting_view(name, compare=False):
@@ -1115,7 +1118,7 @@ def starting_view(name, compare=False):
             "illuminant": "a", "light": "soft-window", "background": "dark", "elevation": 24,
             "yaw": 25, "exposure": -3.2, "resolution": 512, "spp": 512, "seed": 271,
         }}
-    if name in ("paired", "focus", "validation", "certification", "scintillation", "robustness", "stability", "fire-lab", "decisions", "refinement", "convergence", "research", "experiments"):
+    if name in ("films", "paired", "focus", "validation", "certification", "scintillation", "robustness", "stability", "fire-lab", "decisions", "refinement", "convergence", "research", "experiments"):
         return {"preset": name}
     if not name or name in PAPER_PRESETS or name in OEC_PRESETS or name in ("pride", "pride-side"):
         return {"preset": name}
@@ -1137,6 +1140,7 @@ def main():
     parser.add_argument("--compare", action="store_true",
                         help="Start a glow experiment with the three UV views in Measure")
     parser.add_argument("--stability-results", type=Path, help="Read a stability run without owning its worker")
+    parser.add_argument("--film-results", type=Path, help="Movie directory for --preset films (default results/film60)")
     parser.add_argument("--paired-results", type=Path, default=os.getenv("GEMTRACE_PAIRED_DIR") or None,
                         help="Read a v0.29 paired run without owning its worker")
     parser.add_argument("--focus-results", type=Path, default=os.getenv("GEMTRACE_FOCUS_DIR") or None,
@@ -1168,6 +1172,7 @@ def main():
         server.starting_view = starting_view(args.preset, args.compare)
         server.manager = manager
         server.stability_root = args.stability_results.resolve() if args.stability_results else None
+        server.film_root = args.film_results.resolve() if args.film_results else None
         server.paired_root = args.paired_results.resolve() if args.paired_results else None
         server.focus_root = args.focus_results.resolve() if args.focus_results else None
         server.validation_root = args.validation_results.resolve() if args.validation_results else None
@@ -1185,7 +1190,7 @@ def main():
             server.server_close()
             parser.error(f"Selected {binary} lacks the trans-sapphire preset. Rebuild with make and use --binary build/gemtrace.")
         url = f"http://127.0.0.1:{server.server_port}/"
-        if args.preset in ("paired", "focus", "validation", "certification", "scintillation", "robustness", "stability", "fire-lab", "decisions", "refinement", "convergence", "research", "experiments"):
+        if args.preset in ("films", "paired", "focus", "validation", "certification", "scintillation", "robustness", "stability", "fire-lab", "decisions", "refinement", "convergence", "research", "experiments"):
             url += args.preset
         print(f"GemTrace {VERSION} viewer: {url}\nRenderer: {binary}\nPress Ctrl+C to stop.", flush=True)
         if not args.no_browser:

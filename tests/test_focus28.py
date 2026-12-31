@@ -18,7 +18,7 @@ from tools.research.firelab.protocol import ROOT
 class Focus(unittest.TestCase):
     def test_frozen_design_and_probe_limits(self):
         m = f.manifest("work", 2801, None)
-        self.assertEqual(m["version"], "0.29.0")
+        self.assertEqual(m["version"], "0.30.0")
         c = f.plan(m)
         self.assertEqual(
             (c["arcs"], c["paths"], c["grids"]), (43470, 12025540608, 8832)

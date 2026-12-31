@@ -275,7 +275,7 @@ def cli():
         check(
             subprocess.check_output([str(a.binary), "--version"], text=True).strip()
             == "GemTrace " + VERSION,
-            "Wrong version. Run make in the v0.29.0 checkout.",
+            "Wrong version. Run make in the v0.30.0 checkout.",
         )
         fp = digest(a.binary.read_bytes())
     m = manifest(a.profile, a.seed, fp, a.field, a.blur)

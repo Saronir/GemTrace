@@ -1,6 +1,12 @@
 # GemTrace Development Roadmap
 
-## v0.5.0 — Current release
+## v0.30.0 — Current release
+
+The geometry search is frozen at original N2 and Steep for the [paired studies](docs/paired29.md) and [motion comparison](docs/films.md). The next step is to compare the same optical flashes across acquisition budgets and observer settings. Keep the display movies separate from linear scientific measurements. The [changelog](CHANGELOG.md) records what shipped.
+
+The roadmap below preserves the original v0.5 plan. Its proposed version numbers and milestones reflect that earlier plan.
+
+## v0.5.0 — Historical baseline
 - C++20 spectral ray tracing
 - CPU and AMD HIP GPU acceleration
 - Spectral dispersion and absorption
